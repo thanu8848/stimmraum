@@ -21,6 +21,14 @@ import { direction, hz, nameOf, tolerance } from "./pitch";
 import { Studio } from "./audio";
 import "./style.css";
 import Guide from "./Guide";
+import ProfilePage, { profileKey, readProfile } from "./Profile";
+import {
+  measure,
+  today,
+  type Profile,
+  type Reading,
+  type Rating,
+} from "./rangeAnalysis";
 
 function Artwork() {
   return (
@@ -145,6 +153,38 @@ function App() {
       return true;
     }
   });
+  const [profile, setProfile] = useState(readProfile);
+  const [showProfile, setShowProfile] = useState(false);
+  const [pending, setPending] = useState<Reading>();
+  const [notice, setNotice] = useState("");
+  function saveProfile(value: Profile) {
+    try {
+      if (value.start) localStorage.setItem(profileKey, JSON.stringify(value));
+      else localStorage.removeItem(profileKey);
+      setProfile(value);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  function recordTraining(rating: Rating) {
+    if (!pending) return;
+    const saved = saveProfile({
+      ...profile,
+      history: [
+        ...profile.history,
+        { ...pending, day: today(), rating, target, stage: "Training" },
+      ],
+    });
+    setPending(undefined);
+    setNotice(
+      !saved
+        ? "Speichern fehlgeschlagen."
+        : rating === "Anstrengend"
+          ? "Gespeichert. Mach bitte eine Pause."
+          : "Messung im Stimmprofil gespeichert.",
+    );
+  }
   const [studio] = useState(() => new Studio());
   const [target, setTarget] = useState(() => {
     try {
@@ -186,6 +226,8 @@ function App() {
     };
   }, [studio]);
   function change(n: number) {
+    setPending(undefined);
+    setNotice("");
     setTarget(n);
     setPoints([]);
     try {
@@ -193,6 +235,8 @@ function App() {
     } catch {}
   }
   async function listen() {
+    setPending(undefined);
+    setNotice("");
     setPlaying(true);
     setError("");
     setPoints([]);
@@ -206,7 +250,10 @@ function App() {
   }
   async function toggle() {
     setError("");
+    setNotice("");
+    setPending(undefined);
     if (active || waiting) {
+      if (active && profile.start) setPending(measure(points, target));
       stop();
       return;
     }
@@ -262,6 +309,21 @@ function App() {
             <ShieldCheck size={17} />
             Audio bleibt lokal
           </small>
+          {!guide && !showProfile && (
+            <button
+              className="profileLink"
+              disabled={playing || waiting}
+              onClick={() => {
+                stop();
+                setError("");
+                setPending(undefined);
+                setNotice("");
+                setShowProfile(true);
+              }}
+            >
+              Stimmprofil
+            </button>
+          )}
           <button onClick={() => help.current?.showModal()}>
             <CircleHelp size={18} />
             Hilfe
@@ -270,16 +332,32 @@ function App() {
       </header>
       {guide ? (
         <Guide
-          initial={target}
+          initial={profile.start ?? target}
           finish={(note) => {
-            if (note !== undefined) change(note);
-            else {
+            if (note !== undefined) {
+              change(note);
+              if (!saveProfile({ ...profile, start: note }))
+                setNotice(
+                  "Startton konnte nicht dauerhaft gespeichert werden.",
+                );
+            } else {
               try {
                 localStorage.setItem("introSkipped", "1");
               } catch {}
             }
             setGuide(false);
           }}
+        />
+      ) : showProfile ? (
+        <ProfilePage
+          profile={profile}
+          target={target}
+          save={saveProfile}
+          back={(n) => {
+            if (n !== undefined) change(n);
+            setShowProfile(false);
+          }}
+          redo={() => setGuide(true)}
         />
       ) : (
         <main>
@@ -359,6 +437,25 @@ function App() {
               </div>
             </footer>
           </article>
+          {pending && (
+            <div className="trainingSave">
+              Wie fühlte sich {nameOf(pending.note)} an? Wähle eine Antwort zum
+              Speichern im Profil.
+              <div className="ratings">
+                {(
+                  ["Leicht", "Nur kurz", "Unsicher", "Anstrengend"] as Rating[]
+                ).map((r) => (
+                  <button key={r} onClick={() => recordTraining(r)}>
+                    {r}
+                  </button>
+                ))}
+              </div>
+              <button className="restart" onClick={() => setPending(undefined)}>
+                Nicht speichern
+              </button>
+            </div>
+          )}
+          {notice && <aside role="status">{notice}</aside>}
           <aside>
             <Headphones size={18} />
             Mit Kopfhörern erkennt die App deine Stimme besser.
@@ -369,6 +466,8 @@ function App() {
             onClick={() => {
               stop();
               setError("");
+              setPending(undefined);
+              setNotice("");
               setGuide(true);
             }}
           >
@@ -397,6 +496,24 @@ function App() {
             <p>
               Wenn sich etwas anstrengend anfühlt, pausiere oder brich ab. Dein
               bisheriger Zielton bleibt erhalten.
+            </p>
+          </>
+        ) : showProfile ? (
+          <>
+            <h2>Dein Stimmprofil</h2>
+            <p>
+              Bestätige deinen Startton oder summe neu. In der Bereichsanalyse
+              hörst du jeweils einen Ton und singst ihn nach. Wähle danach, wie
+              er sich angefühlt hat.
+            </p>
+            <p>
+              Der heutige Komfortbereich verbindet benachbarte leichte Töne rund
+              um den Startton. Die bisherige Spannweite zeigt den tiefsten und
+              höchsten gemessenen Ton. Lücken bleiben offen.
+            </p>
+            <p>
+              Bei Anstrengung bitte aufhören. Du entscheidest am Ende, ob die
+              Ergebnisse gespeichert werden.
             </p>
           </>
         ) : (

@@ -11,7 +11,7 @@ Ein Treffer allein verrät wenig darüber, ob jemand Tonhöhen unterscheiden kan
 - React und TypeScript mit Vite für die Oberfläche in src/main.tsx. SVG zeigt wenige hundert Messpunkte in skalierbaren Koordinaten. Canvas lohnt sich bei deutlich längeren Verläufen.
 - src/audio.ts verwaltet Mikrofon, Analysefenster und den weich ein- und ausgeblendeten Web-Audio-Oszillator. Für einen Ton reicht das aus. Bei mehrstimmigen Begleitungen oder komplexen Zeitrastern Tone.js neu prüfen.
 - src/pitch.ts kapselt Pitchy, Signalfilter und musikalische Umrechnung unabhängig von React. tests prüft diese Schicht mit erzeugten Signalen.
-- Der Zielton und der Hinweis zum übersprungenen Einstieg bleiben im lokalen Browserspeicher. Messpunkte leben kurz im Arbeitsspeicher. Keine Aufnahmen, kein Backend. IndexedDB erst für Trainingshistorien, Synchronisierung nur bei späterem Bedarf.
+- Das bestätigte Stimmprofil, der Übungston und der Hinweis zum übersprungenen Einstieg bleiben im lokalen Browserspeicher. Messpunkte leben kurz im Arbeitsspeicher. Keine Aufnahmen, kein Backend. IndexedDB erst für Trainingshistorien, Synchronisierung nur bei späterem Bedarf.
 
 ## Datenmodell
 
@@ -56,7 +56,21 @@ Beim ersten Öffnen erscheint die Stimmanalyse. Wer schon einen Zielton gespeich
 3. Den Vorschlag anhören und bei „Mmm–Aaa“ sowie „Mama“ oder „Mimi“ ausprobieren. Die Markierung wechselt nach 1,5 Sekunden. Diese Schritte sind optional. Verglichen werden die mittleren Tonhöhen zweier Zeitfenster. Wortgrenzen und Aussprache werden nicht erkannt.
 4. Bei Bedarf die Höhe ändern und mit **Mit diesem Ton üben** bestätigen. Die freie Tonwahl ergibt einen Startwert für die Übung. Stimmumfang und Stimmfach bleiben offen.
 
-Die Ablaufsteuerung in `src/Guide.tsx` verwendet dieselbe Audioverarbeitung wie die Tonübung. `src/analysis.ts` prüft verwertbare Zeit, Streuung und Übereinstimmung der Versuche. Die Schwellen im [Konzept](docs/stimmanalyse.md) sind experimentell. Liegen zwei gleichmäßige Nachsingversuche zum selben Ziel auf einem anderen gemeinsamen Ton, steht dieser als zweite Option zur Wahl. Messwerte und Antworten werden nicht dauerhaft gespeichert.
+Die Ablaufsteuerung in `src/Guide.tsx` verwendet dieselbe Audioverarbeitung wie die Tonübung. `src/analysis.ts` prüft verwertbare Zeit, Streuung und Übereinstimmung der Versuche. Die Schwellen im [Konzept](docs/stimmanalyse.md) sind experimentell. Liegen zwei gleichmäßige Nachsingversuche zum selben Ziel auf einem anderen gemeinsamen Ton, steht dieser als zweite Option zur Wahl. Die Rohmesswerte und Antworten aus der Starttonsuche werden verworfen.
+
+### Phase 2B · Bereich und Stimmprofil
+
+Öffne **Stimmprofil** in der Kopfzeile. Wer aus einer älteren Version nur einen Übungston hat, kann ihn hier als Startton bestätigen oder den Einstieg wiederholen. Danach bleibt der Startton beim Ändern des Übungstons erhalten.
+
+1. **Stimmbereich erkunden** beginnt beim Startton. Sing nach jedem Referenzton ein weiches „Maaa“ und schätze die Anstrengung ein. Nach bis zu vier tieferen Halbtönen geht es über die Mitte wieder aufwärts. In weiteren Runden am selben Tag kann man den bereits bestätigten Rand prüfen und bis zu vier neue Nachbartöne erkunden. An einem neuen Tag beginnt die Prüfung wieder bei den direkten Nachbarn.
+2. **Nur kurz** beendet die jeweilige Richtung, **Anstrengend** die Runde. Über **Aufhören** kannst du ein Teilergebnis ansehen. Bei einem verfehlten Ziel bleibt dieses offen. Stattdessen zählt der tatsächlich gemessene Ton. Pro Ziel gibt es einen freiwilligen zweiten Versuch bei Unklarheit.
+3. **Ergebnis übernehmen** speichert die gültigen Beobachtungen. **Verwerfen** lässt vorhandene Daten unverändert. Unter **Profil löschen** lassen sich Startton und Historie nach Bestätigung entfernen. Der separate Übungston bleibt erhalten.
+4. **Heute angenehm** verbindet ausschließlich lückenlos bestätigte Töne rund um den Startton. **Bisher erreicht** zeigt die äußersten beobachteten Töne, einschließlich kurzer Versuche. Ungeprüfte Zwischenstufen bleiben sichtbar. **Wiederholt angenehm** erfordert zwei verschiedene lokale Kalendertage. Nach Anstrengung wird die Empfehlung für diesen Ton ausgesetzt, bis erneut zwei angenehme Tage vorliegen.
+5. Tippe auf die Tonfelder, um einzelne Töne zu hören. Unter **Heute üben** kannst du zur Einzeltonübung wechseln oder eine geführte Folge aus Startton, Nachbarton und Startton ausprobieren. Nach dem Stoppen des freien Trainings kannst du eine verwertbare Messung durch die Angabe des Wohlgefühls ins Profil übernehmen.
+
+Die [Konzeptwerte](docs/stimmbereich.md) sind experimentell. `src/rangeAnalysis.ts` prüft den längsten zusammenhängenden Abschnitt nach Abzug von je 150 ms am Anfang und Ende. Mindestens 600 ms gelten als erreicht. Für Komfort sind mindestens 1.200 ms und „Leicht“ erforderlich. Größere Lücken, starke Streuung, unklare Notenzuordnungen und Abweichungen ab elf Halbtönen führen zu keiner Zuordnung. Der Test ermittelt kein physiologisches Maximum.
+
+`src/RangeGuide.tsx` führt durch die Runde. `src/Profile.tsx` und `src/Scale.tsx` zeigen die Ergebnisse. Der lokale Schlüssel `stimmraum.profile.v1` enthält den Startton und bestätigte Messungen mit Datum, Übungsabschnitt, Sollton, gemessenem Ton, Median, Streuung, Dauer und Einschätzung. Keine Synchronisation zwischen Geräten. Beim Löschen der Websitedaten geht das Profil verloren.
 
 ### Einzeltontraining
 
@@ -67,6 +81,8 @@ Die Übung aus Phase 1 bleibt separat verfügbar. Zielton C2 bis C6, Referenzton
 - `npm test` prüft synthetische Töne mit Obertönen bei 44,1 und 48 kHz, Stille, schwache Signale, Rauschen und Feedbackgrenzen sowie Tonvorschläge, Ausreißer, Lücken und Abschnittsvergleiche.
 - `npm run build` prüft TypeScript und erstellt dist.
 - `node tests/browser.mjs` benötigt installiertes Chrome und einen laufenden Vite-Server auf http://127.0.0.1:5173/. Der Test ersetzt getUserMedia durch einen synthetischen Web-Audio-Stream. Er prüft Abspielstatus, Treffer, beide Korrekturrichtungen, Stille, Stopp, verweigerten Zugriff und Seitenbreite. Außerdem durchläuft er die Stimmanalyse mit 196 Hz, prüft den Vorschlag G3, die Bestätigung, den Abbruch und die Freigabe des Mikrofons. Screenshots werden unter /tmp abgelegt.
+
+- `node tests/range-browser.mjs` nutzt dieselbe Testumgebung. Geprüft werden die Beispielrunde, verweigerte Berechtigung, Wiederholung, Speicherung, Neuladen, drei Fensterbreiten, Tonfolge, Trainingseintrag, Verwerfen und Löschen. Für beide Tests lässt sich `APP_URL` auf die Produktionsvorschau setzen.
 
 ### Grenzen und nächster Praxistest
 

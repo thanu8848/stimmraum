@@ -1,0 +1,134 @@
+.profile article {
+  padding: clamp(20px, 4vw, 36px);
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.profile .guideTop {
+  margin-bottom: 10px;
+}
+.metrics,
+.ratings,
+.tones,
+.trainNotes {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+}
+.metrics div {
+  background: #f5f2ff;
+  color: #635c7b;
+  border-radius: 15px;
+  flex: 1;
+  padding: 18px 4px;
+  font-size: 14px;
+}
+.metrics strong {
+  display: block;
+  color: #422694;
+  font-size: clamp(16px, 2.4vw, 23px);
+  margin-top: 8px;
+}
+.tones {
+  gap: 5px;
+}
+.tones button,
+.trainNotes button {
+  margin: 0;
+}
+.tones button {
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 0;
+  width: 49px;
+  min-height: 84px;
+  font-size: 14px;
+  color: #68647e;
+}
+.tones .easy {
+  background: #7144df;
+  border-color: #7144df;
+  color: white;
+}
+.tones .seen {
+  background: #fff1e8;
+  border-color: #fbcfb7;
+  color: #9e451a;
+}
+.tones span {
+  font-size: 16px;
+  height: 20px;
+}
+.repeat {
+  border-top: 1px solid var(--border);
+  width: 100%;
+  padding-top: 18px;
+}
+.repeat p {
+  margin: 6px auto 10px;
+  font-size: 15px;
+}
+.ratings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 380px;
+}
+.ratings button {
+  width: 100%;
+  padding: 14px 4px;
+}
+.ratings button:first-child {
+  background: #efeaff;
+  color: #5931bc;
+}
+nav .profileLink {
+  color: var(--purple);
+}
+.trainingSave {
+  margin: 14px auto;
+  text-align: center;
+  padding: 16px;
+  background: white;
+  border-radius: 16px;
+}
+.trainingSave .ratings {
+  margin: 12px auto;
+}
+@media (max-width: 620px) {
+  nav {
+    gap: 6px;
+  }
+  nav button {
+    padding: 8px;
+    font-size: 13px;
+  }
+  nav strong {
+    font-size: 17px;
+    gap: 5px;
+  }
+  nav button svg {
+    display: none;
+  }
+  .metrics {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .metrics div:first-child {
+    grid-column: span 2;
+    padding: 10px;
+  }
+  .metrics div:first-child strong {
+    display: inline;
+    margin-left: 10px;
+  }
+  .metrics div {
+    font-size: 13px;
+  }
+  .tones button {
+    width: 42px;
+  }
+}
+.guide .phrase {
+  margin: 14px auto;
+}

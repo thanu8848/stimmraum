@@ -1,0 +1,417 @@
+import { useEffect, useRef, useState } from "react";
+import { Mic } from "lucide-react";
+import { Studio } from "./audio";
+import { nameOf } from "./pitch";
+import type { Sample } from "./analysis";
+import {
+  advance,
+  measure,
+  easy,
+  today,
+  summarize,
+  type Position,
+  type Observation,
+  type Rating,
+  type Reading,
+} from "./rangeAnalysis";
+import { Scale } from "./Scale";
+
+type Mode =
+  | "intro"
+  | "ready"
+  | "playing"
+  | "permission"
+  | "listen"
+  | "rate"
+  | "review"
+  | "end";
+export default function RangeGuide({
+  start,
+  history,
+  finish,
+  neighbor,
+}: {
+  neighbor?: number;
+  start: number;
+  history: Observation[];
+  finish: (rows?: Observation[]) => boolean;
+}) {
+  const [studio] = useState(() => new Studio());
+  const generation = useRef(0);
+  const [pos, setPos] = useState<Position>({
+    stage: "Startton",
+    target: start,
+    steps: 0,
+  });
+  const [rows, setRows] = useState<Observation[]>([]);
+  const [mode, setMode] = useState<Mode>(neighbor ? "ready" : "intro");
+  const [retry, setRetry] = useState(false);
+  const [message, setMessage] = useState("");
+  const [progress, setProgress] = useState(0);
+  const [reading, setReading] = useState<Reading>();
+  const [outcome, setOutcome] = useState<"pass" | "retry" | "close">("retry");
+  const { stage, target } = pos;
+  const busy = mode === "playing" || mode === "permission" || mode === "listen";
+  const center = stage === "Startton" || stage === "Zurück zur Mitte";
+  function stop() {
+    generation.current++;
+    studio.stop();
+    setProgress(0);
+  }
+  function interrupt(text: string) {
+    stop();
+    setMessage(text);
+    setMode("ready");
+  }
+  useEffect(() => {
+    function hide() {
+      if (document.hidden && busy)
+        interrupt("Unterbrochen. Der Versuch wurde verworfen.");
+    }
+    document.addEventListener("visibilitychange", hide);
+    return () => document.removeEventListener("visibilitychange", hide);
+  }, [busy]);
+  useEffect(
+    () => () => {
+      generation.current++;
+      studio.stop();
+    },
+    [studio],
+  );
+  function end(text: string) {
+    stop();
+    setMode("end");
+    setMessage(text);
+  }
+  function next(pass: boolean) {
+    if (neighbor) {
+      if (!pass || pos.steps >= 2) {
+        end("Die Tonfolge ist beendet.");
+        return;
+      }
+      setPos({
+        stage: "Startton",
+        steps: pos.steps + 1,
+        target: pos.steps === 0 ? neighbor : start,
+      });
+      setRetry(false);
+      setMode("ready");
+      setMessage("");
+      return;
+    }
+    const nextPos = advance(start, pos, pass);
+    if (!nextPos) {
+      end(
+        center
+          ? "Dein Startton war heute nicht sicher bestätigt. Mach eine Pause."
+          : "Deine Runde ist abgeschlossen.",
+      );
+      return;
+    }
+    // On later rounds recheck the contiguous edge before exploring four new notes.
+    if (center) {
+      const known = summarize(history, start).training;
+      const edge = nextPos.stage === "Tiefer" ? known[0] : known.at(-1);
+      if (edge !== undefined && edge !== start) {
+        nextPos.target = edge;
+        nextPos.steps = 0;
+      }
+    }
+    setPos(nextPos);
+    setRetry(false);
+    setMode("ready");
+    setMessage("");
+  }
+  function assess(rating: Rating) {
+    if (!reading) return;
+    const o: Observation = {
+      ...reading,
+      rating,
+      stage: neighbor ? "Training" : stage,
+      target,
+      day: today(),
+    };
+    setRows((prev) => [...prev, o]);
+    if (rating === "Anstrengend") {
+      end("Mach eine Pause. Wir beenden die Runde hier.");
+      return;
+    }
+    const hit = o.note === target;
+    const brief = rating === "Nur kurz" || o.duration < 1200;
+    setOutcome(brief ? "close" : hit && easy(o) ? "pass" : "retry");
+    setMessage(
+      !hit
+        ? "Gehört wurde " +
+            nameOf(o.note) +
+            ". " +
+            nameOf(target) +
+            " bleibt offen."
+        : brief
+          ? "Ton erreicht. Für heute lassen wir es in dieser Lage dabei."
+          : rating === "Unsicher"
+            ? "Ton erreicht. Ob er sich bequem anfühlt, bleibt offen."
+            : "Du hast " +
+              nameOf(target) +
+              " getroffen und als leicht bewertet.",
+    );
+    setMode("review");
+  }
+  function unclear() {
+    stop();
+    setMode("review");
+    setOutcome("retry");
+    setMessage(
+      "Kein eindeutiger Ton. Prüfe den Abstand zum Mikrofon. Dieser Versuch bleibt offen.",
+    );
+  }
+  async function listen() {
+    const id = ++generation.current;
+    setMessage("");
+    setMode("playing");
+    setReading(undefined);
+    try {
+      await studio.play(target);
+      if (id !== generation.current) return;
+      setMode("permission");
+      let first: number | undefined, waiting: number | undefined;
+      const frames: Sample[] = [];
+      const ok = await studio.start(
+        (note) => {
+          if (id !== generation.current) return;
+          const now = performance.now();
+          waiting ??= now;
+          if (first === undefined) {
+            if (note === undefined) {
+              if (now - waiting >= 5000) unclear();
+              return;
+            }
+            first = now;
+          }
+          const time = now - first;
+          frames.push({ time, note });
+          setProgress(Math.min(time / 2500, 1));
+          if (time < 2500) return;
+          const value = measure(frames, target);
+          if (!value) {
+            unclear();
+            return;
+          }
+          stop();
+          setReading(value);
+          setMode("rate");
+        },
+        () => {
+          if (id === generation.current)
+            interrupt("Mikrofon getrennt. Bitte erneut versuchen.");
+        },
+      );
+      if (ok && id === generation.current) setMode("listen");
+    } catch (e) {
+      if (id === generation.current)
+        interrupt(
+          e instanceof Error && e.name === "NotAllowedError"
+            ? "Erlaube den Mikrofonzugriff in den Website-Einstellungen."
+            : "Prüfe Mikrofon und Audioausgabe.",
+        );
+    }
+  }
+  const status =
+    mode === "playing"
+      ? "Hör zu …"
+      : mode === "permission"
+        ? "Mikrofon erlauben …"
+        : mode === "listen"
+          ? "Jetzt „Maaa“ singen"
+          : message;
+  return (
+    <main className="guide profile">
+      <div className="guideTop">
+        <label>{neighbor ? "TONFOLGE" : "STIMMBEREICH"}</label>
+        <button onClick={() => finish()}>
+          {rows.length ? "Verwerfen" : "Abbrechen"}
+        </button>
+      </div>
+      <article>
+        {mode === "intro" ? (
+          <>
+            <h1>Wo singst du bequem?</h1>
+            <p>
+              Wir beginnen bei {nameOf(start)}, gehen bis zu vier neue Töne
+              tiefer und nach einer Pause von der Mitte aus höher.
+            </p>
+            <div className="journey">
+              <div>
+                <strong>↓</strong>Tiefer
+              </div>
+              <div>
+                <strong>{nameOf(start)}</strong>Zur Mitte
+              </div>
+              <div>
+                <strong>↑</strong>Höher
+              </div>
+            </div>
+            <p>
+              Sing nach jedem Ton ein weiches „Maaa“. Du entscheidest, wie weit
+              du gehst. Bei Heiserkeit, Schmerzen oder Müdigkeit pausiere bitte.
+            </p>
+            <button className="start" onClick={() => setMode("ready")}>
+              Runde beginnen
+            </button>
+            <small>
+              Erst am Ende entscheidest du, ob du die Messwerte lokal
+              speicherst.
+            </small>
+          </>
+        ) : mode === "end" ? (
+          <>
+            <h1>Deine Auswertung</h1>
+            <p role="status">{message}</p>
+            {rows.length > 0 && (
+              <>
+                <small>Vorschau mit deinen bisherigen Messungen</small>
+                <Scale start={start} history={[...history, ...rows]} />
+                <button
+                  className="start"
+                  onClick={() => {
+                    if (!finish(rows))
+                      setMessage(
+                        "Speichern fehlgeschlagen. Prüfe den freien Browserspeicher.",
+                      );
+                  }}
+                >
+                  Ergebnis übernehmen
+                </button>
+              </>
+            )}
+            <button onClick={() => finish()}>
+              {rows.length ? "Ohne Speichern zurück" : "Zum Profil"}
+            </button>
+          </>
+        ) : (
+          <>
+            <small>
+              {neighbor
+                ? "Ton " + (pos.steps + 1) + " von 3"
+                : center
+                  ? "Startton prüfen"
+                  : pos.steps === 0
+                    ? "Randton erneut prüfen"
+                    : `Halbton ${pos.steps} von 4`}
+              {retry ? " · Zweiter Versuch" : ""}
+            </small>
+            <h1>
+              {neighbor
+                ? [start, neighbor, start].map(nameOf).join(" – ")
+                : stage}
+            </h1>
+            {mode === "rate" ? (
+              <>
+                <p>Könntest du diesen Ton mehrmals bequem singen?</p>
+                <div className="ratings">
+                  {(
+                    [
+                      "Leicht",
+                      "Nur kurz",
+                      "Unsicher",
+                      "Anstrengend",
+                    ] as Rating[]
+                  ).map((r) => (
+                    <button key={r} onClick={() => assess(r)}>
+                      {r}
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <>
+                <div
+                  className="orb"
+                  style={{
+                    background: `conic-gradient(#7650eb ${progress * 360}deg,#eee9fc 0deg)`,
+                  }}
+                >
+                  {nameOf(target)}
+                </div>
+                <p role="status">
+                  {status ||
+                    (stage === "Zurück zur Mitte"
+                      ? "Mach eine Pause. Fühlt sich dein Startton noch leicht an?"
+                      : "Hör zu und sing etwa zwei Sekunden auf „Maaa“.")}
+                </p>
+                {mode === "ready" &&
+                  pos.steps === 0 &&
+                  !center &&
+                  Math.abs(start - target) > 1 && (
+                    <button
+                      className="plain"
+                      onClick={() => {
+                        setPos({
+                          ...pos,
+                          steps: 1,
+                          target: start + Math.sign(target - start),
+                        });
+                        setRetry(false);
+                      }}
+                    >
+                      Näher am Startton beginnen
+                    </button>
+                  )}
+                {mode === "ready" && (
+                  <button className="start" onClick={listen}>
+                    <Mic size={18} />
+                    Anhören und singen
+                  </button>
+                )}
+                {mode === "review" && (
+                  <>
+                    {outcome === "retry" && !retry && (
+                      <button
+                        onClick={() => {
+                          setRetry(true);
+                          setMode("ready");
+                          setMessage("");
+                        }}
+                      >
+                        Noch einmal
+                      </button>
+                    )}
+                    <button
+                      className="start"
+                      onClick={() => next(outcome === "pass")}
+                    >
+                      {outcome === "pass"
+                        ? "Weiter"
+                        : stage === "Tiefer"
+                          ? "Zur Mitte"
+                          : "Runde abschließen"}
+                    </button>
+                  </>
+                )}
+                {busy && (
+                  <button onClick={() => interrupt("Versuch gestoppt.")}>
+                    Versuch stoppen
+                  </button>
+                )}
+                {stage === "Tiefer" &&
+                  !busy &&
+                  (mode === "ready" || outcome === "pass") && (
+                    <button onClick={() => next(false)}>
+                      Tiefe abschließen
+                    </button>
+                  )}
+              </>
+            )}
+            <button
+              className="plain"
+              onClick={() =>
+                end("Du hast die Runde beendet. Ungeprüfte Töne bleiben offen.")
+              }
+            >
+              Aufhören
+            </button>
+          </>
+        )}
+      </article>
+    </main>
+  );
+}

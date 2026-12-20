@@ -1,0 +1,149 @@
+import type { Sample } from "./analysis.ts";
+import { tolerance } from "./pitch.ts";
+
+export type Rating = "Leicht" | "Nur kurz" | "Unsicher" | "Anstrengend";
+export type Stage =
+  | "Startton"
+  | "Tiefer"
+  | "Zurück zur Mitte"
+  | "Höher"
+  | "Training";
+export type Reading = {
+  note: number;
+  pitch: number;
+  duration: number;
+  spread: number;
+};
+export type Observation = Reading & {
+  day: string;
+  target: number;
+  rating: Rating;
+  stage: Stage;
+};
+export type Profile = { start?: number; history: Observation[] };
+
+export function today(d = new Date()) {
+  return [
+    d.getFullYear(),
+    String(d.getMonth() + 1).padStart(2, "0"),
+    String(d.getDate()).padStart(2, "0"),
+  ].join("-");
+}
+
+export function measure(
+  samples: Sample[],
+  target: number,
+): Reading | undefined {
+  // Gaps in the signal must never add up to a sustained note.
+  let run: Sample[] = [],
+    longest: Sample[] = [];
+  const duration = (a: Sample[]) =>
+    a.length ? a[a.length - 1].time - a[0].time : 0;
+  for (const s of samples) {
+    const last = run.at(-1);
+    if (s.note === undefined || (last && s.time - last.time > 100)) run = [];
+    if (s.note === undefined) continue;
+    run.push(s);
+    if (duration(run) > duration(longest)) longest = run;
+  }
+  if (duration(longest) < 900) return;
+  const middle = longest.filter(
+    (s) =>
+      s.time >= longest[0].time + 150 &&
+      s.time <= longest[longest.length - 1].time - 150,
+  );
+  if (duration(middle) < 600) return;
+  const sorted = middle.map((s) => s.note!).sort((a, b) => a - b);
+  const q = Math.floor(sorted.length / 4),
+    mid = Math.floor(sorted.length / 2);
+  const spread = sorted[sorted.length - 1 - q] - sorted[q];
+  const pitch = (sorted[mid] + sorted[sorted.length - 1 - mid]) / 2;
+  const note = Math.round(pitch);
+  if (
+    !Number.isFinite(pitch) ||
+    spread > 1 ||
+    Math.abs(note - pitch) > tolerance + 1e-8 ||
+    note < 36 ||
+    note > 84 ||
+    Math.abs(target - note) >= 11
+  )
+    return;
+  return { note, pitch, duration: Math.round(duration(middle)), spread };
+}
+
+export const easy = (o: Observation) =>
+  o.rating === "Leicht" && o.duration >= 1200;
+export function connected(start: number, notes: Set<number>) {
+  if (!notes.has(start)) return [];
+  let low = start,
+    high = start;
+  while (notes.has(low - 1)) low--;
+  while (notes.has(high + 1)) high++;
+  return Array.from({ length: high - low + 1 }, (_, i) => low + i);
+}
+export function summarize(
+  history: Observation[],
+  start: number,
+  day = today(),
+) {
+  const days = new Map<number, Set<string>>(),
+    reached = new Set<number>(),
+    light = new Set<number>(),
+    blocked = new Set<number>();
+  for (const o of history) {
+    const n = o.note;
+    reached.add(n);
+    if (!days.has(n)) days.set(n, new Set());
+    if (o.rating === "Anstrengend") {
+      days.get(n)!.clear();
+      blocked.add(n);
+    }
+    if (easy(o)) days.get(n)!.add(o.day);
+    if (o.day === day) {
+      if (easy(o)) light.add(n);
+      else light.delete(n);
+    }
+  }
+  const repeated = new Set(
+    [...days].filter(([, dates]) => dates.size >= 2).map(([n]) => n),
+  );
+  for (const n of repeated) blocked.delete(n);
+  const safe = new Set([...light].filter((n) => !blocked.has(n)));
+  return {
+    reached,
+    light,
+    repeated,
+    blocked,
+    comfortable: connected(start, light),
+    training: connected(start, safe),
+  };
+}
+
+export type Position = {
+  stage: Exclude<Stage, "Training">;
+  target: number;
+  steps: number;
+};
+export function advance(
+  start: number,
+  pos: Position,
+  continueSide: boolean,
+): Position | undefined {
+  const { stage, target, steps } = pos;
+  const middle: Position = {
+    stage: "Zurück zur Mitte",
+    target: start,
+    steps: 0,
+  };
+  if (stage === "Startton" || stage === "Zurück zur Mitte") {
+    if (!continueSide) return;
+    if (stage === "Startton" && start > 36)
+      return { stage: "Tiefer", target: start - 1, steps: 1 };
+    if (start < 84) return { stage: "Höher", target: start + 1, steps: 1 };
+    return;
+  }
+  const next = target + (stage === "Tiefer" ? -1 : 1);
+  if (!continueSide || next < 36 || next > 84 || steps >= 4)
+    return stage === "Tiefer" ? middle : undefined;
+  return { stage, target: next, steps: steps + 1 };
+}
