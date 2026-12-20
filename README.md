@@ -1,0 +1,62 @@
+# Stimmraum
+
+Ein lokaler Gesangscoach für Menschen, die beim Nachsingen Orientierung brauchen. Phase 1 widmet sich einer Frage: Wie muss ich meine Stimme verändern, um den gehörten Ton zu treffen?
+
+## Produkt und Lernweg
+
+Ein Treffer allein verrät wenig darüber, ob jemand Tonhöhen unterscheiden kann. Deshalb zunächst einen angenehmen Zielton wählen, anhören und auf einem Vokal nachsingen. Eine spätere Hörübung fragt unabhängig vom Mikrofon, welcher von zwei Tönen höher klingt. Erst mehrere verwertbare Versuche ergeben einen Trainingshinweis. Bei wenig Signal bleibt die Leistung offen. Ein komfortabler Bereich braucht die Rückmeldung der singenden Person. Ein gemessener Extremton genügt dafür nicht.
+
+## Technik und Aufbau
+
+- React und TypeScript mit Vite für die Oberfläche in src/main.tsx. SVG zeigt wenige hundert Messpunkte in skalierbaren Koordinaten. Canvas lohnt sich bei deutlich längeren Verläufen.
+- src/audio.ts verwaltet Mikrofon, Analysefenster und den weich ein- und ausgeblendeten Web-Audio-Oszillator. Für einen Ton reicht das aus. Bei mehrstimmigen Begleitungen oder komplexen Zeitrastern Tone.js neu prüfen.
+- src/pitch.ts kapselt Pitchy, Signalfilter und musikalische Umrechnung unabhängig von React. tests prüft diese Schicht mit erzeugten Signalen.
+- Nur der Zielton bleibt im lokalen Browserspeicher. Messpunkte leben kurz im Arbeitsspeicher. Keine Aufnahmen, kein Backend. IndexedDB erst für Trainingshistorien, Synchronisierung nur bei späterem Bedarf.
+
+## Datenmodell
+
+Heute sind Tonhöhen kontinuierliche MIDI-Werte (69 entspricht 440 Hz). Ein Messpunkt enthält Zeit und optional Tonhöhe. Eine Lücke bedeutet keine belastbare Messung. Die Differenz zum Ziel in Hundertsteln eines Halbtons heißt Cent.
+
+Später getrennte Datensätze mit Versionsfeld und stabilen IDs vorsehen.
+
+| Objekt | Inhalt |
+|---|---|
+| Übung | Typ, Schwierigkeitsgrad, Melodie-ID, Tempo, Verschiebung in Halbtönen |
+| Melodie | Quelle, Lizenz, Rechte für Text und Musik, Originaltonart, Ereignisse mit Start und Dauer in Beats, MIDI-Ton und optionaler Silbe |
+| Versuch | Übungs-ID, Zeitpunkt, gültiger Zeitanteil, mediane Abweichung, Streuung, Einsatz und Dauer je Note, getrennte Hörantworten |
+| Profil | beobachteter und selbst bestätigter bequemer Bereich, Verlauf je Fertigkeit mit Stichprobengröße, Übungsempfehlung und Begründung |
+
+Importe aus MIDI und MusicXML später in dieselben Ereignisse überführen. Eigene Referenzaufnahmen separat mit geprüfter Transkription verknüpfen. Originaldaten unverändert lassen. Für Vorschläge alle Noten um denselben ganzzahligen Betrag verschieben und die zeitgewichteten Abstände außerhalb des Komfortbereichs minimieren. Unpassende Extremtöne separat ausweisen. Bei der Auswertung konstanten Versatz und verbleibende Intervallfehler getrennt berichten.
+
+## Etappen
+
+1. Einzelton im Browser. Vor dem Ausbau reale Stimmen, Lautsprecher und Mobilgeräte prüfen.
+2. Geführter Einstieg mit Summen, Komfortabfrage, Hörvergleich, Nachsingen und Halten. Wiederholbarkeit prüfen.
+3. Lokales Profil und Verlauf. Erst nach wiederholten Beobachtungen Schwierigkeit anpassen. Tonwechsel, Rhythmus und eine in die eigene Lage versetzte feste Testmelodie ergänzen.
+4. Eigene Übungsmelodien mit Passage, Tempo und Tonartwahl. Erst nach individueller Rechteprüfung weitere Werke aufnehmen.
+5. Optionale lokale Aufnahme und Wiedergabe, Importe und bei Bedarf freiwillige Synchronisierung.
+
+## Start und Stand
+
+Node 22.21 und npm. Im Verzeichnis stimmraum ausführen.
+
+```sh
+npm ci
+npm run dev
+```
+
+Die ausgegebene localhost-Adresse öffnen. Für Mikrofonzugriff auf einem separaten Smartphone ist HTTPS erforderlich. Der Entwicklungsserver ist für lokale Tests gedacht.
+
+Phase 1 ist als Einzelton-Prototyp umgesetzt. Zielton C2 bis C6, Referenzton 1,4 Sekunden, danach 400 ms Wartezeit. Das Diagramm zeigt sechs Sekunden und ±2,5 Halbtöne. Der Startwert C4 ist frei änderbar und keine persönliche Empfehlung. Eine definierte Haltedauer wird noch nicht bewertet.
+
+### Prüfungen
+
+- `npm test` prüft synthetische Töne mit Obertönen bei 44,1 und 48 kHz, Stille, schwache Signale, Rauschen und Feedbackgrenzen.
+- `npm run build` prüft TypeScript und erstellt dist.
+- `node tests/browser.mjs` benötigt installiertes Chrome und einen laufenden Vite-Server auf http://127.0.0.1:5173/. Der Test ersetzt getUserMedia durch einen synthetischen Web-Audio-Stream. Er prüft Abspielstatus, Treffer, beide Korrekturrichtungen, Stille, Stopp, verweigerten Zugriff und Seitenbreite. Screenshots werden unter /tmp abgelegt.
+
+### Grenzen und nächster Praxistest
+
+Kein bisheriger Test mit physischem Mikrofon oder echter Stimme. Klangqualität der Wiedergabe und tatsächliche Latenz wurden nicht gemessen. Mit Kopfhörern und danach Lautsprechern prüfen, ob der Referenzton in die Messung gerät. Ruhiges Summen, verschiedene Lagen, Absätze, Vibrato, Hintergrundgeräusche und Gerätewechsel testen. Auf iOS und Android Berechtigungen und Unterbrechungen separat prüfen.
+
+Die Schwellen sind Startwerte. Pitchy analysiert einzelne periodische Signale von 65 bis 1100 Hz ab RMS 0,006 und Klarheit 0,90. Die App nutzt einen Median aus drei Messungen im Abstand von etwa 40 ms. Das Analysefenster umfasst bei 48 kHz rund 85 ms. Glättung verzögert die Anzeige. ±35 Cent gelten als Treffer. Vibrato kann die Grenze überschreiten. Mehrere Stimmen, Musik und gleichmäßiges Brummen können falsche oder um eine Oktave verschobene Werte liefern. Die App erkennt keine Klangquelle und stellt keine Diagnosen.

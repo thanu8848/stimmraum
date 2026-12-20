@@ -1,0 +1,369 @@
+import { useEffect, useRef, useState } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  AudioLines,
+  ShieldCheck,
+  CircleHelp,
+  Minus,
+  Plus,
+  Volume2,
+  Mic,
+  Square,
+  X,
+  Music2,
+  Activity,
+  Headphones,
+  Check,
+  ArrowUp,
+  ArrowDown,
+} from "lucide-react";
+import { direction, hz, nameOf, tolerance } from "./pitch";
+import { Studio } from "./audio";
+import "./style.css";
+
+function Artwork() {
+  return (
+    <svg className="art" viewBox="0 0 450 140" aria-hidden="true">
+      <defs>
+        <linearGradient id="wave">
+          <stop stopColor="#b69aff" stopOpacity="0" />
+          <stop offset=".38" stopColor="#8961fa" />
+          <stop offset=".75" stopColor="#af82fa" />
+          <stop offset="1" stopColor="#ff937a" stopOpacity=".1" />
+        </linearGradient>
+      </defs>
+      {Array.from({ length: 22 }, (_, i) => (
+        <path
+          key={i}
+          fill="none"
+          stroke="url(#wave)"
+          strokeWidth="1.2"
+          opacity=".62"
+          d={`M0 85 C100 ${130 - i * 4} 108 ${-30 + i * 6} 205 ${72 + i * 2} S310 ${145 - i * 7} 450 ${34 + i * 3}`}
+        />
+      ))}
+      <g fill="#7549e8">
+        <path
+          transform="translate(254 16) rotate(12)"
+          d="M0 0L45 -14V28a11 8 -20 1 1 -6 -6V0L6 10V42a11 8 -20 1 1 -6 -6Z"
+        />
+        <path d="M122 16 Q123 26 132 27 Q123 28 122 38 Q121 28 112 27 Q121 26 122 16M363 87l3 8 8 3-8 3-3 8-3-8-8-3 8-3Z" />
+      </g>
+      <Music2
+        x="166"
+        y="85"
+        width="36"
+        height="36"
+        stroke="#fa906c"
+        strokeWidth="3"
+        transform="rotate(-16 184 103)"
+      />
+      <path fill="#ff996d" d="M352 12l3 10 10 3-10 3-3 10-3-10-10-3 10-3Z" />
+      <circle cx="224" cy="40" r="3" fill="#b9a2ff" />
+    </svg>
+  );
+}
+
+type Point = { time: number; note?: number };
+function Plot({ points, target }: { points: Point[]; target: number }) {
+  const now = points.at(-1)?.time ?? 0;
+  let path = "",
+    previous: Point | undefined;
+  for (const p of points) {
+    if (p.note !== undefined) {
+      const x = 600 - (now - p.time) / 10;
+      const y = 125 - (p.note - target) * 50;
+      path +=
+        (previous?.note !== undefined && p.time - previous.time < 120
+          ? "L"
+          : "M") +
+        x +
+        " " +
+        y;
+    }
+    previous = p;
+  }
+  return (
+    <div className="plot" aria-label="Tonhöhe der letzten sechs Sekunden">
+      {[2, 1, 0, -1, -2].map((d) => (
+        <div key={d} className={d ? "row" : "row goal"}>
+          <span>{nameOf(target + d)}</span>
+          <i />
+        </div>
+      ))}
+      <svg viewBox="0 0 600 250" preserveAspectRatio="none">
+        {Array.from({ length: 7 }, (_, i) => (
+          <line
+            key={i}
+            x1={i * 100}
+            x2={i * 100}
+            y2="250"
+            stroke="#eceaf4"
+            strokeDasharray="4 4"
+          />
+        ))}
+        <rect
+          y={125 - 50 * tolerance}
+          width="600"
+          height={100 * tolerance}
+          rx="6"
+          fill="#8452ff"
+          opacity=".14"
+        />
+        <path
+          d="M0 125H600"
+          stroke="#8250ef"
+          strokeWidth="2"
+          strokeDasharray="7 5"
+        />
+        <path
+          d={path}
+          fill="none"
+          stroke="#e87349"
+          strokeWidth="3"
+          vectorEffect="non-scaling-stroke"
+          strokeLinejoin="round"
+        />
+      </svg>
+      <div className="times">
+        {["−6 s", "−5 s", "−4 s", "−3 s", "−2 s", "−1 s", "Jetzt"].map((t) => (
+          <span key={t}>{t}</span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const [studio] = useState(() => new Studio());
+  const [target, setTarget] = useState(() => {
+    try {
+      const n = Number(localStorage.getItem("target"));
+      if (Number.isInteger(n) && n >= 36 && n <= 84) return n;
+    } catch {}
+    return 60;
+  });
+  const [state, setState] = useState<"off" | "waiting" | "on">("off");
+  const [playing, setPlaying] = useState(false);
+  const [error, setError] = useState("");
+  const [points, setPoints] = useState<Point[]>([]);
+  const help = useRef<HTMLDialogElement>(null);
+  const active = state === "on",
+    waiting = state === "waiting";
+  const current = playing ? undefined : points.at(-1)?.note;
+  const delta = current === undefined ? undefined : current - target;
+  const hit = delta !== undefined && Math.abs(delta) <= tolerance;
+  const Icon = hit
+    ? Check
+    : delta === undefined
+      ? Activity
+      : delta > 0
+        ? ArrowDown
+        : ArrowUp;
+  function stop() {
+    studio.stop();
+    setState("off");
+    setPoints([]);
+  }
+  useEffect(() => {
+    const hide = () => {
+      if (document.hidden) stop();
+    };
+    document.addEventListener("visibilitychange", hide);
+    return () => {
+      document.removeEventListener("visibilitychange", hide);
+      studio.stop();
+    };
+  }, [studio]);
+  function change(n: number) {
+    setTarget(n);
+    setPoints([]);
+    try {
+      localStorage.setItem("target", String(n));
+    } catch {}
+  }
+  async function listen() {
+    setPlaying(true);
+    setError("");
+    setPoints([]);
+    try {
+      await studio.play(target);
+    } catch {
+      setError("Ton konnte nicht abgespielt werden. Prüfe deine Audioausgabe.");
+    } finally {
+      setPlaying(false);
+    }
+  }
+  async function toggle() {
+    setError("");
+    if (active || waiting) {
+      stop();
+      return;
+    }
+    setState("waiting");
+    try {
+      const started = await studio.start(
+        (note) => {
+          const time = performance.now();
+          setPoints((old) => [
+            ...old.filter((p) => time - p.time <= 6000),
+            { time, note },
+          ]);
+        },
+        () => {
+          stop();
+          setError("Mikrofon getrennt. Bitte erneut starten.");
+        },
+      );
+      if (started) setState("on");
+    } catch (e) {
+      stop();
+      setError(
+        e instanceof Error && e.name === "NotAllowedError"
+          ? "Erlaube den Mikrofonzugriff in den Website-Einstellungen und starte erneut."
+          : !navigator.mediaDevices
+            ? "Öffne die App über HTTPS oder localhost."
+            : "Kein Mikrofon verfügbar. Prüfe Anschluss und Zugriffsrechte.",
+      );
+    }
+  }
+  const status =
+    error ||
+    (playing
+      ? "Hör gut zu …"
+      : waiting
+        ? "Zugriff im Browser erlauben"
+        : !active
+          ? "Mikrofon aus"
+          : delta === undefined
+            ? "Noch kein klarer Ton"
+            : direction(delta));
+  return (
+    <>
+      <header>
+        <nav>
+          <strong>
+            <b>
+              <AudioLines size={25} />
+            </b>
+            Stimmraum
+          </strong>
+          <small>
+            <ShieldCheck size={17} />
+            Audio bleibt lokal
+          </small>
+          <button onClick={() => help.current?.showModal()}>
+            <CircleHelp size={18} />
+            Hilfe
+          </button>
+        </nav>
+      </header>
+      <main>
+        <section>
+          <Artwork />
+          <label>GESANGSÜBUNG</label>
+          <h1>Ton treffen</h1>
+          <p>Hör dir den Zielton an und sing ihn nach.</p>
+        </section>
+        <article>
+          <div className="controls">
+            <div className="select">
+              <button
+                aria-label="Halbton tiefer"
+                disabled={playing || target <= 36}
+                onClick={() => change(target - 1)}
+              >
+                <Minus />
+              </button>
+              <div>
+                <small>Zielton</small>
+                <strong>
+                  {nameOf(target)} <em>{Math.round(hz(target))} Hz</em>
+                </strong>
+              </div>
+              <button
+                aria-label="Halbton höher"
+                disabled={playing || target >= 84}
+                onClick={() => change(target + 1)}
+              >
+                <Plus />
+              </button>
+            </div>
+            <button
+              className="hear"
+              onClick={listen}
+              disabled={playing || waiting}
+            >
+              <Volume2 />
+              {playing ? "Spielt …" : "Ton anhören"}
+            </button>
+            <button className="start" onClick={toggle} disabled={playing}>
+              {active || waiting ? <Square size={17} /> : <Mic />}
+              {active
+                ? "Mikrofon stoppen"
+                : waiting
+                  ? "Abbrechen"
+                  : "Mikrofon starten"}
+            </button>
+          </div>
+          <div className="chart">
+            <div className="legend">
+              <span>Zielton</span>
+              <span>Deine Stimme</span>
+              <small className={active ? "live" : ""}>
+                {active ? "Live" : waiting ? "Verbinden …" : "Inaktiv"}
+              </small>
+            </div>
+            <Plot points={points} target={target} />
+          </div>
+          <footer>
+            <div>
+              <small>Dein Ton</small>
+              <strong>
+                {current === undefined ? "–" : nameOf(current)}{" "}
+                <em>
+                  {current !== undefined && Math.round(hz(current)) + " Hz"}
+                </em>
+              </strong>
+            </div>
+            <div className={hit ? "hit" : ""}>
+              <small>Feedback</small>
+              <strong role="status">
+                <Icon size={20} />
+                {status}
+              </strong>
+            </div>
+          </footer>
+        </article>
+        <aside>
+          <Headphones size={18} />
+          Mit Kopfhörern erkennt die App deine Stimme besser.
+        </aside>
+      </main>
+      <dialog ref={help}>
+        <button aria-label="Schließen" onClick={() => help.current?.close()}>
+          <X />
+        </button>
+        <h2>So übst du</h2>
+        <p>
+          Wähle mit − und + einen angenehmen Ton. Jeder Schritt ist ein Halbton.
+          C4 ist das mittlere C, Hz gibt die Schwingungen pro Sekunde an.
+        </p>
+        <p>
+          Hör den Ton an, starte das Mikrofon und sing ein ruhiges „Ah“. Beim
+          Vorspielen pausiert die Bewertung.
+        </p>
+        <p>
+          Rechts siehst du den neuesten Wert. Halte die orange Linie im
+          violetten Band. Liegt sie darüber, sing tiefer. Liegt sie darunter,
+          sing höher. Große Abstände liegen außerhalb der Grafik.
+        </p>
+        <p>
+          Bei Lücken geh näher ans Mikrofon und reduziere Nebengeräusche. Es
+          wird kein Ton gespeichert. Beim Tabwechsel endet die Messung.
+        </p>
+      </dialog>
+    </>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);
