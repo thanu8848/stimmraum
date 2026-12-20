@@ -19,7 +19,7 @@ try {
       return out.stream;
     };
   });
-  await page.goto("http://127.0.0.1:5173/");
+  await page.goto(process.env.APP_URL ?? "http://127.0.0.1:5173/");
   page.setDefaultTimeout(5000);
   const click = (text) => page.getByRole("button", { name: text }).click();
   const status = (text) =>

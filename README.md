@@ -60,3 +60,35 @@ Phase 1 ist als Einzelton-Prototyp umgesetzt. Zielton C2 bis C6, Referenzton 1,4
 Kein bisheriger Test mit physischem Mikrofon oder echter Stimme. Klangqualität der Wiedergabe und tatsächliche Latenz wurden nicht gemessen. Mit Kopfhörern und danach Lautsprechern prüfen, ob der Referenzton in die Messung gerät. Ruhiges Summen, verschiedene Lagen, Absätze, Vibrato, Hintergrundgeräusche und Gerätewechsel testen. Auf iOS und Android Berechtigungen und Unterbrechungen separat prüfen.
 
 Die Schwellen sind Startwerte. Pitchy analysiert einzelne periodische Signale von 65 bis 1100 Hz ab RMS 0,006 und Klarheit 0,90. Die App nutzt einen Median aus drei Messungen im Abstand von etwa 40 ms. Das Analysefenster umfasst bei 48 kHz rund 85 ms. Glättung verzögert die Anzeige. ±35 Cent gelten als Treffer. Vibrato kann die Grenze überschreiten. Mehrere Stimmen, Musik und gleichmäßiges Brummen können falsche oder um eine Oktave verschobene Werte liefern. Die App erkennt keine Klangquelle und stellt keine Diagnosen.
+
+## Deployment auf GitHub Pages
+
+[Stimmraum öffnen](https://thanu8848.github.io/stimmraum/) · [Workflow und Protokolle](https://github.com/thanu8848/stimmraum/actions/workflows/pages.yml)
+
+Unter [Settings → Pages](https://github.com/thanu8848/stimmraum/settings/pages) ist **GitHub Actions** als Quelle vorgesehen. **Enforce HTTPS** aktiviert lassen. Der Workflow benötigt keine eigenen Secrets und keinen gh-pages-Branch.
+
+Jeder Push auf `main` startet `.github/workflows/pages.yml`. Über **Actions → GitHub Pages → Run workflow** lässt sich der Lauf für `main` wiederholen. Node.js 22.21.1 installiert die Abhängigkeiten über `npm ci`. Nach `npm test` und `npm run build` prüft Chrome die gebaute App mit simuliertem Mikrofon. Nur wenn alle Schritte erfolgreich sind, veröffentlicht der Deployment-Job den Inhalt von `dist/`. Bei Testfehlern bleibt die zuletzt veröffentlichte Version online.
+
+### Lokal prüfen
+
+`npm run dev` verwendet weiterhin `/`. Für die Produktionsvorschau nach `npm ci` ausführen:
+
+```sh
+npm test
+npm run build
+npm run preview -- --host 127.0.0.1 --strictPort
+```
+
+[Produktionsvorschau](http://127.0.0.1:4173/stimmraum/) öffnen oder in einem zweiten Terminal mit installiertem Chrome testen:
+
+```sh
+APP_URL=http://127.0.0.1:4173/stimmraum/ node tests/browser.mjs
+```
+
+Der Pfad `/stimmraum/` in der Vite-Konfiguration und in der Test-URL des Workflows entspricht dem Repository-Namen. Bei einer Umbenennung beide Stellen und die Links aktualisieren.
+
+### Mikrofon auf Desktop und Smartphone
+
+Öffne die HTTPS-Seite direkt im Browser. Tippe auf **Ton anhören** und anschließend auf **Mikrofon starten**. Diese Nutzeraktionen aktivieren den Audiokontext. Erlaube den Mikrofonzugriff im Browser und gegebenenfalls in den Systemeinstellungen. Die Berechtigung für localhost gilt nicht automatisch für GitHub Pages. Eine unverschlüsselte LAN-Adresse wie http://192.168.1.10:5173 ist für Mikrofontests auf dem Handy ungeeignet.
+
+Halte die Seite im Vordergrund. Nach einem Tabwechsel musst du die Messung erneut starten. Prüfe auf echten Geräten mit Kopfhörern, ob der Referenzton hörbar ist, die Anzeige auf die Stimme reagiert und die Mikrofonanzeige nach dem Stoppen erlischt. GitHub Pages liefert nur statische Dateien aus. Die Analyse läuft weiterhin auf dem Gerät.
