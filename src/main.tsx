@@ -20,6 +20,7 @@ import {
 import { direction, hz, nameOf, tolerance } from "./pitch";
 import { Studio } from "./audio";
 import "./style.css";
+import Guide from "./Guide";
 
 function Artwork() {
   return (
@@ -135,6 +136,15 @@ function Plot({ points, target }: { points: Point[]; target: number }) {
 }
 
 function App() {
+  const [guide, setGuide] = useState(() => {
+    try {
+      return (
+        !localStorage.getItem("target") && !localStorage.getItem("introSkipped")
+      );
+    } catch {
+      return true;
+    }
+  });
   const [studio] = useState(() => new Studio());
   const [target, setTarget] = useState(() => {
     try {
@@ -258,110 +268,160 @@ function App() {
           </button>
         </nav>
       </header>
-      <main>
-        <section>
-          <Artwork />
-          <label>GESANGSÜBUNG</label>
-          <h1>Ton treffen</h1>
-          <p>Hör dir den Zielton an und sing ihn nach.</p>
-        </section>
-        <article>
-          <div className="controls">
-            <div className="select">
-              <button
-                aria-label="Halbton tiefer"
-                disabled={playing || target <= 36}
-                onClick={() => change(target - 1)}
-              >
-                <Minus />
-              </button>
-              <div>
-                <small>Zielton</small>
-                <strong>
-                  {nameOf(target)} <em>{Math.round(hz(target))} Hz</em>
-                </strong>
+      {guide ? (
+        <Guide
+          initial={target}
+          finish={(note) => {
+            if (note !== undefined) change(note);
+            else {
+              try {
+                localStorage.setItem("introSkipped", "1");
+              } catch {}
+            }
+            setGuide(false);
+          }}
+        />
+      ) : (
+        <main>
+          <section>
+            <Artwork />
+            <label>GESANGSÜBUNG</label>
+            <h1>Ton treffen</h1>
+            <p>Hör dir den Zielton an und sing ihn nach.</p>
+          </section>
+          <article>
+            <div className="controls">
+              <div className="select">
+                <button
+                  aria-label="Halbton tiefer"
+                  disabled={playing || target <= 36}
+                  onClick={() => change(target - 1)}
+                >
+                  <Minus />
+                </button>
+                <div>
+                  <small>Zielton</small>
+                  <strong>
+                    {nameOf(target)} <em>{Math.round(hz(target))} Hz</em>
+                  </strong>
+                </div>
+                <button
+                  aria-label="Halbton höher"
+                  disabled={playing || target >= 84}
+                  onClick={() => change(target + 1)}
+                >
+                  <Plus />
+                </button>
               </div>
               <button
-                aria-label="Halbton höher"
-                disabled={playing || target >= 84}
-                onClick={() => change(target + 1)}
+                className="hear"
+                onClick={listen}
+                disabled={playing || waiting}
               >
-                <Plus />
+                <Volume2 />
+                {playing ? "Spielt …" : "Ton anhören"}
+              </button>
+              <button className="start" onClick={toggle} disabled={playing}>
+                {active || waiting ? <Square size={17} /> : <Mic />}
+                {active
+                  ? "Mikrofon stoppen"
+                  : waiting
+                    ? "Abbrechen"
+                    : "Mikrofon starten"}
               </button>
             </div>
-            <button
-              className="hear"
-              onClick={listen}
-              disabled={playing || waiting}
-            >
-              <Volume2 />
-              {playing ? "Spielt …" : "Ton anhören"}
-            </button>
-            <button className="start" onClick={toggle} disabled={playing}>
-              {active || waiting ? <Square size={17} /> : <Mic />}
-              {active
-                ? "Mikrofon stoppen"
-                : waiting
-                  ? "Abbrechen"
-                  : "Mikrofon starten"}
-            </button>
-          </div>
-          <div className="chart">
-            <div className="legend">
-              <span>Zielton</span>
-              <span>Deine Stimme</span>
-              <small className={active ? "live" : ""}>
-                {active ? "Live" : waiting ? "Verbinden …" : "Inaktiv"}
-              </small>
+            <div className="chart">
+              <div className="legend">
+                <span>Zielton</span>
+                <span>Deine Stimme</span>
+                <small className={active ? "live" : ""}>
+                  {active ? "Live" : waiting ? "Verbinden …" : "Inaktiv"}
+                </small>
+              </div>
+              <Plot points={points} target={target} />
             </div>
-            <Plot points={points} target={target} />
-          </div>
-          <footer>
-            <div>
-              <small>Dein Ton</small>
-              <strong>
-                {current === undefined ? "–" : nameOf(current)}{" "}
-                <em>
-                  {current !== undefined && Math.round(hz(current)) + " Hz"}
-                </em>
-              </strong>
-            </div>
-            <div className={hit ? "hit" : ""}>
-              <small>Feedback</small>
-              <strong role="status">
-                <Icon size={20} />
-                {status}
-              </strong>
-            </div>
-          </footer>
-        </article>
-        <aside>
-          <Headphones size={18} />
-          Mit Kopfhörern erkennt die App deine Stimme besser.
-        </aside>
-      </main>
+            <footer>
+              <div>
+                <small>Dein Ton</small>
+                <strong>
+                  {current === undefined ? "–" : nameOf(current)}{" "}
+                  <em>
+                    {current !== undefined && Math.round(hz(current)) + " Hz"}
+                  </em>
+                </strong>
+              </div>
+              <div className={hit ? "hit" : ""}>
+                <small>Feedback</small>
+                <strong role="status">
+                  <Icon size={20} />
+                  {status}
+                </strong>
+              </div>
+            </footer>
+          </article>
+          <aside>
+            <Headphones size={18} />
+            Mit Kopfhörern erkennt die App deine Stimme besser.
+          </aside>
+          <button
+            className="restart"
+            disabled={playing || waiting}
+            onClick={() => {
+              stop();
+              setError("");
+              setGuide(true);
+            }}
+          >
+            <AudioLines size={18} />
+            Stimmanalyse starten
+          </button>
+        </main>
+      )}
       <dialog ref={help}>
         <button aria-label="Schließen" onClick={() => help.current?.close()}>
           <X />
         </button>
-        <h2>So übst du</h2>
-        <p>
-          Wähle mit − und + einen angenehmen Ton. Jeder Schritt ist ein Halbton.
-          C4 ist das mittlere C, Hz gibt die Schwingungen pro Sekunde an.
-        </p>
-        <p>
-          Hör den Ton an, starte das Mikrofon und sing ein ruhiges „Ah“. Beim
-          Vorspielen pausiert die Bewertung.
-        </p>
-        <p>
-          Rechts siehst du den neuesten Wert. Halte die orange Linie im
-          violetten Band. Liegt sie darüber, sing tiefer. Liegt sie darunter,
-          sing höher. Große Abstände liegen außerhalb der Grafik.
-        </p>
-        <p>
-          Bei Lücken geh näher ans Mikrofon und reduziere Nebengeräusche. Es
-          wird kein Ton gespeichert. Beim Tabwechsel endet die Messung.
-        </p>
+        {guide ? (
+          <>
+            <h2>Deinen Ton finden</h2>
+            <p>
+              Starte das Mikrofon und summe, sobald „Jetzt summen“ erscheint.
+              Der Kreis füllt sich ab dem ersten erkannten Ton. Das Mikrofon
+              stoppt nach jedem Versuch.
+            </p>
+            <p>
+              Beim Nachsingen wechselt die Markierung nach der Hälfte. Die App
+              vergleicht die Tonhöhe in beiden Abschnitten. Sie erkennt keine
+              Wörter.
+            </p>
+            <p>
+              Wenn sich etwas anstrengend anfühlt, pausiere oder brich ab. Dein
+              bisheriger Zielton bleibt erhalten.
+            </p>
+          </>
+        ) : (
+          <>
+            <h2>So übst du</h2>
+            <p>
+              Wähle mit − und + einen angenehmen Ton. Jeder Schritt ist ein
+              Halbton. C4 ist das mittlere C, Hz gibt die Schwingungen pro
+              Sekunde an.
+            </p>
+            <p>
+              Hör den Ton an, starte das Mikrofon und sing ein ruhiges „Ah“.
+              Beim Vorspielen pausiert die Bewertung.
+            </p>
+            <p>
+              Rechts siehst du den neuesten Wert. Halte die orange Linie im
+              violetten Band. Liegt sie darüber, sing tiefer. Liegt sie
+              darunter, sing höher. Große Abstände liegen außerhalb der Grafik.
+            </p>
+            <p>
+              Bei Lücken geh näher ans Mikrofon und reduziere Nebengeräusche. Es
+              wird kein Ton gespeichert. Beim Tabwechsel endet die Messung.
+            </p>
+          </>
+        )}{" "}
       </dialog>
     </>
   );

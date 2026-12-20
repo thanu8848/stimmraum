@@ -11,7 +11,7 @@ Ein Treffer allein verrät wenig darüber, ob jemand Tonhöhen unterscheiden kan
 - React und TypeScript mit Vite für die Oberfläche in src/main.tsx. SVG zeigt wenige hundert Messpunkte in skalierbaren Koordinaten. Canvas lohnt sich bei deutlich längeren Verläufen.
 - src/audio.ts verwaltet Mikrofon, Analysefenster und den weich ein- und ausgeblendeten Web-Audio-Oszillator. Für einen Ton reicht das aus. Bei mehrstimmigen Begleitungen oder komplexen Zeitrastern Tone.js neu prüfen.
 - src/pitch.ts kapselt Pitchy, Signalfilter und musikalische Umrechnung unabhängig von React. tests prüft diese Schicht mit erzeugten Signalen.
-- Nur der Zielton bleibt im lokalen Browserspeicher. Messpunkte leben kurz im Arbeitsspeicher. Keine Aufnahmen, kein Backend. IndexedDB erst für Trainingshistorien, Synchronisierung nur bei späterem Bedarf.
+- Der Zielton und der Hinweis zum übersprungenen Einstieg bleiben im lokalen Browserspeicher. Messpunkte leben kurz im Arbeitsspeicher. Keine Aufnahmen, kein Backend. IndexedDB erst für Trainingshistorien, Synchronisierung nur bei späterem Bedarf.
 
 ## Datenmodell
 
@@ -47,13 +47,26 @@ npm run dev
 
 Die ausgegebene localhost-Adresse öffnen. Für Mikrofonzugriff auf einem separaten Smartphone ist HTTPS erforderlich. Der Entwicklungsserver ist für lokale Tests gedacht.
 
-Phase 1 ist als Einzelton-Prototyp umgesetzt. Zielton C2 bis C6, Referenzton 1,4 Sekunden, danach 400 ms Wartezeit. Das Diagramm zeigt sechs Sekunden und ±2,5 Halbtöne. Der Startwert C4 ist frei änderbar und keine persönliche Empfehlung. Eine definierte Haltedauer wird noch nicht bewertet.
+### Phase 2A · Persönlicher Startton
+
+Beim ersten Öffnen erscheint die Stimmanalyse. Wer schon einen Zielton gespeichert oder den Einstieg übersprungen hat, erreicht sie unter der Tonübung über **Stimmanalyse starten**. **Direkt üben** und **Abbrechen** lassen den bisherigen Ton unverändert. Der Browser merkt sich, dass der Einstieg übersprungen wurde.
+
+1. Dreimal frei summen oder alternativ „Maaa“ singen. Der Kreis füllt sich ab dem ersten erkannten Ton drei Sekunden lang. Nach jedem Versuch stoppt das Mikrofon.
+2. Das eigene Wohlgefühl bewerten. Nur angenehme Versuche zählen. Bei unklarer Auswahl gibt es einen vierten Versuch und eine manuelle Wahl.
+3. Den Vorschlag anhören und bei „Mmm–Aaa“ sowie „Mama“ oder „Mimi“ ausprobieren. Die Markierung wechselt nach 1,5 Sekunden. Diese Schritte sind optional. Verglichen werden die mittleren Tonhöhen zweier Zeitfenster. Wortgrenzen und Aussprache werden nicht erkannt.
+4. Bei Bedarf die Höhe ändern und mit **Mit diesem Ton üben** bestätigen. Die freie Tonwahl ergibt einen Startwert für die Übung. Stimmumfang und Stimmfach bleiben offen.
+
+Die Ablaufsteuerung in `src/Guide.tsx` verwendet dieselbe Audioverarbeitung wie die Tonübung. `src/analysis.ts` prüft verwertbare Zeit, Streuung und Übereinstimmung der Versuche. Die Schwellen im [Konzept](docs/stimmanalyse.md) sind experimentell. Liegen zwei gleichmäßige Nachsingversuche zum selben Ziel auf einem anderen gemeinsamen Ton, steht dieser als zweite Option zur Wahl. Messwerte und Antworten werden nicht dauerhaft gespeichert.
+
+### Einzeltontraining
+
+Die Übung aus Phase 1 bleibt separat verfügbar. Zielton C2 bis C6, Referenzton 1,4 Sekunden, danach 400 ms Wartezeit. Das Diagramm zeigt sechs Sekunden und ±2,5 Halbtöne. Der Startwert C4 ist frei änderbar und keine persönliche Empfehlung. Eine definierte Haltedauer wird noch nicht bewertet.
 
 ### Prüfungen
 
-- `npm test` prüft synthetische Töne mit Obertönen bei 44,1 und 48 kHz, Stille, schwache Signale, Rauschen und Feedbackgrenzen.
+- `npm test` prüft synthetische Töne mit Obertönen bei 44,1 und 48 kHz, Stille, schwache Signale, Rauschen und Feedbackgrenzen sowie Tonvorschläge, Ausreißer, Lücken und Abschnittsvergleiche.
 - `npm run build` prüft TypeScript und erstellt dist.
-- `node tests/browser.mjs` benötigt installiertes Chrome und einen laufenden Vite-Server auf http://127.0.0.1:5173/. Der Test ersetzt getUserMedia durch einen synthetischen Web-Audio-Stream. Er prüft Abspielstatus, Treffer, beide Korrekturrichtungen, Stille, Stopp, verweigerten Zugriff und Seitenbreite. Screenshots werden unter /tmp abgelegt.
+- `node tests/browser.mjs` benötigt installiertes Chrome und einen laufenden Vite-Server auf http://127.0.0.1:5173/. Der Test ersetzt getUserMedia durch einen synthetischen Web-Audio-Stream. Er prüft Abspielstatus, Treffer, beide Korrekturrichtungen, Stille, Stopp, verweigerten Zugriff und Seitenbreite. Außerdem durchläuft er die Stimmanalyse mit 196 Hz, prüft den Vorschlag G3, die Bestätigung, den Abbruch und die Freigabe des Mikrofons. Screenshots werden unter /tmp abgelegt.
 
 ### Grenzen und nächster Praxistest
 

@@ -12,7 +12,8 @@ try {
       const ctx = new AudioContext(),
         out = ctx.createMediaStreamDestination();
       window.osc = ctx.createOscillator();
-      osc.frequency.value = 261.63;
+      osc.frequency.value = window.freq ?? 261.63;
+      window.track = out.stream.getAudioTracks()[0];
       osc.connect(out);
       osc.start();
       await ctx.resume();
@@ -24,6 +25,7 @@ try {
   const click = (text) => page.getByRole("button", { name: text }).click();
   const status = (text) =>
     page.getByRole("status").filter({ hasText: text }).waitFor();
+  await click("Direkt üben");
   await click("Ton anhören");
   await status("Hör gut zu");
   await click("Mikrofon starten");
@@ -50,6 +52,44 @@ try {
   await page.evaluate(() => (window.deny = true));
   await click("Mikrofon starten");
   await status("Erlaube");
+  await click("Stimmanalyse starten");
+  await click("Los geht");
+  await click("Mikrofon starten");
+  await page.getByRole("alert").filter({ hasText: "Erlaube" }).waitFor();
+  await click("Ton selbst wählen");
+  await page.getByText(/Kein eindeutiger Vorschlag/).waitFor();
+  await click("Abbrechen");
+  await click("Stimmanalyse starten");
+  await click("Los geht");
+  await page.evaluate(() => {
+    window.deny = false;
+    window.freq = 196;
+  });
+  page.setDefaultTimeout(15000);
+  const target = () => page.evaluate(() => localStorage.getItem("target"));
+  for (let i = 0; i < 3; i++) {
+    await click("Mikrofon starten");
+    await click("Angenehm");
+    assert.equal(await page.evaluate(() => window.track.readyState), "ended");
+  }
+  await page.getByText(/Übungston · G3/).waitFor();
+  for (const next of ["Weiter zum Wort", "Zum Startton"]) {
+    await click("Anhören und nachsingen");
+    await status("ähnlich hoch");
+    await click(next);
+  }
+  assert.equal(await target(), null);
+  await click("Lieber höher");
+  await click("Mit diesem Ton üben");
+  assert.equal(await target(), "56");
+  await page.reload();
+  await click("Stimmanalyse starten");
+  await click("Los geht");
+  await click("Mikrofon starten");
+  await status("Jetzt summen");
+  await click("Abbrechen");
+  assert.equal(await page.evaluate(() => window.track.readyState), "ended");
+  assert.equal(await target(), "56");
   console.log("Browser OK");
 } finally {
   await browser.close();
