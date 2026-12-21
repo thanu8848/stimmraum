@@ -86,6 +86,18 @@ Unter **Stimmprofil → Tonfolge üben** kannst du weiterhin jeden Ton einzeln b
 
 `src/timeline.ts` definiert die Zeitpositionen und `src/PitchLane.tsx` zeichnet Balken und Messwerte. Die Audiowiedergabe der Folge verwendet denselben Zeitplan. Der Beginn des Gesangs wird nicht als Rhythmustest bewertet.
 
+### Song-Modus · Hell wird der Tag
+
+Öffne **Song-Modus** über der Einzeltonübung. Das eigene Übungslied besteht aus vier Zeilen mit je vier einsilbigen Wörtern und drei verschiedenen Tonhöhen. **Vorspielen** spielt die Melodie mit synthetischen Klaviertönen ohne Mikrofon. Zum Üben kannst du auch eine einzelne Zeile auswählen.
+
+**Mitsingen** startet mit einem Klavierton und drei Klicks im Liedtempo. Beim Ablauf des sichtbaren Countdowns beginnt das erste Wort. Alternativ wartet die App zunächst auf ein gleichmäßiges „Ah“. Ohne Profil dient der gehörte Ton als Orientierung für die Tonlage. Mit Profil löst das „Ah“ nur den Start aus. Der Liedtakt läuft bei ausgelassenen Wörtern weiter. Jeder Schlag dauert 1,2 Sekunden. Das letzte Wort einer Zeile dauert zwei Schläge. Zwischen den Zeilen bleibt ein Schlag zum Atmen.
+
+Die App verschiebt alle Noten um denselben Abstand. Sie berücksichtigt die Dauer der Töne, den Startton und den bestätigten Komfortbereich. Ohne ausreichende Messungen dient der Startton oder der aktuelle Übungston als Ausgangspunkt. Mit − und + lässt sich die Tonart um Halbtöne ändern. Der Song verändert das Stimmprofil nicht.
+
+Klavierhilfe und Zeitmarke nutzen die Uhr des Audiokontexts. Die ersten 400 ms pro Wort und die letzten 100 ms fließen nicht in die Bewertung ein. So mindert die App den Einfluss des kurzen Klaviertons und der Tonwechsel. Verwende Kopfhörer, da Nachhall und Lautsprecherton die Messung trotzdem beeinflussen können. Die App bewertet die Tonhöhe in Wortzeitfenstern. Sie erkennt weder Text noch Aussprache. Unklare Zeitfenster bleiben offen. Nach dem Durchlauf lässt sich eine schwierige Zeile gezielt wiederholen.
+
+Der lokale Test `node tests/song-browser.mjs` läuft bei gestartetem Entwicklungsserver (Standard für diesen Test ist Port 5187, alternativ `APP_URL=http://127.0.0.1:5173/ node tests/song-browser.mjs`). Er prüft Vorspielen, das ganze Lied, den Start per Stimme, Abbruch, Zeilenwiederholung sowie Stille über einen simulierten Mikrofonstream.
+
 ### Einzeltontraining
 
 Die Übung aus Phase 1 bleibt separat verfügbar. Zielton C2 bis C6, Referenzton 1,4 Sekunden, danach 400 ms Wartezeit. Das Diagramm zeigt fünf Sekunden mit einer festen Zeitmarke und ungefähr zweieinhalb Halbtönen in beide Richtungen. Der Startwert C4 ist frei änderbar und keine persönliche Empfehlung. Eine definierte Haltedauer wird noch nicht bewertet.

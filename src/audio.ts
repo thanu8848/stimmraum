@@ -1,3 +1,5 @@
+import { pianoTrack } from "./piano";
+import type { SongCue } from "./song";
 import type { Cue } from "./timeline";
 import { createTracker, hz } from "./pitch.ts";
 
@@ -42,6 +44,12 @@ export class Studio {
     this.mutedUntil = base + (end + 400) / 1000;
     onStart?.(performance.now());
     await new Promise((resolve) => window.setTimeout(resolve, end + 400));
+  }
+
+  async song(cues: SongCue[], preview: boolean, guide: boolean) {
+    const ctx = await this.ready();
+    if (ctx !== this.context) return;
+    return pianoTrack(ctx, cues, preview, guide);
   }
 
   async start(update: (note?: number) => void, ended: () => void) {
@@ -91,6 +99,7 @@ export class Studio {
     window.clearInterval(this.timer);
     this.stream?.getTracks().forEach((t) => t.stop());
     this.stream = undefined;
+    this.mutedUntil = 0;
     void this.context?.close();
     this.context = undefined;
   }

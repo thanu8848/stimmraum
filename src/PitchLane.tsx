@@ -48,6 +48,7 @@ export default function PitchLane({
   results,
   loop = false,
   demoStart,
+  songTime,
 }: {
   samples: Sample[];
   cues: Cue[];
@@ -55,6 +56,7 @@ export default function PitchLane({
   results?: Parts;
   loop?: boolean;
   demoStart?: number;
+  songTime?: number;
 }) {
   const [demoTime, setDemoTime] = useState(0);
   useEffect(() => {
@@ -68,11 +70,12 @@ export default function PitchLane({
     );
     return () => clearInterval(id);
   }, [demoStart]);
+  const song = songTime !== undefined;
   const demo = demoStart !== undefined;
   const last = samples.at(-1),
-    now = demo ? demoTime : (last?.time ?? 0);
-  const review = !live && !!last && !loop;
-  const moving = demo || (live && !!last);
+    now = songTime ?? (demo ? demoTime : (last?.time ?? 0));
+  const review = !song && !live && !!last && !loop;
+  const moving = demo || (live && (!!last || song));
   const ref = useScroll(now, moving);
   const first = cues[0],
     end = cues.at(-1)!;
@@ -83,7 +86,7 @@ export default function PitchLane({
   const target = current?.note ?? first.note;
   const free = first.note === undefined;
   const center =
-    first.note ??
+    (song ? Math.min(...cues.map((c) => c.note!)) + 2 : first.note) ??
     Math.round(samples.find((p) => p.note !== undefined)?.note ?? 60);
   const x = (t: number) =>
     review ? Math.min(100, (t / duration) * 100) : position(t, now);
@@ -119,7 +122,7 @@ export default function PitchLane({
     <div
       className={"lane" + (loop ? " looping" : "") + (review ? " recap" : "")}
     >
-      {!loop && (
+      {!loop && !song && (
         <div className="laneLabels">
           {cues.map((c, i) => (
             <div key={i} className={i === active ? "singNow" : ""}>
@@ -170,7 +173,8 @@ export default function PitchLane({
                 className={
                   "cue" +
                   (active === i ? " sounding" : "") +
-                  (free ? " neutral" : "")
+                  (free ? " neutral" : "") +
+                  (song && c.note === center + 2 ? " topNote" : "")
                 }
                 style={{
                   left: x(c.start) + "%",
@@ -180,7 +184,7 @@ export default function PitchLane({
               >
                 <span>
                   {c.label}
-                  {c.note !== undefined ? " · " + nameOf(c.note) : ""}
+                  {!song && c.note !== undefined ? " · " + nameOf(c.note) : ""}
                 </span>
               </div>
             ))}
@@ -218,7 +222,7 @@ export default function PitchLane({
           )}
         </div>
       </div>
-      {results ? (
+      {song ? null : results ? (
         <div className="partResults">
           {results.map((r, i) => (
             <div key={i}>

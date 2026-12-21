@@ -1,0 +1,462 @@
+import { useEffect, useRef, useState, useMemo } from "react";
+import { ArrowLeft, Mic, Volume2, Square } from "lucide-react";
+import { Studio } from "./audio";
+import PitchLane from "./PitchLane";
+import { nameOf, direction } from "./pitch";
+import { type Profile, measure } from "./rangeAnalysis";
+import { fitSong, lines, melody, songResult, countInterval } from "./song";
+import { atTime } from "./timeline";
+import type { Sample } from "./analysis";
+import "./song.css";
+
+type Phase = "ready" | "permission" | "warmup" | "preview" | "sing" | "result";
+export default function Song({
+  profile,
+  target,
+  back,
+}: {
+  profile: Profile;
+  target: number;
+  back: () => void;
+}) {
+  const [studio] = useState(() => new Studio());
+  const [phase, setPhase] = useState<Phase>("ready");
+  const [now, setNow] = useState(0);
+  const [line, setLine] = useState<number>();
+  const [trace, setTrace] = useState<Sample[]>([]);
+  const [error, setError] = useState("");
+  const [guide, setGuide] = useState(true);
+  const [warm, setWarm] = useState(false);
+  const [anchor, setAnchor] = useState<number>();
+  const [offset, setOffset] = useState(0);
+  const token = useRef(0),
+    timer = useRef<number>(undefined);
+  const fit = useMemo(
+    () => fitSong(profile, anchor ?? target),
+    [profile, anchor, target],
+  );
+  const base = fit.base + offset;
+  const cues = useMemo(() => melody(base, line), [base, line]);
+  const active = atTime(cues, now);
+  const current = cues[active];
+  const next = cues.find((c) => c.start > now);
+  const singing = phase === "sing",
+    preview = phase === "preview",
+    done = phase === "result";
+  const busy = phase !== "ready" && !done;
+  const row = current?.row ?? next?.row ?? cues.at(-1)!.row;
+  const first = cues[0];
+  const summary = done ? songResult(cues, trace) : [];
+  const attempt = summary.filter((r) => r.verdict !== "Unklar");
+  const hits = attempt.filter((r) => r.verdict === "Getroffen").length;
+  const difficult = attempt.find((r) => r.verdict !== "Getroffen");
+  const note = trace.at(-1)?.note;
+  const blocked = cues.some((c) => fit.blocked.has(c.note));
+  const outside = cues.some((c) => !fit.safe.includes(c.note));
+
+  function stop() {
+    token.current++;
+    window.clearInterval(timer.current);
+    studio.stop();
+    timer.current = undefined;
+  }
+  function reset(message = "") {
+    stop();
+    setError(message);
+    setTrace([]);
+    setNow(0);
+    setPhase("ready");
+  }
+  useEffect(() => {
+    const hide = () => {
+      if (document.hidden && timer.current !== undefined)
+        reset("Unterbrochen. Starte erneut, wenn du bereit bist.");
+    };
+    document.addEventListener("visibilitychange", hide);
+    return () => {
+      stop();
+      document.removeEventListener("visibilitychange", hide);
+    };
+  }, [studio]);
+  async function run(listenOnly: boolean) {
+    reset();
+    const id = token.current;
+    window.scrollTo(0, 0);
+    const samples: Sample[] = [];
+    let clock: (() => number) | undefined;
+    let starting = false;
+    const failure = () => {
+      if (id === token.current)
+        reset("Prüfe Mikrofon, Zugriffsrechte und Audioausgabe.");
+    };
+    async function begin(key: number) {
+      if (starting || id !== token.current) return;
+      starting = true;
+      const score = melody(key, line);
+      const end = score.at(-1)!.start + score.at(-1)!.duration;
+      clock = await studio.song(score, listenOnly, guide);
+      if (!clock || id !== token.current) return;
+      window.clearInterval(timer.current);
+      setPhase(listenOnly ? "preview" : "sing");
+      setNow(clock());
+
+      timer.current = window.setInterval(() => {
+        if (id !== token.current || !clock) return;
+        const time = clock();
+        setNow(time);
+        if (time >= end) {
+          stop();
+          setNow(0);
+          setPhase(listenOnly ? "ready" : "result");
+        }
+      }, 32);
+    }
+    try {
+      if (listenOnly) {
+        setPhase("preview");
+        await begin(base);
+        return;
+      }
+      setPhase("permission");
+      timer.current = window.setTimeout(() => {
+        if (id === token.current)
+          reset("Kein Zugriff. Erlaube das Mikrofon und versuche es erneut.");
+      }, 30000);
+      const tuning: Sample[] = [];
+      const ok = await studio.start((n) => {
+        if (id !== token.current) return;
+        if (!clock) {
+          if (!warm || starting) return;
+          const time = performance.now();
+          tuning.push({ time, note: n });
+          while (tuning[0].time < time - 1500) tuning.shift();
+          const heard = measure(
+            tuning,
+            n === undefined ? target : Math.round(n),
+          );
+          if (heard && heard.duration >= 800) {
+            const key = profile.start
+              ? base
+              : fitSong(profile, heard.note).base + offset;
+            if (key < 36 || key > 80) {
+              reset("Wähle die automatische Tonlage.");
+              return;
+            }
+            setAnchor(heard.note);
+            void begin(key).catch(failure);
+          }
+          return;
+        }
+        const time = clock();
+        if (time < 0) return;
+        const c = cues[atTime(cues, time)];
+        const valid = c && (!guide || time - c.start >= 380);
+        samples.push({ time, note: valid ? n : undefined });
+        setTrace([...samples]);
+      }, failure);
+      if (!ok || id !== token.current) return;
+      window.clearTimeout(timer.current);
+      if (warm) {
+        setPhase("warmup");
+        timer.current = window.setTimeout(
+          () =>
+            reset(
+              "Kein stabiler Ton. Versuche ein gleichmäßiges „Ah“ oder starte direkt.",
+            ),
+          9000,
+        );
+      } else await begin(base);
+    } catch {
+      failure();
+    }
+  }
+
+  const count = Math.ceil(-now / countInterval);
+  const counting = singing && now < 0 && count <= 3;
+  const headline =
+    phase === "permission"
+      ? "Mikrofon erlauben …"
+      : phase === "warmup"
+        ? "Sing ein ruhiges „Ah“ für zwei Sekunden"
+        : now < 0 && !preview
+          ? count > 3
+            ? "Hör auf " + nameOf(first.note) + " · gleich geht’s los"
+            : count + " · gleich „" + first.label + "“"
+          : current
+            ? (preview ? "Hör zu" : "Sing") +
+              " · " +
+              current.label +
+              " · " +
+              nameOf(current.note) +
+              " · " +
+              (Math.ceil((current.start + current.duration - now) / 100) / 10)
+                .toFixed(1)
+                .replace(".", ",") +
+              " s"
+            : "Atempause";
+  const change =
+    next && current
+      ? next.note > current.note
+        ? "höher"
+        : next.note < current.note
+          ? "tiefer"
+          : "gleich hoch"
+      : "";
+  return (
+    <main className="song">
+      <div className="songTop">
+        <button
+          onClick={() => {
+            stop();
+            back();
+          }}
+        >
+          <ArrowLeft size={17} />
+          Training
+        </button>
+        <label>SONG-MODUS</label>
+      </div>
+      <article>
+        <small>Eigenes Übungslied · 4 Zeilen · 3 Tonhöhen</small>
+        <h1>Hell wird der Tag</h1>
+        {done ? (
+          <>
+            <h2>
+              {attempt.length
+                ? hits +
+                  " von " +
+                  attempt.length +
+                  " messbaren Wörtern getroffen"
+                : "Keine klaren Töne erkannt"}
+            </h2>
+            <p>
+              {!attempt.length
+                ? "Prüfe den Mikrofonabstand und sing eine Zeile nach."
+                : difficult
+                  ? "Bei „" +
+                    difficult.label +
+                    "“ in Zeile " +
+                    (difficult.row + 1) +
+                    " " +
+                    (
+                      {
+                        "Zu hoch": "etwas tiefer einsetzen.",
+                        "Zu tief": "etwas höher einsetzen.",
+                        Kurz: "den Ton länger halten.",
+                        Schwankend: "den Ton ruhiger halten.",
+                      } as Record<string, string>
+                    )[difficult.verdict]
+                  : attempt.length === summary.length
+                    ? "Alle Töne getroffen. Probier es ohne Klavierhilfe."
+                    : "Einige Wörter blieben offen. Wiederhole die Zeile in Ruhe."}
+            </p>
+            <div className="wordResults">
+              {summary.map((c) => (
+                <div
+                  key={c.start}
+                  className={c.verdict === "Getroffen" ? "correct" : ""}
+                >
+                  <strong>{c.label}</strong>
+                  {nameOf(c.note)} · {c.verdict}
+                </div>
+              ))}
+            </div>
+            <small>
+              Die Auswertung vergleicht die Tonhöhe im Zeitfenster jedes Wortes.
+              Unklare Stellen zählen nicht.
+            </small>
+            <div className="buttons">
+              {difficult && line === undefined && (
+                <button
+                  className="start"
+                  onClick={() => {
+                    setLine(difficult.row);
+                    reset();
+                  }}
+                >
+                  Zeile {difficult.row + 1} üben
+                </button>
+              )}
+              <button onClick={() => reset()}>Noch einmal</button>
+            </div>
+          </>
+        ) : (
+          <>
+            {!busy && (
+              <>
+                <div className="songKey">
+                  <button
+                    disabled={base <= 36}
+                    aria-label="Lied tiefer"
+                    onClick={() => setOffset(offset - 1)}
+                  >
+                    −
+                  </button>
+                  <div>
+                    <strong>
+                      {nameOf(base)} – {nameOf(base + 4)}
+                    </strong>
+                    <small>
+                      {offset
+                        ? "Manuell verschoben"
+                        : anchor && !profile.start
+                          ? "Dein Einsington"
+                          : fit.source}
+                    </small>
+                  </div>
+                  <button
+                    disabled={base >= 80}
+                    aria-label="Lied höher"
+                    onClick={() => setOffset(offset + 1)}
+                  >
+                    +
+                  </button>
+                </div>
+                {offset !== 0 && (
+                  <button className="link" onClick={() => setOffset(0)}>
+                    Zur automatischen Tonlage
+                  </button>
+                )}
+                <small>
+                  {blocked
+                    ? "Ein Ton war zuletzt anstrengend. Verschiebe das Lied oder pausiere."
+                    : outside
+                      ? "Vorschlag zum Ausprobieren. Noch nicht alle Töne sind als angenehm bestätigt."
+                      : "Die Töne liegen in deinem bestätigten Komfortbereich."}
+                </small>
+                <div className="linePick">
+                  <button
+                    aria-pressed={line === undefined}
+                    onClick={() => setLine(undefined)}
+                  >
+                    Ganzes Lied
+                  </button>
+                  {lines.map((_, i) => (
+                    <button
+                      key={i}
+                      aria-label={"Zeile " + (i + 1)}
+                      aria-pressed={line === i}
+                      onClick={() => setLine(i)}
+                    >
+                      {i + 1}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+            <div className="lyrics">
+              {lines.map(
+                (words, r) =>
+                  (line === undefined || line === r) && (
+                    <div key={r} className={row === r ? "leadLine" : ""}>
+                      {words.map((w, i) => (
+                        <span
+                          key={i}
+                          className={
+                            (singing || preview) &&
+                            current?.row === r &&
+                            current.label === w
+                              ? "currentWord"
+                              : ""
+                          }
+                        >
+                          {w}
+                        </span>
+                      ))}
+                    </div>
+                  ),
+              )}
+            </div>
+            {busy ? (
+              <>
+                <strong className="call" role="status">
+                  {headline}
+                </strong>
+                {counting && (
+                  <div className="countBar" aria-hidden="true">
+                    <i
+                      style={{
+                        width:
+                          Math.min(100, (-now * 100) / (3 * countInterval)) +
+                          "%",
+                      }}
+                    />
+                  </div>
+                )}
+                <PitchLane
+                  cues={cues}
+                  samples={trace}
+                  live={singing}
+                  songTime={now}
+                />
+                <div className="advice">
+                  {singing && current
+                    ? note !== undefined
+                      ? nameOf(note) + " · " + direction(note - current.note)
+                      : guide && now - current.start < 380
+                        ? "Klavier · " + nameOf(current.note)
+                        : "Kein klarer Ton"
+                    : preview
+                      ? "Hör dir die Melodie an"
+                      : now < 0
+                        ? "Dein Einsatz nach drei Klicks"
+                        : "Kurz Luft holen"}
+                </div>
+                {next && (
+                  <small>
+                    Danach „{next.label}“ · {nameOf(next.note)} {change}
+                  </small>
+                )}
+                <button onClick={() => reset()}>
+                  <Square size={15} />
+                  Stoppen
+                </button>
+              </>
+            ) : (
+              <>
+                <div className="checks">
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={guide}
+                      onChange={(e) => setGuide(e.target.checked)}
+                    />
+                    Kurzer Klavierton bei jedem Wort
+                  </label>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={warm}
+                      onChange={(e) => setWarm(e.target.checked)}
+                    />
+                    Mit einem gesungenen „Ah“ starten
+                  </label>
+                </div>
+                <p>
+                  {warm ? "Sing zuerst ein gleichmäßiges „Ah“. " : ""}Hör auf
+                  den ersten Klavierton. Nach dem Countdown singst du „
+                  {first.label}“. Verwende am besten Kopfhörer.
+                </p>
+                {error && <p role="alert">{error}</p>}
+                <div className="buttons">
+                  <button className="hear" onClick={() => run(true)}>
+                    <Volume2 size={18} />
+                    Vorspielen
+                  </button>
+                  <button
+                    className="start"
+                    disabled={blocked}
+                    onClick={() => run(false)}
+                  >
+                    <Mic size={18} />
+                    Mitsingen
+                  </button>
+                </div>
+              </>
+            )}
+          </>
+        )}
+      </article>
+    </main>
+  );
+}

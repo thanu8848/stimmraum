@@ -1,0 +1,231 @@
+.songEntry {
+  margin-top: 14px;
+  padding: 10px 16px;
+  color: var(--purple);
+  background: #fff;
+  border-color: #d6c9ff;
+  position: relative;
+}
+.song {
+  max-width: 760px;
+  padding: 20px 0 42px;
+}
+.songTop,
+.songKey,
+.linePick {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+.songTop {
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.song button {
+  min-height: 42px;
+  width: auto;
+  padding: 10px 16px;
+  font-size: 15px;
+  flex: none;
+}
+.songTop button,
+.song .link {
+  border: 0;
+  background: transparent;
+  color: var(--purple);
+  padding: 4px;
+}
+.song article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 15px;
+  text-align: center;
+  padding: clamp(14px, 4vw, 36px);
+}
+.song small {
+  display: block;
+  line-height: 1.45;
+}
+.song h1 {
+  font-size: clamp(28px, 5vw, 39px);
+  margin: 0;
+  letter-spacing: -1px;
+}
+.song h2 {
+  margin: 0;
+  font-size: 21px;
+}
+.song p {
+  font-size: 15px;
+  max-width: 500px;
+}
+.songKey button {
+  border-radius: 50%;
+  width: 42px;
+  font-size: 20px;
+}
+.songKey div {
+  min-width: 165px;
+}
+.songKey strong {
+  font-size: 21px;
+}
+.linePick {
+  gap: 5px;
+}
+.linePick button {
+  min-width: 36px;
+  padding: 6px 10px;
+}
+.linePick button[aria-pressed="true"] {
+  color: white;
+  background: #6840d6;
+  border-color: transparent;
+}
+.lyrics {
+  width: 100%;
+  padding: 12px;
+  background: #f7f5ff;
+  border-radius: 16px;
+  font-size: clamp(18px, 4vw, 24px);
+  font-weight: 550;
+  line-height: 1.6;
+  color: #766f8a;
+}
+.lyrics span {
+  padding: 2px 4px;
+  white-space: nowrap;
+}
+.leadLine {
+  color: #2c2348;
+}
+.currentWord {
+  background: #6840d6;
+  color: white;
+  border-radius: 8px;
+}
+.call {
+  font-size: clamp(18px, 3vw, 24px);
+  color: #6032c9;
+  font-variant-numeric: tabular-nums;
+}
+.song .lane {
+  max-width: none;
+}
+.song .cue span {
+  font-size: 12px;
+  bottom: calc(100% + 1px);
+}
+.song .cue {
+  height: 12%;
+}
+
+.song .roll {
+  height: clamp(210px, 26vh, 260px);
+}
+.checks {
+  display: grid;
+  gap: 9px;
+  text-align: left;
+}
+.checks label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  letter-spacing: 0;
+  font-weight: 500;
+  color: #3b3252;
+}
+.checks input {
+  width: 19px;
+  height: 19px;
+  accent-color: var(--purple);
+}
+.advice {
+  font-weight: 600;
+  min-height: 20px;
+}
+.wordResults {
+  display: grid;
+  width: 100%;
+  gap: 6px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.wordResults div {
+  padding: 12px 2px;
+  background: #fff2eb;
+  color: #92411e;
+  font-size: 13px;
+  border-radius: 10px;
+}
+.wordResults .correct {
+  background: #e2f6ef;
+  color: #075b44;
+}
+.wordResults strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 16px;
+}
+.song [role="alert"] {
+  color: #a73513;
+}
+.song .buttons {
+  flex-direction: row;
+}
+@media (max-width: 540px) {
+  .song {
+    padding-top: 8px;
+  }
+  .song article {
+    gap: 12px;
+  }
+  .song button {
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+  .song .buttons {
+    gap: 6px;
+  }
+  .song .cue span {
+    font-size: 10px;
+    top: auto;
+    bottom: calc(100% + 1px);
+  }
+  .song .roll {
+    height: 190px;
+  }
+  .song .buttons button {
+    width: auto;
+  }
+  .wordResults div {
+    font-size: 11px;
+  }
+  .linePick button {
+    padding: 5px 7px;
+    min-width: 32px;
+  }
+}
+
+.song .track {
+  overflow: hidden;
+}
+.song .cue.topNote span {
+  bottom: auto;
+  top: calc(100% + 2px);
+}
+.countBar {
+  width: 80%;
+  background: #f1eafd;
+  border-radius: 8px;
+  overflow: hidden;
+  height: 6px;
+}
+.countBar i {
+  display: block;
+  height: 100%;
+  background: #7044dd;
+}

@@ -22,6 +22,7 @@ import { Studio } from "./audio";
 import "./style.css";
 import PitchLane from "./PitchLane";
 import { sequence } from "./timeline";
+import Song from "./SongMode";
 import Guide from "./Guide";
 import ProfilePage, { profileKey, readProfile } from "./Profile";
 import {
@@ -87,6 +88,7 @@ function App() {
       return true;
     }
   });
+  const [song, setSong] = useState(false);
   const [profile, setProfile] = useState(readProfile);
   const [startRange, setStartRange] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
@@ -252,7 +254,7 @@ function App() {
             <ShieldCheck size={17} />
             Audio bleibt lokal
           </small>
-          {!guide && !showProfile && (
+          {!guide && !showProfile && !song && (
             <button
               className="profileLink"
               disabled={playing || waiting}
@@ -267,13 +269,17 @@ function App() {
               Stimmprofil
             </button>
           )}
-          <button onClick={() => help.current?.showModal()}>
-            <CircleHelp size={18} />
-            Hilfe
-          </button>
+          {!song && (
+            <button onClick={() => help.current?.showModal()}>
+              <CircleHelp size={18} />
+              Hilfe
+            </button>
+          )}
         </nav>
       </header>
-      {guide ? (
+      {song ? (
+        <Song profile={profile} target={target} back={() => setSong(false)} />
+      ) : guide ? (
         <Guide
           initial={profile.start ?? target}
           finish={(note, range) => {
@@ -313,6 +319,20 @@ function App() {
             <label>GESANGSÜBUNG</label>
             <h1>Ton treffen</h1>
             <p>Hör dir den Zielton an und sing ihn nach.</p>
+            <button
+              className="songEntry"
+              disabled={playing || waiting}
+              onClick={() => {
+                stop();
+                setError("");
+                setPending(undefined);
+                setSong(true);
+                window.scrollTo(0, 0);
+              }}
+            >
+              <Music2 size={18} />
+              Song-Modus
+            </button>
           </section>
           <article>
             <div className="controls">
