@@ -1,0 +1,129 @@
+.guide article {
+  grid-template-columns: minmax(0, 1fr);
+}
+.lane {
+  width: 100%;
+  max-width: 560px;
+  font-size: 15px;
+  font-weight: 600;
+  display: grid;
+  gap: 8px;
+}
+.laneLabels,
+.partResults {
+  display: flex;
+  padding-left: 44px;
+  gap: 5px;
+}
+.laneLabels div,
+.partResults div {
+  flex: 1;
+  padding: 7px 0;
+  border-radius: 9px;
+  background: #f4f1fb;
+}
+.laneLabels .singNow {
+  color: white;
+  background: #6840d6;
+}
+.lane .score {
+  position: relative;
+  margin: 0 6px 0 44px;
+}
+.score svg {
+  display: block;
+  width: 100%;
+  height: clamp(120px, 20vh, 170px);
+  background: #fcfbff;
+  border-radius: 8px;
+}
+.score span,
+.score strong {
+  position: absolute;
+  left: -44px;
+  width: 40px;
+  top: 3%;
+  color: #706982;
+  font-size: 12px;
+}
+.score strong {
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--purple);
+  font-size: 15px;
+}
+.score span:last-child {
+  top: auto;
+  bottom: 3%;
+}
+.score i {
+  position: absolute;
+  border-radius: 50%;
+  width: 14px;
+  height: 14px;
+  border: 2px solid white;
+  transform: translate(-50%, -50%);
+}
+.lane .matched {
+  color: #087558;
+}
+.lane small {
+  margin: auto;
+}
+.guide .basis {
+  background: #f5f2ff;
+  padding: 12px;
+  border-radius: 12px;
+  color: #473a70;
+  font-size: 15px;
+  line-height: 1.55;
+}
+.guide .counts {
+  color: #6032c9;
+  font-weight: 650;
+}
+@media (max-width: 500px) {
+  .partResults {
+    font-size: 12px;
+  }
+  .lane {
+    font-size: 14px;
+  }
+  .guide .basis {
+    font-size: 14px;
+  }
+  .guide .journey {
+    margin: 0;
+  }
+}
+.matches {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.matches span {
+  background: #eee9ff;
+  color: #50349a;
+  padding: 8px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+.repeat a {
+  font-size: 13px;
+  color: var(--purple);
+}
+.guide .journey strong {
+  font-size: clamp(14px, 3vw, 21px);
+}
+.laneLabels span {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  font-size: 14px;
+  margin-top: 3px;
+}
+.hold {
+  font-size: 14px;
+  color: #56309e;
+}

@@ -14,6 +14,7 @@ import {
   type Rating,
   type Reading,
 } from "./rangeAnalysis";
+import PitchLane from "./PitchLane";
 import { Scale } from "./Scale";
 
 type Mode =
@@ -47,7 +48,15 @@ export default function RangeGuide({
   const [mode, setMode] = useState<Mode>(neighbor ? "ready" : "intro");
   const [retry, setRetry] = useState(false);
   const [message, setMessage] = useState("");
-  const [progress, setProgress] = useState(0);
+  const [trace, setTrace] = useState<Sample[]>([]);
+  const [number, setNumber] = useState(1);
+  const known = summarize(history, start).training;
+  const max =
+    2 +
+    Math.min(4, start - 36) +
+    Math.min(4, 84 - start) +
+    Number(known.some((n) => n < start)) +
+    Number(known.some((n) => n > start));
   const [reading, setReading] = useState<Reading>();
   const [outcome, setOutcome] = useState<"pass" | "retry" | "close">("retry");
   const { stage, target } = pos;
@@ -56,7 +65,6 @@ export default function RangeGuide({
   function stop() {
     generation.current++;
     studio.stop();
-    setProgress(0);
   }
   function interrupt(text: string) {
     stop();
@@ -117,6 +125,7 @@ export default function RangeGuide({
         nextPos.steps = 0;
       }
     }
+    setNumber((n) => n + 1);
     setPos(nextPos);
     setRetry(false);
     setMode("ready");
@@ -167,6 +176,7 @@ export default function RangeGuide({
   async function listen() {
     const id = ++generation.current;
     setMessage("");
+    setTrace([]);
     setMode("playing");
     setReading(undefined);
     try {
@@ -189,7 +199,7 @@ export default function RangeGuide({
           }
           const time = now - first;
           frames.push({ time, note });
-          setProgress(Math.min(time / 2500, 1));
+          setTrace([...frames]);
           if (time < 2500) return;
           const value = measure(frames, target);
           if (!value) {
@@ -234,6 +244,10 @@ export default function RangeGuide({
       <article>
         {mode === "intro" ? (
           <>
+            <small className="counts">
+              4 Abschnitte · bis zu {max} Durchgänge plus freiwillige
+              Wiederholungen
+            </small>
             <h1>Wo singst du bequem?</h1>
             <p>
               Wir beginnen bei {nameOf(start)}, gehen bis zu vier neue Töne
@@ -289,6 +303,15 @@ export default function RangeGuide({
           </>
         ) : (
           <>
+            {!neighbor && (
+              <small className="counts">
+                Abschnitt{" "}
+                {["Startton", "Tiefer", "Zurück zur Mitte", "Höher"].indexOf(
+                  stage,
+                ) + 1}{" "}
+                von 4 · Durchgang {number} von höchstens {max}
+              </small>
+            )}
             <small>
               {neighbor
                 ? "Ton " + (pos.steps + 1) + " von 3"
@@ -304,8 +327,24 @@ export default function RangeGuide({
                 ? [start, neighbor, start].map(nameOf).join(" – ")
                 : stage}
             </h1>
+            <PitchLane
+              labels={["Maaa"]}
+              target={target}
+              live={mode === "listen"}
+              samples={mode === "ready" ? [] : trace}
+            />
             {mode === "rate" ? (
               <>
+                {reading && (
+                  <strong>
+                    Gesungen · {nameOf(reading.note)} ·{" "}
+                    {target === reading.note
+                      ? "Getroffen"
+                      : target > reading.note
+                        ? "Zu tief"
+                        : "Zu hoch"}
+                  </strong>
+                )}
                 <p>Könntest du diesen Ton mehrmals bequem singen?</p>
                 <div className="ratings">
                   {(
@@ -324,19 +363,11 @@ export default function RangeGuide({
               </>
             ) : (
               <>
-                <div
-                  className="orb"
-                  style={{
-                    background: `conic-gradient(#7650eb ${progress * 360}deg,#eee9fc 0deg)`,
-                  }}
-                >
-                  {nameOf(target)}
-                </div>
                 <p role="status">
                   {status ||
                     (stage === "Zurück zur Mitte"
                       ? "Mach eine Pause. Fühlt sich dein Startton noch leicht an?"
-                      : "Hör zu und sing etwa zwei Sekunden auf „Maaa“.")}
+                      : "Hör zu und halte „Maaa“ für 2,5 Sekunden.")}
                 </p>
                 {mode === "ready" &&
                   pos.steps === 0 &&

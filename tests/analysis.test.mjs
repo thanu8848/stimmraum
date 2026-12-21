@@ -50,3 +50,30 @@ test("Alternative requires repeated consistent notes at the same target", () => 
   assert.equal(alternative(echo, { target: 55, pitch: 58 }), undefined);
   assert.equal(alternative(undefined, echo), undefined);
 });
+import { assessParts, focus } from "../src/analysis.ts";
+test("Two equally flat syllables do not count as a hit", () => {
+  const low = assessParts(
+    samples(() => 54),
+    55,
+  );
+  assert.deepEqual(
+    low.map((x) => x.verdict),
+    ["Zu tief", "Zu tief"],
+  );
+  const split = assessParts(
+    samples((t) => (t < 1500 ? 55 : 56)),
+    55,
+  );
+  assert.deepEqual(
+    split.map((x) => x.verdict),
+    ["Getroffen", "Zu hoch"],
+  );
+  assert.match(focus([...split, ...split]), /halten/);
+  assert.equal(
+    assessParts(
+      samples((t) => (t < 1500 ? 55 : undefined)),
+      55,
+    )[1],
+    undefined,
+  );
+});

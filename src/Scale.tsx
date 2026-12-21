@@ -2,7 +2,12 @@ import { useEffect, useState } from "react";
 import { Volume2 } from "lucide-react";
 import { Studio } from "./audio";
 import { nameOf } from "./pitch";
-import { summarize, type Observation } from "./rangeAnalysis";
+import {
+  orientation,
+  connected,
+  summarize,
+  type Observation,
+} from "./rangeAnalysis";
 function span(notes: number[]) {
   if (!notes.length) return "Noch offen";
   return notes.length === 1
@@ -17,10 +22,12 @@ export function Scale({
   history: Observation[];
   start: number;
 }) {
-  const { light, reached, repeated, comfortable, blocked } = summarize(
-    history,
-    start,
-  );
+  const { training, light, reached, repeated, comfortable, blocked } =
+    summarize(history, start);
+  const stable = connected(start, repeated);
+  const confirmed = orientation(stable, start);
+  const notes = confirmed ? stable : training;
+  const matches = confirmed ?? orientation(notes, start);
   const [studio] = useState(() => new Studio());
   const [playing, setPlaying] = useState<number>();
   const [error, setError] = useState(false);
@@ -89,6 +96,47 @@ export function Scale({
         Tippe auf einen Ton zum Anhören. Die Spannweite kann Lücken enthalten.
       </small>
       {error && <p role="alert">Wiedergabe nicht verfügbar.</p>}
+      <div className="repeat">
+        <strong>Orientierung zum Stimmfach</strong>
+        {matches ? (
+          <>
+            <p>
+              {confirmed ? "An mehreren Tagen leicht" : "Heute leicht"} ·{" "}
+              {span(notes)}
+            </p>
+            <p>
+              {matches.length
+                ? "Dieser Ausschnitt liegt vollständig in folgenden Vergleichsbereichen."
+                : "Keiner der Vergleichsbereiche umfasst alle diese Töne."}
+            </p>
+            <div className="matches">
+              {matches.map((r) => (
+                <span key={r.name}>
+                  {r.name} · {nameOf(r.low)}–{nameOf(r.high)}
+                </span>
+              ))}
+            </div>
+            <p>
+              Das zeigt Überschneidungen. Für ein Stimmfach zählen auch
+              Klangfarbe, Registerwechsel und die Lage, in der du längere
+              Passagen bequem singst.
+            </p>
+            <a
+              href="https://yalelibrary.atlassian.net/wiki/spaces/YMD/pages/202030334"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Vergleichswerte der Yale Library
+            </a>
+          </>
+        ) : (
+          <p>
+            Noch offen. Für den Vergleich brauchen wir mindestens fünf
+            benachbarte leichte Töne, darunter Töne unter und über deinem
+            Startton. Sing nur so weit, wie es angenehm bleibt.
+          </p>
+        )}
+      </div>
       <div className="repeat">
         <strong>Wiederholt angenehm</strong>
         <p>

@@ -147,3 +147,25 @@ export function advance(
     return stage === "Tiefer" ? middle : undefined;
   return { stage, target: next, steps: steps + 1 };
 }
+
+// Reference spans for repertoire, not a predictor of voice type.
+// https://yalelibrary.atlassian.net/wiki/spaces/YMD/pages/202030334
+export const references = [
+  { name: "Bass", low: 40, high: 60 },
+  { name: "Bariton", low: 43, high: 64 },
+  { name: "Tenor", low: 47, high: 67 },
+  { name: "Alt", low: 53, high: 74 },
+  { name: "Mezzosopran", low: 57, high: 77 },
+  { name: "Sopran", low: 60, high: 81 },
+];
+export function orientation(notes: number[], start: number) {
+  if (
+    notes.length < 5 ||
+    Math.min(...notes) >= start ||
+    Math.max(...notes) <= start
+  )
+    return;
+  return references.filter((r) =>
+    notes.every((n) => n >= r.low && n <= r.high),
+  );
+}

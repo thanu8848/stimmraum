@@ -83,3 +83,12 @@ test("round returns to center and respects both boundaries", () => {
     undefined,
   );
 });
+import { orientation } from "../src/rangeAnalysis.ts";
+test("Range comparison needs both sides and shows overlapping references", () => {
+  assert.equal(orientation([55, 56, 57, 58, 59], 55), undefined);
+  assert.equal(orientation([54, 55, 56], 55), undefined);
+  assert.deepEqual(
+    orientation([52, 53, 54, 55, 56, 57], 55).map((r) => r.name),
+    ["Bass", "Bariton", "Tenor"],
+  );
+});

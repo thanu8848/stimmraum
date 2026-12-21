@@ -22,6 +22,7 @@ export function readProfile(): Profile {
   return { history: [] };
 }
 type Props = {
+  startRange: boolean;
   profile: Profile;
   target: number;
   save: (p: Profile) => boolean;
@@ -29,13 +30,16 @@ type Props = {
   redo: () => void;
 };
 export default function ProfilePage({
+  startRange,
   profile,
   target,
   save,
   back,
   redo,
 }: Props) {
-  const [round, setRound] = useState<"range" | "phrase">();
+  const [round, setRound] = useState<"range" | "phrase" | undefined>(
+    startRange && profile.start ? "range" : undefined,
+  );
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState("");
   const { history, start } = profile;

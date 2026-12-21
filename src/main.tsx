@@ -154,6 +154,7 @@ function App() {
     }
   });
   const [profile, setProfile] = useState(readProfile);
+  const [startRange, setStartRange] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const [pending, setPending] = useState<Reading>();
   const [notice, setNotice] = useState("");
@@ -333,7 +334,7 @@ function App() {
       {guide ? (
         <Guide
           initial={profile.start ?? target}
-          finish={(note) => {
+          finish={(note, range) => {
             if (note !== undefined) {
               change(note);
               if (!saveProfile({ ...profile, start: note }))
@@ -345,16 +346,20 @@ function App() {
                 localStorage.setItem("introSkipped", "1");
               } catch {}
             }
+            setStartRange(!!range);
+            if (range) setShowProfile(true);
             setGuide(false);
           }}
         />
       ) : showProfile ? (
         <ProfilePage
+          startRange={startRange}
           profile={profile}
           target={target}
           save={saveProfile}
           back={(n) => {
             if (n !== undefined) change(n);
+            setStartRange(false);
             setShowProfile(false);
           }}
           redo={() => setGuide(true)}
@@ -378,7 +383,13 @@ function App() {
                   <Minus />
                 </button>
                 <div>
-                  <small>Zielton</small>
+                  <small>
+                    {profile.start === target
+                      ? "Startton"
+                      : profile.start
+                        ? "Übungston"
+                        : "Frei gewählt"}
+                  </small>
                   <strong>
                     {nameOf(target)} <em>{Math.round(hz(target))} Hz</em>
                   </strong>
@@ -489,9 +500,10 @@ function App() {
               stoppt nach jedem Versuch.
             </p>
             <p>
-              Beim Nachsingen wechselt die Markierung nach der Hälfte. Die App
-              vergleicht die Tonhöhe in beiden Abschnitten. Sie erkennt keine
-              Wörter.
+              Beim Nachsingen folgst du den violetten Balken. Grün zeigt
+              Treffer, Orange Abweichungen. Die Mitte jeder Silbe zählt als
+              getroffen, wenn mindestens 60 % der klaren Messwerte im Zielband
+              liegen. Die App kennt die Zeitfenster und erkennt keine Wörter.
             </p>
             <p>
               Wenn sich etwas anstrengend anfühlt, pausiere oder brich ab. Dein

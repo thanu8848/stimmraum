@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Mic, Volume2, Check, ArrowRight, AudioLines } from "lucide-react";
+import { Mic, Volume2, Check, ArrowRight } from "lucide-react";
 import { Studio } from "./audio";
 import {
   alternative,
@@ -12,10 +12,12 @@ import {
 } from "./analysis";
 import { hz, nameOf } from "./pitch";
 import "./guide.css";
+import PitchLane from "./PitchLane";
+import { assessParts, focus, type Parts } from "./analysis";
 
 type Step = "intro" | "hum" | "open" | "word" | "result";
 type Mode = "ready" | "playing" | "request" | "listen" | "rate" | "review";
-const steps: Step[] = ["intro", "hum", "open", "word", "result"];
+
 const titles = {
   intro: "Dein erster Ton",
   hum: "Deine Tonhöhe",
@@ -29,13 +31,15 @@ export default function Guide({
   finish,
 }: {
   initial: number;
-  finish: (note?: number) => void;
+  finish: (note?: number, profile?: boolean) => void;
 }) {
   const [step, setStep] = useState<Step>("intro");
   const [mode, setMode] = useState<Mode>("ready");
   const [studio] = useState(() => new Studio());
   const run = useRef(0);
   const [attempts, setAttempts] = useState<Attempt[]>([]);
+  const [trace, setTrace] = useState<Sample[]>([]);
+  const [scores, setScores] = useState<{ open?: Parts; word?: Parts }>({});
   const [pitch, setPitch] = useState(0);
   const [sound, setSound] = useState("Mmm");
   const [word, setWord] = useState("Ma");
@@ -58,12 +62,20 @@ export default function Guide({
     ? (sound === "Mmm"
         ? "Summe ein zufriedenes „Mmm“."
         : "Sing ein langes „Maaa“.") +
-      " Bleib etwa drei Sekunden auf einer angenehmen Höhe."
+      " Bleib drei Sekunden auf einer angenehmen Höhe. Hier gibt es noch keinen Zielton."
     : open
-      ? "Hör zu, summe den Ton nach und öffne bei „Aaa“ langsam den Mund."
-      : "Sing beide Silben gleich hoch. Folge dem Wechsel auf dem Bildschirm.";
+      ? "Summe 1,5 Sekunden. Öffne bei Balken 2 den Mund und sing 1,5 Sekunden „Aaa“."
+      : "Halte jede Silbe 1,5 Sekunden auf derselben Höhe. Wechsle, wenn Balken 2 aufleuchtet.";
 
+  const scored = [...(scores.open ?? []), ...(scores.word ?? [])];
+  const valid = scored.filter(Boolean);
+  const hitCount = valid.filter((r) => r?.verdict === "Getroffen").length;
+  const basis = attempts
+    .filter((a) => a.comfortable)
+    .map((a) => Math.round(hz(a.pitch)) + " Hz")
+    .join(" · ");
   function reset(text = "") {
+    setTrace([]);
     run.current++;
     studio.stop();
     setProgress(0);
@@ -93,6 +105,9 @@ export default function Guide({
   }
 
   async function start() {
+    setTrace([]);
+    if (open || step === "word")
+      setScores((old) => ({ ...old, [step]: undefined }));
     const id = ++run.current;
     setMessage("");
     try {
@@ -125,6 +140,7 @@ export default function Guide({
           }
           const time = now - first;
           samples.push({ time, note });
+          setTrace([...samples]);
           setProgress(Math.min(time / 3000, 1));
           setSignal(note !== undefined);
           if (time < 3000) return;
@@ -141,7 +157,14 @@ export default function Guide({
             setMode("rate");
           } else {
             const diff = compareParts(samples);
+            setTrace(samples);
+            setScores((old) => ({
+              ...old,
+              [step]: assessParts(samples, choice),
+            }));
             if (diff === undefined) {
+              setDifference(undefined);
+              setMode("review");
               setMessage(
                 "Ich konnte nicht beide Teile klar erkennen. Versuche es erneut oder geh weiter.",
               );
@@ -200,8 +223,8 @@ export default function Guide({
           ? hum
             ? "Jetzt " + (sound === "Mmm" ? "summen" : "singen")
             : progress < 0.5
-              ? "Erster Teil"
-              : "Zweiter Teil"
+              ? "Jetzt " + parts[0] + " · 1 von 2"
+              : "Jetzt " + parts[1] + " · 2 von 2"
           : "";
   const feedback =
     difference === undefined
@@ -219,36 +242,54 @@ export default function Guide({
           {intro ? "Direkt üben" : "Abbrechen"}
         </button>
       </div>
-      <div
-        className="steps"
-        aria-label={`Schritt ${steps.indexOf(step) + 1} von 5`}
-      >
-        {steps.map((s, i) => (
-          <i key={s} className={i <= steps.indexOf(step) ? "filled" : ""} />
+      <div className="steps" aria-hidden="true">
+        {[1, 2, 3, 4, 5].map((i) => (
+          <i
+            key={i}
+            className={
+              i <=
+              (intro
+                ? 0
+                : hum
+                  ? Math.min(count, 3)
+                  : open
+                    ? 4
+                    : step === "word"
+                      ? 5
+                      : 5)
+                ? "filled"
+                : ""
+            }
+          />
         ))}
       </div>
       <article>
-        <small>
+        <small className="counts">
           {intro
-            ? "Etwa 1–2 Minuten"
+            ? "3 Übungen · 5 Durchgänge · etwa 2 Minuten"
             : hum
-              ? count === 4
-                ? "Zusatzversuch"
-                : `Versuch ${count} von 3`
-              : "Schritt " + (steps.indexOf(step) + 1) + " von 5"}
+              ? "Übung 1 von 3 · " +
+                (count === 4 ? "Zusatzversuch" : "Summen " + count + " von 3")
+              : open
+                ? "Übung 2 von 3 · Durchgang 4 von 5"
+                : result
+                  ? "Auswertung · " +
+                    valid.length +
+                    " von 4 Abschnitten messbar"
+                  : "Übung 3 von 3 · Durchgang 5 von 5"}
         </small>
         <h1>{titles[step]}</h1>
         {intro ? (
           <>
             <p>
-              Finde einen Ton, der sich für dich leicht anfühlt. Es gibt kein
-              Richtig oder Falsch.
+              Du singst zuerst frei vor. Danach testen wir, wie gut du deinen
+              vorgeschlagenen Ton beim Singen triffst.
             </p>
             <div className="journey">
               {[
-                ["Mmm", "Frei summen"],
-                ["Mmm–Aa", "Öffnen"],
-                ["Ma–ma", "Wort singen"],
+                ["3 × Mmm", "Frei summen"],
+                ["1 × Mmm–Aa", "Öffnen"],
+                ["1 × Ma–ma", "Wort singen"],
               ].map(([a, b]) => (
                 <div key={a}>
                   <strong>{a}</strong>
@@ -256,6 +297,10 @@ export default function Guide({
                 </div>
               ))}
             </div>
+            <small>
+              Optional folgt die Stimmbereichsanalyse für die Orientierung zum
+              Stimmfach. Bei unklaren Messungen kannst du wiederholen.
+            </small>
             <button className="start" onClick={() => go("hum")}>
               Los geht’s <ArrowRight />
             </button>
@@ -268,11 +313,34 @@ export default function Guide({
           <>
             <p>
               {!options.length
-                ? "Kein eindeutiger Vorschlag. Wähle selbst einen angenehmen Ton."
+                ? "Kein eindeutiger Vorschlag. Der angezeigte Ton ist eine manuelle Auswahl."
                 : options.includes(choice)
                   ? "Dieser Ton liegt nahe an deiner freien Tonhöhe. Fühlt er sich auch beim Singen angenehm an?"
                   : "Du hast den Ton angepasst. Fühlt er sich angenehm an?"}
             </p>
+            {options.length > 0 && (
+              <div className="basis">
+                Angenehm gesungen · {basis}
+                <br />
+                Aus nah beieinanderliegenden Versuchen abgeleitet ·{" "}
+                {options.map(nameOf).join(" oder ")}
+              </div>
+            )}
+            {valid.length > 0 && (
+              <div>
+                <strong>
+                  {hitCount} von {valid.length} messbaren Abschnitten getroffen
+                </strong>
+                <p>{focus(scored)}</p>
+              </div>
+            )}
+            {valid.length === 0 && (
+              <small>Ohne Nachsingen ist die Treffsicherheit noch offen.</small>
+            )}
+            <small>
+              Für die Orientierung zum Stimmfach prüfen wir anschließend tiefere
+              und höhere Töne. Ein Startton allein reicht dafür nicht.
+            </small>
             {other !== undefined && other !== choice && (
               <button disabled={busy} onClick={() => setChoice(other)}>
                 Zweimal nahe {nameOf(other)} gesungen · Ausprobieren
@@ -302,15 +370,23 @@ export default function Guide({
             <button
               className="start"
               disabled={busy}
-              onClick={() => finish(choice)}
+              onClick={() => finish(choice, true)}
             >
+              Bestätigen und Stimmbereich prüfen
+            </button>
+            <button disabled={busy} onClick={() => finish(choice)}>
               <Check size={18} />
               Mit diesem Ton üben
             </button>
             <button
               disabled={busy}
               className="plain"
-              onClick={() => go("open")}
+              onClick={() => {
+                setScores({});
+                setOther(undefined);
+                previous.current = undefined;
+                go("open");
+              }}
             >
               Erneut nachsingen
             </button>
@@ -319,7 +395,10 @@ export default function Guide({
           <>
             <p>Wie hat sich dieser Ton angefühlt?</p>
             <div className="orb">
-              <AudioLines size={46} />
+              <div>
+                {nameOf(pitch)}
+                <small>{Math.round(hz(pitch))} Hz</small>
+              </div>
             </div>
             <div className="buttons">
               {["Angenehm", "Unsicher", "Anstrengend"].map((c) => (
@@ -336,7 +415,15 @@ export default function Guide({
           </>
         ) : (
           <>
-            <p>{prompt}</p>
+            {open && mode === "ready" && options.length > 0 && (
+              <div className="basis">
+                Angenehm gesungen · {basis}
+                <br />
+                Die nahen Messwerte ergeben {options.map(nameOf).join(" oder ")}
+                . Teste den Vorschlag, bevor du ihn bestätigst.
+              </div>
+            )}
+            {mode !== "review" && <p>{prompt}</p>}
             {!hum && (
               <small>
                 Übungston · {nameOf(choice)} · {Math.round(hz(choice))} Hz
@@ -348,38 +435,42 @@ export default function Guide({
                   <button
                     key={n}
                     aria-pressed={choice === n}
-                    onClick={() => setChoice(n)}
+                    onClick={() => {
+                      setChoice(n);
+                      setScores({});
+                    }}
                   >
                     {nameOf(n)}
                   </button>
                 ))}
               </div>
             )}
-            <div
-              className={"orb " + (signal ? "detected" : "")}
-              style={{
-                background: `conic-gradient(#7650eb ${progress * 360}deg,#eee9fc 0deg)`,
-              }}
-            >
-              {hum ? (
-                sound
-              ) : (
-                <div>
-                  {parts.map((part, i) => (
-                    <span
-                      key={i}
-                      className={
-                        listening && Number(progress >= 0.5) === i
-                          ? "current"
-                          : ""
-                      }
-                    >
-                      {part}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
+            {hum ? (
+              <div
+                className={"orb " + (signal ? "detected" : "")}
+                style={{
+                  background: `conic-gradient(#7650eb ${progress * 360}deg,#eee9fc 0deg)`,
+                }}
+              >
+                {trace.at(-1)?.note !== undefined
+                  ? nameOf(trace.at(-1)!.note!)
+                  : sound}
+              </div>
+            ) : (
+              <PitchLane
+                target={choice}
+                samples={trace}
+                labels={parts}
+                live={listening}
+                results={
+                  mode === "review"
+                    ? open
+                      ? scores.open
+                      : scores.word
+                    : undefined
+                }
+              />
+            )}
             <div role="status">{mode === "review" ? feedback : cue}</div>
             {busy ? (
               <button onClick={() => reset()}>Versuch stoppen</button>
@@ -406,13 +497,21 @@ export default function Guide({
                 ) : (
                   <>
                     {mode === "review" && (
-                      <button onClick={() => reset()}>Wiederholen</button>
+                      <button
+                        onClick={() => {
+                          setScores((old) => ({ ...old, [step]: undefined }));
+                          reset();
+                        }}
+                      >
+                        Wiederholen
+                      </button>
                     )}
                     {!open && (
                       <button
                         className="plain"
                         onClick={() => {
                           reset();
+                          setScores((old) => ({ ...old, word: undefined }));
                           setWord(word === "Ma" ? "Mi" : "Ma");
                         }}
                       >

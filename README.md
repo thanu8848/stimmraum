@@ -51,10 +51,12 @@ Die ausgegebene localhost-Adresse öffnen. Für Mikrofonzugriff auf einem separa
 
 Beim ersten Öffnen erscheint die Stimmanalyse. Wer schon einen Zielton gespeichert oder den Einstieg übersprungen hat, erreicht sie unter der Tonübung über **Stimmanalyse starten**. **Direkt üben** und **Abbrechen** lassen den bisherigen Ton unverändert. Der Browser merkt sich, dass der Einstieg übersprungen wurde.
 
+Der Einstieg enthält drei Übungen mit fünf regulären Durchgängen und bei Bedarf einem Zusatzversuch.
+
 1. Dreimal frei summen oder alternativ „Maaa“ singen. Der Kreis füllt sich ab dem ersten erkannten Ton drei Sekunden lang. Nach jedem Versuch stoppt das Mikrofon.
 2. Das eigene Wohlgefühl bewerten. Nur angenehme Versuche zählen. Bei unklarer Auswahl gibt es einen vierten Versuch und eine manuelle Wahl.
-3. Den Vorschlag anhören und bei „Mmm–Aaa“ sowie „Mama“ oder „Mimi“ ausprobieren. Die Markierung wechselt nach 1,5 Sekunden. Diese Schritte sind optional. Verglichen werden die mittleren Tonhöhen zweier Zeitfenster. Wortgrenzen und Aussprache werden nicht erkannt.
-4. Bei Bedarf die Höhe ändern und mit **Mit diesem Ton üben** bestätigen. Die freie Tonwahl ergibt einen Startwert für die Übung. Stimmumfang und Stimmfach bleiben offen.
+3. Den Vorschlag anhören und bei „Mmm–Aaa“ sowie „Mama“ oder „Mimi“ ausprobieren. Die Markierung wechselt nach 1,5 Sekunden. Diese Schritte sind optional. Die violetten Balken zeigen das Ziel. Die gesungene Linie wird im Zielband grün. Pro Abschnitt werden die mittleren 900 ms gegen den vorgegebenen Ton geprüft. Bei weniger als 500 ms verwertbarem Signal bleibt die Bewertung offen. Ab 60 % der Messwerte im Band gilt der Abschnitt als getroffen. Zusätzlich vergleicht die App die mittleren Tonhöhen beider Abschnitte. Wortgrenzen und Aussprache werden nicht erkannt.
+4. Bei Bedarf die Höhe ändern und mit **Mit diesem Ton üben** bestätigen oder direkt zur Bereichsanalyse wechseln. Die freie Tonwahl ergibt einen Startwert für die Übung. Stimmumfang und Stimmfach bleiben offen.
 
 Die Ablaufsteuerung in `src/Guide.tsx` verwendet dieselbe Audioverarbeitung wie die Tonübung. `src/analysis.ts` prüft verwertbare Zeit, Streuung und Übereinstimmung der Versuche. Die Schwellen im [Konzept](docs/stimmanalyse.md) sind experimentell. Liegen zwei gleichmäßige Nachsingversuche zum selben Ziel auf einem anderen gemeinsamen Ton, steht dieser als zweite Option zur Wahl. Die Rohmesswerte und Antworten aus der Starttonsuche werden verworfen.
 
@@ -71,6 +73,10 @@ Die Ablaufsteuerung in `src/Guide.tsx` verwendet dieselbe Audioverarbeitung wie 
 Die [Konzeptwerte](docs/stimmbereich.md) sind experimentell. `src/rangeAnalysis.ts` prüft den längsten zusammenhängenden Abschnitt nach Abzug von je 150 ms am Anfang und Ende. Mindestens 600 ms gelten als erreicht. Für Komfort sind mindestens 1.200 ms und „Leicht“ erforderlich. Größere Lücken, starke Streuung, unklare Notenzuordnungen und Abweichungen ab elf Halbtönen führen zu keiner Zuordnung. Der Test ermittelt kein physiologisches Maximum.
 
 `src/RangeGuide.tsx` führt durch die Runde. `src/Profile.tsx` und `src/Scale.tsx` zeigen die Ergebnisse. Der lokale Schlüssel `stimmraum.profile.v1` enthält den Startton und bestätigte Messungen mit Datum, Übungsabschnitt, Sollton, gemessenem Ton, Median, Streuung, Dauer und Einschätzung. Keine Synchronisation zwischen Geräten. Beim Löschen der Websitedaten geht das Profil verloren.
+
+### Orientierung zum Stimmfach
+
+Ab fünf zusammenhängenden leichten Tönen mit Messungen auf beiden Seiten des Starttons erscheint ein Vergleich mit [Referenzbereichen der Yale Library](https://yalelibrary.atlassian.net/wiki/spaces/YMD/pages/202030334). Alle Bereiche, die den geprüften Ausschnitt vollständig enthalten, werden gleichwertig angezeigt. Wiederholt angenehme Tonfolgen haben Vorrang. Die Mindestanzahl ist eine Produktentscheidung. Die Tabelle dient der Katalogisierung von Musik und erlaubt keine eindeutige Stimmfachbestimmung.
 
 ### Einzeltontraining
 

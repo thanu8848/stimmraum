@@ -92,3 +92,47 @@ export function alternative(previous: Echo | undefined, current: Echo) {
   )
     return note;
 }
+
+import { tolerance } from "./pitch.ts";
+
+export function assessParts(samples: Sample[], target: number) {
+  return [0, 1500].map((offset) => {
+    const notes = windowNotes(samples, offset + 300, offset + 1200, 500);
+    if (!notes) return;
+    const pitch = median(notes);
+    const share =
+      notes.filter((n) => Math.abs(n - target) <= tolerance + 1e-8).length /
+      notes.length;
+    const verdict =
+      share >= 0.6
+        ? "Getroffen"
+        : notes.filter((n) => n > target + tolerance + 1e-8).length /
+              notes.length >=
+            0.6
+          ? "Zu hoch"
+          : notes.filter((n) => n < target - tolerance - 1e-8).length /
+                notes.length >=
+              0.6
+            ? "Zu tief"
+            : "Schwankend";
+    return { pitch, verdict };
+  });
+}
+export type Parts = ReturnType<typeof assessParts>;
+export function focus(parts: Parts) {
+  const valid = parts.filter((p) => p !== undefined);
+  if (valid.length < 4)
+    return "Noch offen – sing beide Übungen vollständig vor.";
+  const hits = valid.filter((p) => p.verdict === "Getroffen").length;
+  if (hits === 4)
+    return "Tonwechsel üben – du hast alle vier Abschnitte getroffen.";
+  if (
+    valid[0].verdict === "Getroffen" &&
+    valid[2].verdict === "Getroffen" &&
+    hits === 2
+  )
+    return "Ton halten – beide ersten Teile saßen. Halte die Höhe beim Wechsel.";
+  if (valid.some((p) => p.verdict === "Schwankend"))
+    return "Ton stabilisieren – halte ein ruhiges „Ma“ im Balken.";
+  return "Ton treffen – höre den Zielton erneut und sing ein einzelnes „Ma“ nach.";
+}

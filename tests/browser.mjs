@@ -74,10 +74,33 @@ try {
   }
   await page.getByText(/Übungston · G3/).waitFor();
   for (const next of ["Weiter zum Wort", "Zum Startton"]) {
+    if (next === "Zum Startton")
+      await page.evaluate(() => (window.freq = 174.61));
     await click("Anhören und nachsingen");
+    await page.locator(".singNow").first().waitFor();
+    await page.locator(".singNow span").filter({ hasText: "noch" }).waitFor();
+    await page
+      .locator(".laneLabels div")
+      .nth(1)
+      .filter({ hasText: "noch" })
+      .waitFor();
+    if (next === "Zum Startton") {
+      await page.getByText(/Zu tief · höher singen/).waitFor();
+      await page.screenshot({ path: "/tmp/mama-live.png", fullPage: true });
+    }
     await status("ähnlich hoch");
+    assert.equal(
+      await page
+        .locator(".partResults div")
+        .filter({ hasText: next === "Zum Startton" ? "Zu tief" : "Getroffen" })
+        .count(),
+      2,
+    );
+    if (next === "Zum Startton")
+      await page.screenshot({ path: "/tmp/mama-check.png", fullPage: true });
     await click(next);
   }
+  await page.getByText(/2 von 4 messbaren/).waitFor();
   assert.equal(await target(), null);
   await click("Lieber höher");
   await click("Mit diesem Ton üben");
