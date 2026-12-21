@@ -23,6 +23,7 @@ import "./style.css";
 import PitchLane from "./PitchLane";
 import { sequence } from "./timeline";
 import Song from "./SongMode";
+import Assessment from "./Placement";
 import Guide from "./Guide";
 import ProfilePage, { profileKey, readProfile } from "./Profile";
 import {
@@ -90,7 +91,10 @@ function App() {
   });
   const [song, setSong] = useState(false);
   const [profile, setProfile] = useState(readProfile);
-  const [startRange, setStartRange] = useState(false);
+  const [assessment, setAssessment] = useState<{
+    start: number;
+    single: import("./assessment").Single;
+  }>();
   const [showProfile, setShowProfile] = useState(false);
   const [pending, setPending] = useState<Reading>();
   const [notice, setNotice] = useState("");
@@ -254,7 +258,7 @@ function App() {
             <ShieldCheck size={17} />
             Audio bleibt lokal
           </small>
-          {!guide && !showProfile && !song && (
+          {!assessment && !guide && !showProfile && !song && (
             <button
               className="profileLink"
               disabled={playing || waiting}
@@ -269,7 +273,7 @@ function App() {
               Stimmprofil
             </button>
           )}
-          {!song && (
+          {!song && !assessment && (
             <button onClick={() => help.current?.showModal()}>
               <CircleHelp size={18} />
               Hilfe
@@ -277,12 +281,31 @@ function App() {
           )}
         </nav>
       </header>
-      {song ? (
+      {assessment ? (
+        <Assessment
+          {...assessment}
+          profile={profile}
+          exit={() => setAssessment(undefined)}
+          save={(value) => {
+            if (!saveProfile(value)) return false;
+            change(value.start!);
+            setAssessment(undefined);
+            setShowProfile(true);
+            return true;
+          }}
+        />
+      ) : song ? (
         <Song profile={profile} target={target} back={() => setSong(false)} />
       ) : guide ? (
         <Guide
+          existing={!!profile.start}
           initial={profile.start ?? target}
-          finish={(note, range) => {
+          finish={(note, single) => {
+            if (note !== undefined && single) {
+              setAssessment({ start: note, single });
+              setGuide(false);
+              return;
+            }
             if (note !== undefined) {
               change(note);
               if (!saveProfile({ ...profile, start: note }))
@@ -294,20 +317,18 @@ function App() {
                 localStorage.setItem("introSkipped", "1");
               } catch {}
             }
-            setStartRange(!!range);
-            if (range) setShowProfile(true);
+
             setGuide(false);
           }}
         />
       ) : showProfile ? (
         <ProfilePage
-          startRange={startRange}
           profile={profile}
           target={target}
           save={saveProfile}
           back={(n) => {
             if (n !== undefined) change(n);
-            setStartRange(false);
+
             setShowProfile(false);
           }}
           redo={() => setGuide(true)}

@@ -1,0 +1,76 @@
+.assessment article,
+.report,
+.pastReport {
+  min-width: 0;
+  width: 100%;
+}
+.assessment article {
+  grid-template-columns: minmax(0, 1fr);
+}
+.assessment .words,
+.assessment .marks {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.assessment .words b,
+.assessment .marks div {
+  padding: 8px;
+  background: #f6f3ff;
+  border-radius: 12px;
+}
+.assessment .words b[aria-current="true"] {
+  color: white;
+  background: var(--purple);
+}
+.assessment .marks {
+  font-size: 14px;
+}
+.report {
+  display: grid;
+  gap: 12px;
+  text-align: left;
+  max-width: 510px;
+  margin: 0 auto;
+}
+.guide .report small {
+  max-width: none;
+}
+.guide .report p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.55;
+}
+.report h2 {
+  margin: 12px 0 0;
+  font-size: 21px;
+}
+.report .tip {
+  display: grid;
+  gap: 10px;
+  padding: 18px;
+  border-radius: 16px;
+  background: #f6f3ff;
+}
+.report .tip button {
+  margin: 0;
+  justify-self: start;
+}
+.scoreLine {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid #ede8f8;
+  padding-bottom: 8px;
+  font-size: 15px;
+}
+.scoreLine b {
+  white-space: nowrap;
+  color: var(--purple);
+}
+.pastReport summary {
+  cursor: pointer;
+  color: var(--purple);
+  padding: 14px;
+}

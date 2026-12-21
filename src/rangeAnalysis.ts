@@ -20,7 +20,11 @@ export type Observation = Reading & {
   rating: Rating;
   stage: Stage;
 };
-export type Profile = { start?: number; history: Observation[] };
+export type Profile = {
+  report?: import("./assessment").Report;
+  start?: number;
+  history: Observation[];
+};
 
 export function today(d = new Date()) {
   return [

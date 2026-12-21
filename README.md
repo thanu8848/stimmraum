@@ -47,6 +47,20 @@ npm run dev
 
 Die ausgegebene localhost-Adresse öffnen. Für Mikrofonzugriff auf einem separaten Smartphone ist HTTPS erforderlich. Der Entwicklungsserver ist für lokale Tests gedacht.
 
+### Geführte Einstufung
+
+Nach Startton und Stimmbereich folgen drei weitere Stationen. Mit einem gespeicherten Startton kannst du die erste Station überspringen.
+
+- Beim Gehörtest vergleichst du sechs Tonpaare und vier Melodiepaare ohne Mikrofon. Erneutes Anhören ist möglich.
+- Vier Klavierfolgen prüfst du auf „Ma“ in deiner Lage. Nach drei Klicks singst du allein. Die Auswertung trennt das Treffen des Zieltons vom Abstand zwischen zwei stabilen Tönen. Eine über die ganze Folge verschobene Melodie kann also richtige Abstände haben.
+- Das Testlied „Hell wird der Tag“ besteht aus vier Zeilen. Die letzte hörst du ohne Tonbalken und siehst deine Tonkurve erst danach. Die App bewertet die Tonhöhe in festen Zeitfenstern. Sie erkennt weder die Aussprache noch die Ursache einer Abweichung.
+
+Bei drei oder mehr bestätigten Nachbartönen passt die App die Aufgaben bei Bedarf an den engeren Bereich an. Ohne ausreichende Messung bleibt die Lage vorläufig. Nach „Anstrengend“ in dieser Runde folgt nur noch der Hörtest.
+
+Die Auswertung in `src/assessment.ts` lässt unklare Signale und ausgelassene Aufgaben offen. Empfehlungen erfordern mindestens drei verwertbare Beobachtungen, Fehler in mindestens zwei Aufgaben und eine Trefferquote unter 75 %. Ab 80 % mit mindestens drei Beobachtungen wird eine Stärke angezeigt. Diese Schwellen sind Übungshilfen. Die letzte Zeile ist eine einzelne Beobachtung. **Jetzt üben** verändert die Wertung nicht. **Im Stimmprofil speichern** übernimmt Startton, Bereichsmessungen und die letzte Auswertung lokal. Tonkurven und Audio der Einstufung werden nicht dauerhaft gespeichert.
+
+Die Chrome-Tests `tests/assessment-browser.mjs` und `tests/placement-browser.mjs` verwenden simulierte Mikrofone. Setze `APP_URL` auf die lokale Vite-Adresse.
+
 ### Phase 2A · Persönlicher Startton
 
 Beim ersten Öffnen erscheint die Stimmanalyse. Wer schon einen Zielton gespeichert oder den Einstieg übersprungen hat, erreicht sie unter der Tonübung über **Stimmanalyse starten**. **Direkt üben** und **Abbrechen** lassen den bisherigen Ton unverändert. Der Browser merkt sich, dass der Einstieg übersprungen wurde.

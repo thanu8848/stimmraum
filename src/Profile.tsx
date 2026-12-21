@@ -3,6 +3,7 @@ import { ArrowRight } from "lucide-react";
 import { Scale } from "./Scale";
 import { nameOf, hz } from "./pitch";
 import { summarize, type Profile } from "./rangeAnalysis";
+import { ReportView } from "./Placement";
 import RangeGuide from "./RangeGuide";
 import "./profile.css";
 
@@ -22,7 +23,6 @@ export function readProfile(): Profile {
   return { history: [] };
 }
 type Props = {
-  startRange: boolean;
   profile: Profile;
   target: number;
   save: (p: Profile) => boolean;
@@ -30,16 +30,13 @@ type Props = {
   redo: () => void;
 };
 export default function ProfilePage({
-  startRange,
   profile,
   target,
   save,
   back,
   redo,
 }: Props) {
-  const [round, setRound] = useState<"range" | "phrase" | undefined>(
-    startRange && profile.start ? "range" : undefined,
-  );
+  const [round, setRound] = useState<"range" | "phrase" | undefined>();
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState("");
   const { history, start } = profile;
@@ -58,7 +55,10 @@ export default function ProfilePage({
         start={start}
         history={history}
         finish={(rows) => {
-          if (rows && !save({ start, history: [...history, ...rows] }))
+          if (
+            rows &&
+            !save({ ...profile, start, history: [...history, ...rows] })
+          )
             return false;
           setRound(undefined);
           setSaved(!!rows);
@@ -110,6 +110,12 @@ export default function ProfilePage({
               Stimmbereich erkunden <ArrowRight size={18} />
             </button>
             <Scale start={start} history={history} />
+            {profile.report && (
+              <details className="pastReport">
+                <summary>Letzte Einstufung · {profile.report.date}</summary>
+                <ReportView value={profile.report} />
+              </details>
+            )}
             {training.length > 0 && (
               <div className="repeat">
                 <strong>Heute üben</strong>
@@ -152,8 +158,8 @@ export default function ProfilePage({
           (confirm ? (
             <>
               <p>
-                Startton und alle Bereichsmessungen auf diesem Gerät löschen?
-                Der Übungston bleibt erhalten.
+                Startton, Einstufung und alle Bereichsmessungen auf diesem Gerät
+                löschen? Der Übungston bleibt erhalten.
               </p>
               <div className="buttons">
                 <button onClick={() => setConfirm(false)}>Behalten</button>

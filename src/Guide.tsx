@@ -20,7 +20,7 @@ type Step = "intro" | "hum" | "open" | "word" | "result";
 type Mode = "ready" | "playing" | "request" | "listen" | "rate" | "review";
 
 const titles = {
-  intro: "Dein erster Ton",
+  intro: "Deine Einstufung",
   hum: "Deine Tonhöhe",
   open: "Vom Summen zum Singen",
   word: "Ein Wort, ein Ton",
@@ -29,10 +29,12 @@ const titles = {
 
 export default function Guide({
   initial,
+  existing,
   finish,
 }: {
   initial: number;
-  finish: (note?: number, profile?: boolean) => void;
+  existing?: boolean;
+  finish: (note?: number, single?: import("./assessment").Single) => void;
 }) {
   const [step, setStep] = useState<Step>("intro");
   const [mode, setMode] = useState<Mode>("ready");
@@ -239,7 +241,7 @@ export default function Guide({
   return (
     <main className="guide">
       <div className="guideTop">
-        <label>STIMMANALYSE</label>
+        <label>1/5 · STARTTON</label>
         <button onClick={() => finish()}>
           {intro ? "Direkt üben" : "Abbrechen"}
         </button>
@@ -268,7 +270,7 @@ export default function Guide({
       <article>
         <small className="counts">
           {intro
-            ? "3 Übungen · 5 Durchgänge · etwa 2 Minuten"
+            ? "Startton · 3 Übungen · 5 Durchgänge · etwa 2 Minuten"
             : hum
               ? "Übung 1 von 3 · " +
                 (count === 4 ? "Zusatzversuch" : "Summen " + count + " von 3")
@@ -300,15 +302,20 @@ export default function Guide({
               ))}
             </div>
             <small>
-              Optional folgt die Stimmbereichsanalyse für die Orientierung zum
-              Stimmfach. Bei unklaren Messungen kannst du wiederholen.
+              Danach folgen Stimmbereich, 10 Höraufgaben, 4 Melodien und ein
+              Testlied mit 4 Zeilen. Zum Schluss bekommst du deinen Übungsplan.
             </small>
             <button className="start" onClick={() => go("hum")}>
               Los geht’s <ArrowRight />
             </button>
+            {existing && (
+              <button onClick={() => finish(initial, { hit: 0, total: 0 })}>
+                Mit gespeichertem Startton weiter
+              </button>
+            )}
             <small>
-              Deine Stimme bleibt auf diesem Gerät. Nur der bestätigte Zielton
-              wird gespeichert.
+              Deine Stimme bleibt auf diesem Gerät. Du entscheidest, ob du das
+              Ergebnis lokal speicherst.
             </small>
           </>
         ) : result ? (
@@ -372,7 +379,15 @@ export default function Guide({
             <button
               className="start"
               disabled={busy}
-              onClick={() => finish(choice, true)}
+              onClick={() =>
+                finish(choice, {
+                  hit: hitCount,
+                  total: valid.length,
+                  missedBoth: [scores.open, scores.word].every((parts) =>
+                    parts?.some((p) => p && p.verdict !== "Getroffen"),
+                  ),
+                })
+              }
             >
               Bestätigen und Stimmbereich prüfen
             </button>

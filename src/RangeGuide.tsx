@@ -31,8 +31,10 @@ export default function RangeGuide({
   start,
   history,
   finish,
+  skip,
   neighbor,
 }: {
+  skip?: () => void;
   neighbor?: number;
   start: number;
   history: Observation[];
@@ -275,7 +277,9 @@ export default function RangeGuide({
   return (
     <main className="guide profile">
       <div className="guideTop">
-        <label>{neighbor ? "TONFOLGE" : "STIMMBEREICH"}</label>
+        <label>
+          {skip ? "2/5 · STIMMBEREICH" : neighbor ? "TONFOLGE" : "STIMMBEREICH"}
+        </label>
         <button onClick={() => finish()}>
           {rows.length ? "Verwerfen" : "Abbrechen"}
         </button>
@@ -310,6 +314,9 @@ export default function RangeGuide({
             <button className="start" onClick={() => setMode("ready")}>
               Runde beginnen
             </button>
+            {skip && (
+              <button onClick={skip}>Ohne neue Messung zum Gehörtest</button>
+            )}
             <small>
               Erst am Ende entscheidest du, ob du die Messwerte lokal
               speicherst.
@@ -318,6 +325,9 @@ export default function RangeGuide({
         ) : mode === "end" ? (
           <>
             <h1>Deine Auswertung</h1>
+            {skip && !rows.length && (
+              <button onClick={skip}>Ohne neue Messung zum Gehörtest</button>
+            )}
             <p role="status">{message}</p>
             {rows.length > 0 && (
               <>
@@ -332,12 +342,16 @@ export default function RangeGuide({
                       );
                   }}
                 >
-                  Ergebnis übernehmen
+                  {skip ? "Weiter zum Gehörtest" : "Ergebnis übernehmen"}
                 </button>
               </>
             )}
             <button onClick={() => finish()}>
-              {rows.length ? "Ohne Speichern zurück" : "Zum Profil"}
+              {skip
+                ? "Einstufung abbrechen"
+                : rows.length
+                  ? "Ohne Speichern zurück"
+                  : "Zum Profil"}
             </button>
           </>
         ) : (
