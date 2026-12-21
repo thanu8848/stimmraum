@@ -1,5 +1,5 @@
 import type { Sample } from "./analysis.ts";
-import { tolerance } from "./pitch.ts";
+import { tolerance, supported } from "./pitch.ts";
 
 export type Rating = "Leicht" | "Nur kurz" | "Unsicher" | "Anstrengend";
 export type Stage =
@@ -62,6 +62,7 @@ export function measure(
   if (
     !Number.isFinite(pitch) ||
     spread > 1 ||
+    !supported(sorted, note) ||
     Math.abs(note - pitch) > tolerance + 1e-8 ||
     note < 36 ||
     note > 84 ||

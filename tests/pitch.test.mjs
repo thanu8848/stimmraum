@@ -40,3 +40,46 @@ test("guidance", () => {
   assert.match(direction(0.36), /tiefer/);
   assert.equal(direction(0.35), "Getroffen!");
 });
+
+import { supported, cents } from "../src/pitch.ts";
+for (const rate of [44100, 48000, 96000]) {
+  test("detuning and dominant second harmonic at " + rate, () => {
+    const length = rate > 60000 ? 4096 : 2048;
+    const track = createTracker(length, rate);
+    for (const n of [36, 41.28, 55.37, 60.09, 68.79, 76.45, 84]) {
+      track(null);
+      for (let k = 0; k < 5; k++) {
+        const actual = track(
+          Float32Array.from({ length }, (_, i) => {
+            const x = 2 * Math.PI * hz(n) * (k * 0.04 + i / rate);
+            return (
+              0.1 * Math.sin(x) +
+              0.32 * Math.sin(2 * x) +
+              0.02 * Math.sin(3 * x) +
+              0.003 * Math.cos(23 * i)
+            );
+          }),
+        );
+        if (k > 0) assert.ok(Math.abs(actual - n) < 0.03, n + " got " + actual);
+      }
+    }
+  });
+}
+test("reject clipping, reset between notes, verify cent direction", () => {
+  const track = createTracker(2048, 48000);
+  const frame = (n, gain) =>
+    Float32Array.from({ length: 2048 }, (_, i) =>
+      Math.min(
+        1,
+        Math.max(-1, gain * Math.sin((2 * Math.PI * hz(n) * i) / 48000)),
+      ),
+    );
+  for (let i = 0; i < 5; i++) assert.equal(track(frame(60, 2)), undefined);
+  assert.equal(track(frame(60, 0.2)), undefined);
+  assert.equal(Math.round(track(frame(60, 0.2))), 60);
+  assert.equal(track(frame(72, 0.2)), undefined);
+  assert.equal(Math.round(track(frame(72, 0.2))), 72);
+  assert.equal(cents(55.2, 55), "+20 Cent");
+  assert.equal(cents(54.64, 55), "-36 Cent");
+  assert.equal(supported([54.5, 54.5, 55.5, 55.5], 55), false);
+});

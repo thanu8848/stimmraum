@@ -127,3 +127,9 @@
   font-size: 14px;
   color: #56309e;
 }
+.partResults .precision {
+  font-size: 12px;
+  padding: 2px 0 0;
+  color: #605878;
+  font-weight: 500;
+}

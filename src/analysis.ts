@@ -1,3 +1,4 @@
+import { tolerance, supported } from "./pitch.ts";
 export type Sample = { time: number; note?: number };
 export type Attempt = { pitch: number; comfortable: boolean };
 
@@ -36,7 +37,8 @@ export function estimate(samples: Sample[]) {
   if (!notes) return;
   const q = Math.floor(notes.length / 4);
   if (notes[notes.length - 1 - q] - notes[q] > 1) return;
-  return median(notes);
+  const pitch = median(notes);
+  return supported(notes, pitch) ? pitch : undefined;
 }
 
 export function compareParts(samples: Sample[]) {
@@ -92,8 +94,6 @@ export function alternative(previous: Echo | undefined, current: Echo) {
   )
     return note;
 }
-
-import { tolerance } from "./pitch.ts";
 
 export function assessParts(samples: Sample[], target: number) {
   return [0, 1500].map((offset) => {

@@ -17,7 +17,7 @@ import {
   ArrowUp,
   ArrowDown,
 } from "lucide-react";
-import { direction, hz, nameOf, tolerance } from "./pitch";
+import { cents, direction, hz, nameOf, tolerance } from "./pitch";
 import { Studio } from "./audio";
 import "./style.css";
 import Guide from "./Guide";
@@ -435,7 +435,10 @@ function App() {
                 <strong>
                   {current === undefined ? "–" : nameOf(current)}{" "}
                   <em>
-                    {current !== undefined && Math.round(hz(current)) + " Hz"}
+                    {current !== undefined &&
+                      Math.round(hz(current)) +
+                        " Hz · " +
+                        cents(current, target)}
                   </em>
                 </strong>
               </div>

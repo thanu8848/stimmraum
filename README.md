@@ -94,7 +94,28 @@ Die Übung aus Phase 1 bleibt separat verfügbar. Zielton C2 bis C6, Referenzton
 
 Kein bisheriger Test mit physischem Mikrofon oder echter Stimme. Klangqualität der Wiedergabe und tatsächliche Latenz wurden nicht gemessen. Mit Kopfhörern und danach Lautsprechern prüfen, ob der Referenzton in die Messung gerät. Ruhiges Summen, verschiedene Lagen, Absätze, Vibrato, Hintergrundgeräusche und Gerätewechsel testen. Auf iOS und Android Berechtigungen und Unterbrechungen separat prüfen.
 
-Die Schwellen sind Startwerte. Pitchy analysiert einzelne periodische Signale von 65 bis 1100 Hz ab RMS 0,006 und Klarheit 0,90. Die App nutzt einen Median aus drei Messungen im Abstand von etwa 40 ms. Das Analysefenster umfasst bei 48 kHz rund 85 ms. Glättung verzögert die Anzeige. ±35 Cent gelten als Treffer. Vibrato kann die Grenze überschreiten. Mehrere Stimmen, Musik und gleichmäßiges Brummen können falsche oder um eine Oktave verschobene Werte liefern. Die App erkennt keine Klangquelle und stellt keine Diagnosen.
+Die Schwellen sind Startwerte. Pitchy analysiert einzelne periodische Signale von 65 bis 1100 Hz ab RMS 0,006 und Klarheit 0,85. Bei 48 kHz nutzt die App alle 40 ms die jüngsten 21 ms für die Tonhöhe. Eine zweite Analyse über 43 ms prüft grobe Widersprüche. Bei deutlicher Übersteuerung oder einem Sprung von mehr als 1,5 Halbtönen zum vorherigen Messwert bleibt der Messpunkt offen. Die Abweichung zum Ziel erscheint in Cent. Für den gehaltenen Ton müssen mindestens 60 % der verwerteten Werte den Ton stützen. ±35 Cent gelten als Treffer. Vibrato kann die Grenze überschreiten. Mehrere Stimmen, Musik und gleichmäßiges Brummen können falsche oder um eine Oktave verschobene Werte liefern. Die App erkennt keine Klangquelle und stellt keine Diagnosen.
+
+### Tonerkennung mit annotiertem Gesang testen
+
+Der optionale lokale Test verwendet [vocadito v3 von Bittner, Pasalo, Bosch, Meseguer Brocal und Rubinstein](https://zenodo.org/records/5578807) (CC BY 4.0). Das Archiv separat entpacken und FFmpeg bereitstellen. Die WAV-Dateien werden lokal für die Analyse in Mono bei 48 kHz gewandelt. Das Repository enthält keine Aufnahmen.
+
+```sh
+node --experimental-strip-types tests/vocadito.mjs /pfad/zum/entpackten/ordner odd
+```
+
+Der Ordner muss Audio und Annotations enthalten. Die 20 geraden IDs dienten zum Einstellen der Parameter, die 20 ungeraden zur getrennten Prüfung. In Anlehnung an [mir_eval](https://mir-eval.readthedocs.io/latest/api/melody.html) werden korrekte Tonhöhe, ausgelassene Messpunkte und Fehlalarme getrennt ausgewertet. Für den Vorher-Nachher-Vergleich gilt jeweils der gleiche Zeitstempel am Ende des Audiopuffers ohne nachträgliche Latenzkorrektur. Die zusätzliche Ausgabe „center“ berücksichtigt die Mitte des kurzen Analysefensters. Die Angaben beziehen sich auf Zeitpunkte im Abstand von 40 ms, nicht auf vollständig gesungene Noten.
+
+| Ungerade IDs, Ausgabe „live“ | Bisher | Neu |
+|---|---:|---:|
+| Innerhalb ±35 Cent von 7.469 stimmhaften Zeitpunkten | 37,11 % | 72,50 % |
+| Innerhalb ±50 Cent | 43,74 % | 75,24 % |
+| Fehlende Erkennung bei vorhandener Stimme | 42,83 % | 22,47 % |
+| Falsche Tonmeldung bei 3.487 Zeitpunkten ohne Grundton | 14,68 % | 5,62 % |
+| Oktavfehler nahe ±1.200 Cent (±50) | 0,05 % | 0,07 % |
+| Median des absoluten Fehlers bei erkannten stimmhaften Punkten | 22,68 Cent | 7,68 Cent |
+
+Die kürzere Verzögerung beeinflusst besonders schnelle Wechsel. Die Gesamtwerte sind keine Genauigkeitsgarantie. Oktavfehler bleiben möglich. Der Test prüft die Grundfrequenzschätzung am aufgezeichneten Signal, keine Stimmfächer oder Mikrofonhardware. Zusätzlich auf echten Geräten mit einer bekannten Referenz bei 44,1 und 48 kHz, leisen und kräftigen Stimmen, Vibrato, Silbenwechseln und Raumgeräuschen überprüfen.
 
 ## Deployment auf GitHub Pages
 

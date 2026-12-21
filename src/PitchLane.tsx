@@ -1,4 +1,4 @@
-import { direction, nameOf, tolerance } from "./pitch";
+import { cents, direction, nameOf, tolerance } from "./pitch";
 import type { Sample, Parts } from "./analysis";
 import "./lane.css";
 
@@ -139,6 +139,7 @@ export default function PitchLane({
               {r ? (
                 <>
                   <bdi>{nameOf(r.pitch)}</bdi> · {r.verdict}
+                  <div className="precision">{cents(r.pitch, target)}</div>
                 </>
               ) : (
                 "Unklar"

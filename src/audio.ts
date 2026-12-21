@@ -49,7 +49,7 @@ export class Studio {
     }
     this.stream = stream;
     const analyser = ctx.createAnalyser();
-    analyser.fftSize = ctx.sampleRate > 60000 ? 8192 : 4096;
+    analyser.fftSize = ctx.sampleRate > 60000 ? 4096 : 2048;
     const input = ctx.createMediaStreamSource(stream);
     input.connect(analyser);
     const samples = new Float32Array(analyser.fftSize);
