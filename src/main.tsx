@@ -20,6 +20,8 @@ import {
 import { cents, direction, hz, nameOf, tolerance } from "./pitch";
 import { Studio } from "./audio";
 import "./style.css";
+import PitchLane from "./PitchLane";
+import { sequence } from "./timeline";
 import Guide from "./Guide";
 import ProfilePage, { profileKey, readProfile } from "./Profile";
 import {
@@ -74,74 +76,6 @@ function Artwork() {
 }
 
 type Point = { time: number; note?: number };
-function Plot({ points, target }: { points: Point[]; target: number }) {
-  const now = points.at(-1)?.time ?? 0;
-  let path = "",
-    previous: Point | undefined;
-  for (const p of points) {
-    if (p.note !== undefined) {
-      const x = 600 - (now - p.time) / 10;
-      const y = 125 - (p.note - target) * 50;
-      path +=
-        (previous?.note !== undefined && p.time - previous.time < 120
-          ? "L"
-          : "M") +
-        x +
-        " " +
-        y;
-    }
-    previous = p;
-  }
-  return (
-    <div className="plot" aria-label="Tonhöhe der letzten sechs Sekunden">
-      {[2, 1, 0, -1, -2].map((d) => (
-        <div key={d} className={d ? "row" : "row goal"}>
-          <span>{nameOf(target + d)}</span>
-          <i />
-        </div>
-      ))}
-      <svg viewBox="0 0 600 250" preserveAspectRatio="none">
-        {Array.from({ length: 7 }, (_, i) => (
-          <line
-            key={i}
-            x1={i * 100}
-            x2={i * 100}
-            y2="250"
-            stroke="#eceaf4"
-            strokeDasharray="4 4"
-          />
-        ))}
-        <rect
-          y={125 - 50 * tolerance}
-          width="600"
-          height={100 * tolerance}
-          rx="6"
-          fill="#8452ff"
-          opacity=".14"
-        />
-        <path
-          d="M0 125H600"
-          stroke="#8250ef"
-          strokeWidth="2"
-          strokeDasharray="7 5"
-        />
-        <path
-          d={path}
-          fill="none"
-          stroke="#e87349"
-          strokeWidth="3"
-          vectorEffect="non-scaling-stroke"
-          strokeLinejoin="round"
-        />
-      </svg>
-      <div className="times">
-        {["−6 s", "−5 s", "−4 s", "−3 s", "−2 s", "−1 s", "Jetzt"].map((t) => (
-          <span key={t}>{t}</span>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 function App() {
   const [guide, setGuide] = useState(() => {
@@ -197,6 +131,7 @@ function App() {
   const [state, setState] = useState<"off" | "waiting" | "on">("off");
   const [playing, setPlaying] = useState(false);
   const [error, setError] = useState("");
+  const epoch = useRef<number | undefined>(undefined);
   const [points, setPoints] = useState<Point[]>([]);
   const help = useRef<HTMLDialogElement>(null);
   const active = state === "on",
@@ -214,6 +149,7 @@ function App() {
   function stop() {
     studio.stop();
     setState("off");
+    epoch.current = undefined;
     setPoints([]);
   }
   useEffect(() => {
@@ -230,6 +166,7 @@ function App() {
     setPending(undefined);
     setNotice("");
     setTarget(n);
+    epoch.current = undefined;
     setPoints([]);
     try {
       localStorage.setItem("target", String(n));
@@ -240,12 +177,15 @@ function App() {
     setNotice("");
     setPlaying(true);
     setError("");
+    epoch.current = undefined;
     setPoints([]);
     try {
       await studio.play(target);
     } catch {
       setError("Ton konnte nicht abgespielt werden. Prüfe deine Audioausgabe.");
     } finally {
+      epoch.current = undefined;
+      setPoints([]);
       setPlaying(false);
     }
   }
@@ -262,7 +202,9 @@ function App() {
     try {
       const started = await studio.start(
         (note) => {
-          const time = performance.now();
+          const now = performance.now();
+          epoch.current ??= now;
+          const time = now - epoch.current;
           setPoints((old) => [
             ...old.filter((p) => time - p.time <= 6000),
             { time, note },
@@ -427,7 +369,12 @@ function App() {
                   {active ? "Live" : waiting ? "Verbinden …" : "Inaktiv"}
                 </small>
               </div>
-              <Plot points={points} target={target} />
+              <PitchLane
+                live={active && !playing}
+                loop
+                samples={playing ? [] : points}
+                cues={sequence([target], ["Ah"], 2500)}
+              />
             </div>
             <footer>
               <div>
@@ -499,7 +446,7 @@ function App() {
             <h2>Deinen Ton finden</h2>
             <p>
               Starte das Mikrofon und summe, sobald „Jetzt summen“ erscheint.
-              Der Kreis füllt sich ab dem ersten erkannten Ton. Das Mikrofon
+              Die Linie beginnt mit deinem ersten erkannten Ton. Das Mikrofon
               stoppt nach jedem Versuch.
             </p>
             <p>
@@ -544,9 +491,10 @@ function App() {
               Beim Vorspielen pausiert die Bewertung.
             </p>
             <p>
-              Rechts siehst du den neuesten Wert. Halte die orange Linie im
-              violetten Band. Liegt sie darüber, sing tiefer. Liegt sie
-              darunter, sing höher. Große Abstände liegen außerhalb der Grafik.
+              Die Balken wandern von rechts zur Zeitmarke. Sing im violetten
+              Band. Grün zeigt Treffer, Orange zeigt Abweichungen. Die Balken
+              wiederholen sich alle 2,5 Sekunden. Atme jederzeit durch. Am Rand
+              liegen auch Töne außerhalb der sichtbaren Skala.
             </p>
             <p>
               Bei Lücken geh näher ans Mikrofon und reduziere Nebengeräusche. Es

@@ -1,136 +1,222 @@
+import { useLayoutEffect, useRef, useState, useEffect } from "react";
 import { cents, direction, nameOf, tolerance } from "./pitch";
 import type { Sample, Parts } from "./analysis";
+import {
+  atTime,
+  playhead,
+  position,
+  windowMs,
+  repeating,
+  type Cue,
+} from "./timeline";
 import "./lane.css";
+
+const seconds = (ms: number) =>
+  (Math.ceil(ms / 100) / 10).toFixed(1).replace(".", ",") + " s";
+const match = (n: number, t: number) => Math.abs(n - t) <= tolerance + 1e-8;
+
+// The cursor stays fixed. Interpolate only up to the next expected mic frame.
+// Measured timestamps remain the source of truth after any scheduling delay.
+function useScroll(now: number, running: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const layer = ref.current;
+    if (!layer) return;
+    layer.style.transform = "none";
+    if (
+      !running ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    const start = performance.now();
+    let id: number;
+    function tick() {
+      const delta = Math.min(40, performance.now() - start);
+      layer!.style.transform = "translateX(" + (-delta * 100) / windowMs + "%)";
+      if (delta < 40) id = requestAnimationFrame(tick);
+    }
+    id = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(id);
+  }, [now, running]);
+  return ref;
+}
 
 export default function PitchLane({
   samples,
-  target,
-  labels,
+  cues,
   live,
   results,
+  loop = false,
+  demoStart,
 }: {
   samples: Sample[];
-  target: number;
-  labels: string[];
+  cues: Cue[];
   live: boolean;
   results?: Parts;
+  loop?: boolean;
+  demoStart?: number;
 }) {
-  const duration = labels.length === 1 ? 2500 : 3000;
+  const [demoTime, setDemoTime] = useState(0);
+  useEffect(() => {
+    if (demoStart === undefined) {
+      setDemoTime(0);
+      return;
+    }
+    const id = setInterval(
+      () => setDemoTime(performance.now() - demoStart),
+      40,
+    );
+    return () => clearInterval(id);
+  }, [demoStart]);
+  const demo = demoStart !== undefined;
   const last = samples.at(-1),
-    now = last?.time ?? 0;
-  const x = (t: number) => Math.min(t / duration, 1) * 600;
-  const y = (n: number) => Math.max(4, Math.min(156, 80 - (n - target) * 32));
+    now = demo ? demoTime : (last?.time ?? 0);
+  const review = !live && !!last && !loop;
+  const moving = demo || (live && !!last);
+  const ref = useScroll(now, moving);
+  const first = cues[0],
+    end = cues.at(-1)!;
+  const duration = end.start + end.duration;
+  const bars = loop ? repeating(first.note!, now) : cues;
+  const active = live || demo ? atTime(bars, now) : -1;
+  const current = bars[active];
+  const target = current?.note ?? first.note;
+  const free = first.note === undefined;
+  const center =
+    first.note ??
+    Math.round(samples.find((p) => p.note !== undefined)?.note ?? 60);
+  const x = (t: number) =>
+    review ? Math.min(100, (t / duration) * 100) : position(t, now);
+  const y = (n: number) => Math.max(3, Math.min(97, 50 - (n - center) * 19));
+  const color = (note: number, goal?: number) =>
+    goal === undefined ? "#3373cd" : match(note, goal) ? "#078262" : "#d36231";
   const note = last?.note;
-  const active = live
-    ? Math.min(labels.length - 1, Math.floor((now * labels.length) / duration))
-    : -1;
-  const width = 600 / labels.length;
-  const length = duration / labels.length;
-  const seconds = (ms: number) =>
-    (Math.ceil(ms / 100) / 10).toFixed(1).replace(".", ",") + " s";
-  const remaining = Math.max(0, (active + 1) * length - now);
-  const hit = note !== undefined && Math.abs(note - target) <= tolerance;
+  const segments: string[] = [];
+  const colors: string[] = [];
+  let previous: Sample | undefined;
+  for (const p of samples) {
+    const prev = previous;
+    previous = p;
+    if (
+      p.note === undefined ||
+      prev?.note === undefined ||
+      p.time - prev.time > 100 ||
+      x(p.time) < -1
+    )
+      continue;
+    const goal = loop
+      ? first.note
+      : (cues[atTime(cues, p.time)]?.note ?? end.note);
+    const stroke = color(p.note, goal);
+    const start = x(prev.time) * 6 + " " + y(prev.note) * 2;
+    if (colors.at(-1) !== stroke || !segments.at(-1)?.endsWith("L" + start)) {
+      colors.push(stroke);
+      segments.push("M" + start);
+    }
+    segments[segments.length - 1] += "L" + x(p.time) * 6 + " " + y(p.note) * 2;
+  }
   return (
-    <div className="lane">
-      <div className="laneLabels">
-        {labels.map((label, i) => (
-          <div key={i} className={i === active ? "singNow" : ""}>
-            {i + 1} · {label}
-            <span>
-              {active === i && samples.length > 0
-                ? "noch " + seconds(remaining)
-                : seconds(length)}
-            </span>
-          </div>
-        ))}
-      </div>
-      {live && (
-        <div className="hold">
-          {!samples.length
-            ? "Jetzt einsetzen – die Zeit startet mit deiner Stimme"
-            : active === 0 && labels.length === 2
-              ? "Halten bis zum Wechsel →"
-              : "Halten bis zum Ende"}
+    <div
+      className={"lane" + (loop ? " looping" : "") + (review ? " recap" : "")}
+    >
+      {!loop && (
+        <div className="laneLabels">
+          {cues.map((c, i) => (
+            <div key={i} className={i === active ? "singNow" : ""}>
+              {i + 1} · {c.label}
+              {cues.length === 3 && c.note !== undefined
+                ? " " + nameOf(c.note)
+                : ""}
+              <span>
+                {active === i && moving
+                  ? "noch " + seconds(Math.max(0, c.start + c.duration - now))
+                  : seconds(c.duration)}
+              </span>
+            </div>
+          ))}
         </div>
       )}
-      <div className="score">
-        <svg
-          viewBox="0 0 600 160"
-          preserveAspectRatio="none"
-          role="img"
-          aria-label={
-            "Ziel " +
-            nameOf(target) +
-            " in Violett, gesungene Tonhöhe als Linie"
-          }
-        >
-          {[16, 48, 112, 144].map((v) => (
-            <path key={v} d={"M0 " + v + "h600"} stroke="#ebe7f3" />
+      <div className="roll">
+        <div className="ruler">
+          {[2, 1, 0, -1, -2].map((d) => (
+            <span
+              key={d}
+              className={!free && center + d === target ? "aim" : ""}
+            >
+              {free && !last
+                ? d === 2
+                  ? "hoch"
+                  : d === -2
+                    ? "tief"
+                    : ""
+                : nameOf(center + d)}
+            </span>
           ))}
-          {labels.map((_, i) => (
-            <g key={i}>
-              <rect
-                x={i * width + 4}
-                y={80 - tolerance * 32}
-                width={width - 8}
-                height={64 * tolerance}
-                rx="7"
-                fill={i === active ? "#ba9aff" : "#dfd2ff"}
-              />
-              <path
-                d={"M" + (i * width + 4) + " 80h" + (width - 8)}
-                stroke="#7642dc"
-                strokeDasharray="8 5"
-                strokeWidth="2"
-              />
-            </g>
-          ))}
-          {samples.map((p, i) => {
-            const prev = samples[i - 1];
-            if (
-              p.note === undefined ||
-              prev?.note === undefined ||
-              p.time - prev.time > 100
-            )
-              return null;
-            return (
-              <line
-                key={i}
-                x1={x(prev.time)}
-                x2={x(p.time)}
-                y1={y(prev.note)}
-                y2={y(p.note)}
-                vectorEffect="non-scaling-stroke"
-                strokeWidth="3"
-                strokeLinecap="round"
-                stroke={
-                  Math.abs(p.note - target) <= tolerance ? "#078262" : "#d36231"
-                }
-              />
-            );
-          })}
-          {live && (
-            <line
-              x1={x(now)}
-              x2={x(now)}
-              y2={160}
-              stroke="#3b285e"
-              strokeWidth="2"
-            />
+        </div>
+        <div className="track">
+          {!review && (
+            <div className="past" style={{ width: playhead + "%" }} />
           )}
-        </svg>
-        {live && note !== undefined && (
-          <i
-            style={{
-              left: x(now) / 6 + "%",
-              top: y(note) / 1.6 + "%",
-              background: hit ? "#078262" : "#d36231",
-            }}
-          />
-        )}
-        <span>höher</span>
-        <strong>{nameOf(target)}</strong>
-        <span>tiefer</span>
+          <div className="scroll" ref={ref}>
+            {Array.from(
+              { length: review ? 0 : 12 },
+              (_, i) => Math.floor(now / 500) * 500 + (i - 4) * 500,
+            ).map((t) => (
+              <i key={t} className="beat" style={{ left: x(t) + "%" }} />
+            ))}
+            {bars.map((c, i) => (
+              <div
+                key={c.start}
+                className={
+                  "cue" +
+                  (active === i ? " sounding" : "") +
+                  (free ? " neutral" : "")
+                }
+                style={{
+                  left: x(c.start) + "%",
+                  width: x(c.start + c.duration) - x(c.start) + "%",
+                  top: y(c.note ?? center) + "%",
+                }}
+              >
+                <span>
+                  {c.label}
+                  {c.note !== undefined ? " · " + nameOf(c.note) : ""}
+                </span>
+              </div>
+            ))}
+            <svg
+              viewBox="0 0 600 200"
+              preserveAspectRatio="none"
+              role="img"
+              aria-label="Gesungene Tonhöhe im Zeitverlauf"
+            >
+              {segments.map((d, i) => (
+                <path
+                  key={i}
+                  d={d}
+                  stroke={colors[i]}
+                  strokeWidth="3.5"
+                  fill="none"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  vectorEffect="non-scaling-stroke"
+                />
+              ))}
+            </svg>
+          </div>
+          {!review && (
+            <div className="cursor" style={{ left: playhead + "%" }}>
+              {live && note !== undefined && (
+                <i
+                  style={{
+                    top: y(note) + "%",
+                    background: color(note, target),
+                  }}
+                />
+              )}
+            </div>
+          )}
+        </div>
       </div>
       {results ? (
         <div className="partResults">
@@ -139,7 +225,9 @@ export default function PitchLane({
               {r ? (
                 <>
                   <bdi>{nameOf(r.pitch)}</bdi> · {r.verdict}
-                  <div className="precision">{cents(r.pitch, target)}</div>
+                  <div className="precision">
+                    {cents(r.pitch, cues[i].note!)}
+                  </div>
                 </>
               ) : (
                 "Unklar"
@@ -147,15 +235,38 @@ export default function PitchLane({
             </div>
           ))}
         </div>
+      ) : loop ? (
+        <div className="timelineKey">
+          <span>Gesungen</span>
+          <strong>Jetzt</strong>
+          <span>Als Nächstes</span>
+        </div>
       ) : live ? (
-        <div className={hit ? "matched" : ""}>
-          {note === undefined
-            ? "Warte auf einen klaren Ton …"
-            : nameOf(note) + " · " + direction(note - target)}
+        <div
+          className={
+            note !== undefined && target !== undefined && match(note, target)
+              ? "matched"
+              : ""
+          }
+        >
+          {!last
+            ? "Jetzt einsetzen · Die Zeit startet mit deiner Stimme"
+            : note === undefined
+              ? "Kein klarer Ton"
+              : nameOf(note) +
+                (target === undefined
+                  ? " · Frei singen"
+                  : " · " + direction(note - target))}
         </div>
       ) : (
         <small>
-          Violett zeigt das Ziel. Deine Linie wird bei Treffern grün.
+          {demo
+            ? "Zuerst nur zuhören"
+            : review
+              ? "Dein Verlauf · von Anfang bis Ende"
+              : free
+                ? "Die blaue Linie zeigt deine Stimme ohne Bewertung."
+                : "Sing, wenn der Balken die Zeitmarke erreicht. Grün zeigt Treffer, Orange Abweichungen."}
         </small>
       )}
     </div>

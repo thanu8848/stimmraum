@@ -1,3 +1,4 @@
+import type { Cue } from "./timeline";
 import { createTracker, hz } from "./pitch.ts";
 
 export class Studio {
@@ -13,22 +14,34 @@ export class Studio {
     return ctx;
   }
 
-  async play(note: number) {
+  play(note: number) {
+    return this.playSequence([{ note, start: 0, duration: 1400, label: "" }]);
+  }
+
+  async playSequence(cues: Cue[], onStart?: (at: number) => void) {
     const ctx = await this.ready();
-    const tone = ctx.createOscillator(),
-      gain = ctx.createGain(),
-      t = ctx.currentTime;
-    tone.frequency.value = hz(note);
-    gain.gain
-      .setValueAtTime(0, t)
-      .linearRampToValueAtTime(0.14, t + 0.04)
-      .setValueAtTime(0.14, t + 1.1)
-      .linearRampToValueAtTime(0, t + 1.4);
-    tone.connect(gain).connect(ctx.destination);
-    this.mutedUntil = t + 1.8;
-    tone.start(t);
-    tone.stop(t + 1.4);
-    await new Promise((resolve) => window.setTimeout(resolve, 1800));
+    const base = ctx.currentTime;
+    let end = 0;
+    for (const cue of cues) {
+      if (cue.note === undefined) continue;
+      const t = base + cue.start / 1000;
+      const stop = t + cue.duration / 1000;
+      const tone = ctx.createOscillator(),
+        gain = ctx.createGain();
+      tone.frequency.value = hz(cue.note);
+      gain.gain
+        .setValueAtTime(0, t)
+        .linearRampToValueAtTime(0.14, t + 0.04)
+        .setValueAtTime(0.14, stop - (cues.length === 1 ? 0.3 : 0.12))
+        .linearRampToValueAtTime(0, stop);
+      tone.connect(gain).connect(ctx.destination);
+      tone.start(t);
+      tone.stop(stop);
+      end = Math.max(end, cue.start + cue.duration);
+    }
+    this.mutedUntil = base + (end + 400) / 1000;
+    onStart?.(performance.now());
+    await new Promise((resolve) => window.setTimeout(resolve, end + 400));
   }
 
   async start(update: (note?: number) => void, ended: () => void) {

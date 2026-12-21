@@ -12,6 +12,7 @@ import {
 } from "./analysis";
 import { hz, nameOf } from "./pitch";
 import "./guide.css";
+import { sequence } from "./timeline";
 import PitchLane from "./PitchLane";
 import { assessParts, focus, type Parts } from "./analysis";
 
@@ -47,7 +48,7 @@ export default function Guide({
   const [options, setOptions] = useState<number[]>([]);
   const [message, setMessage] = useState("");
   const [progress, setProgress] = useState(0);
-  const [signal, setSignal] = useState(false);
+
   const previous = useRef<Echo | undefined>(undefined);
   const [other, setOther] = useState<number>();
   const [difference, setDifference] = useState<number>();
@@ -79,7 +80,7 @@ export default function Guide({
     run.current++;
     studio.stop();
     setProgress(0);
-    setSignal(false);
+
     setMode("ready");
     setMessage(text);
   }
@@ -142,7 +143,7 @@ export default function Guide({
           samples.push({ time, note });
           setTrace([...samples]);
           setProgress(Math.min(time / 3000, 1));
-          setSignal(note !== undefined);
+
           if (time < 3000) return;
           reset();
           if (hum) {
@@ -153,6 +154,7 @@ export default function Guide({
               );
               return;
             }
+            setTrace(samples);
             setPitch(value);
             setMode("rate");
           } else {
@@ -394,12 +396,14 @@ export default function Guide({
         ) : mode === "rate" ? (
           <>
             <p>Wie hat sich dieser Ton angefühlt?</p>
-            <div className="orb">
-              <div>
-                {nameOf(pitch)}
-                <small>{Math.round(hz(pitch))} Hz</small>
-              </div>
-            </div>
+            <strong>
+              {nameOf(pitch)} · {Math.round(hz(pitch))} Hz
+            </strong>
+            <PitchLane
+              cues={sequence([undefined], [sound], 3000)}
+              samples={trace}
+              live={false}
+            />
             <div className="buttons">
               {["Angenehm", "Unsicher", "Anstrengend"].map((c) => (
                 <button
@@ -445,32 +449,22 @@ export default function Guide({
                 ))}
               </div>
             )}
-            {hum ? (
-              <div
-                className={"orb " + (signal ? "detected" : "")}
-                style={{
-                  background: `conic-gradient(#7650eb ${progress * 360}deg,#eee9fc 0deg)`,
-                }}
-              >
-                {trace.at(-1)?.note !== undefined
-                  ? nameOf(trace.at(-1)!.note!)
-                  : sound}
-              </div>
-            ) : (
-              <PitchLane
-                target={choice}
-                samples={trace}
-                labels={parts}
-                live={listening}
-                results={
-                  mode === "review"
-                    ? open
-                      ? scores.open
-                      : scores.word
-                    : undefined
-                }
-              />
-            )}
+            <PitchLane
+              cues={
+                hum
+                  ? sequence([undefined], [sound], 3000)
+                  : sequence([choice, choice], parts, 1500)
+              }
+              samples={trace}
+              live={listening}
+              results={
+                mode === "review"
+                  ? open
+                    ? scores.open
+                    : scores.word
+                  : undefined
+              }
+            />
             <div role="status">{mode === "review" ? feedback : cue}</div>
             {busy ? (
               <button onClick={() => reset()}>Versuch stoppen</button>

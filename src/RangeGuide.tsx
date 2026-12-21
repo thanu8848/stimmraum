@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Mic } from "lucide-react";
 import { Studio } from "./audio";
 import { nameOf } from "./pitch";
-import type { Sample } from "./analysis";
+import { assessSequence, type Sample } from "./analysis";
 import {
   advance,
   measure,
@@ -14,6 +14,7 @@ import {
   type Rating,
   type Reading,
 } from "./rangeAnalysis";
+import { sequence } from "./timeline";
 import PitchLane from "./PitchLane";
 import { Scale } from "./Scale";
 
@@ -44,6 +45,8 @@ export default function RangeGuide({
     target: start,
     steps: 0,
   });
+  const [together, setTogether] = useState(false);
+  const [demoStart, setDemoStart] = useState<number>();
   const [rows, setRows] = useState<Observation[]>([]);
   const [mode, setMode] = useState<Mode>(neighbor ? "ready" : "intro");
   const [retry, setRetry] = useState(false);
@@ -60,10 +63,19 @@ export default function RangeGuide({
   const [reading, setReading] = useState<Reading>();
   const [outcome, setOutcome] = useState<"pass" | "retry" | "close">("retry");
   const { stage, target } = pos;
+  const melody = [start, neighbor ?? start, start];
+  const cues = together
+    ? sequence(melody, ["Ma", "Ma", "Ma"], 1500)
+    : sequence([target], ["Maaa"], 2500);
+  const results =
+    together && mode === "review"
+      ? assessSequence(trace, melody, 1500)
+      : undefined;
   const busy = mode === "playing" || mode === "permission" || mode === "listen";
   const center = stage === "Startton" || stage === "Zurück zur Mitte";
   function stop() {
     generation.current++;
+    setDemoStart(undefined);
     studio.stop();
   }
   function interrupt(text: string) {
@@ -180,8 +192,10 @@ export default function RangeGuide({
     setMode("playing");
     setReading(undefined);
     try {
-      await studio.play(target);
+      if (together) await studio.playSequence(cues, setDemoStart);
+      else await studio.play(target);
       if (id !== generation.current) return;
+      setDemoStart(undefined);
       setMode("permission");
       let first: number | undefined, waiting: number | undefined;
       const frames: Sample[] = [];
@@ -200,7 +214,30 @@ export default function RangeGuide({
           const time = now - first;
           frames.push({ time, note });
           setTrace([...frames]);
-          if (time < 2500) return;
+          if (time < (together ? 4500 : 2500)) return;
+          if (together) {
+            stop();
+            const scores = assessSequence(frames, melody, 1500);
+            const misses = scores.findIndex((s) => s?.verdict !== "Getroffen");
+            const message =
+              misses < 0
+                ? "Alle drei Töne getroffen."
+                : !scores[misses]
+                  ? "Ton " +
+                    (misses + 1) +
+                    " war nicht klar zu hören. Sing die Silbe etwas länger."
+                  : scores[misses]?.verdict === "Schwankend"
+                    ? "Halte Ton " + (misses + 1) + " gleichmäßiger."
+                    : "Sing Ton " +
+                      (misses + 1) +
+                      " beim nächsten Mal etwas " +
+                      (scores[misses]?.verdict === "Zu tief"
+                        ? "höher."
+                        : "tiefer.");
+            setMessage(message);
+            setMode("review");
+            return;
+          }
           const value = measure(frames, target);
           if (!value) {
             unclear();
@@ -231,7 +268,9 @@ export default function RangeGuide({
       : mode === "permission"
         ? "Mikrofon erlauben …"
         : mode === "listen"
-          ? "Jetzt „Maaa“ singen"
+          ? together
+            ? "Jetzt auf „Ma – Ma – Ma“ nachsingen"
+            : "Jetzt „Maaa“ singen"
           : message;
   return (
     <main className="guide profile">
@@ -314,7 +353,9 @@ export default function RangeGuide({
             )}
             <small>
               {neighbor
-                ? "Ton " + (pos.steps + 1) + " von 3"
+                ? together
+                  ? "3 Töne am Stück · 4,5 Sekunden"
+                  : "Ton " + (pos.steps + 1) + " von 3"
                 : center
                   ? "Startton prüfen"
                   : pos.steps === 0
@@ -328,8 +369,9 @@ export default function RangeGuide({
                 : stage}
             </h1>
             <PitchLane
-              labels={["Maaa"]}
-              target={target}
+              cues={cues}
+              results={results}
+              demoStart={demoStart}
               live={mode === "listen"}
               samples={mode === "ready" ? [] : trace}
             />
@@ -365,9 +407,11 @@ export default function RangeGuide({
               <>
                 <p role="status">
                   {status ||
-                    (stage === "Zurück zur Mitte"
-                      ? "Mach eine Pause. Fühlt sich dein Startton noch leicht an?"
-                      : "Hör zu und halte „Maaa“ für 2,5 Sekunden.")}
+                    (together
+                      ? "Hör erst zu. Sing dann alle drei Töne auf „Ma“ nach, jeweils 1,5 Sekunden. Dieser Durchlauf bleibt ohne Profileintrag."
+                      : stage === "Zurück zur Mitte"
+                        ? "Mach eine Pause. Fühlt sich dein Startton noch leicht an?"
+                        : "Hör zu und halte „Maaa“ für 2,5 Sekunden.")}
                 </p>
                 {mode === "ready" &&
                   pos.steps === 0 &&
@@ -393,7 +437,38 @@ export default function RangeGuide({
                     Anhören und singen
                   </button>
                 )}
-                {mode === "review" && (
+                {neighbor &&
+                  pos.steps === 0 &&
+                  !rows.length &&
+                  mode === "ready" && (
+                    <button
+                      onClick={() => {
+                        setTogether(!together);
+                        setMessage("");
+                        setTrace([]);
+                      }}
+                    >
+                      {together ? "Einzeln üben" : "Am Stück singen"}
+                    </button>
+                  )}
+                {mode === "review" && together && (
+                  <div className="buttons">
+                    <button className="start" onClick={listen}>
+                      Folge wiederholen
+                    </button>
+                    <button
+                      onClick={() => {
+                        setTogether(false);
+                        setMessage("");
+                        setTrace([]);
+                        setMode("ready");
+                      }}
+                    >
+                      Einzeln üben
+                    </button>
+                  </div>
+                )}
+                {mode === "review" && !together && (
                   <>
                     {outcome === "retry" && !retry && (
                       <button
@@ -435,7 +510,11 @@ export default function RangeGuide({
             <button
               className="plain"
               onClick={() =>
-                end("Du hast die Runde beendet. Ungeprüfte Töne bleiben offen.")
+                together
+                  ? finish()
+                  : end(
+                      "Du hast die Runde beendet. Ungeprüfte Töne bleiben offen.",
+                    )
               }
             >
               Aufhören

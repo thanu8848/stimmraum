@@ -198,7 +198,7 @@ em {
   border-top: 3px dashed #8452ff;
 }
 .legend span + span:before {
-  border-top: 3px solid #ef8051;
+  height: 3px; background:linear-gradient(90deg,#078262 50%, #d36231 50%);border:none;
 }
 .legend small {
   margin-left: auto;
@@ -216,56 +216,6 @@ em {
 }
 .live:before {
   background: #29bb87 !important;
-}
-.plot {
-  margin: 20px 12px 0 54px;
-  position: relative;
-  padding-bottom: 30px;
-}
-.row {
-  height: clamp(37px, 5.6vh, 60px);
-  display: flex;
-  align-items: center;
-}
-.row span {
-  position: absolute;
-  left: -57px;
-  width: 44px;
-  text-align: center;
-  color: #767189;
-  font-size: 14px;
-  font-weight: 550;
-}
-.goal span {
-  color: #6639d8;
-  background: #efeaff;
-  padding: 6px 0;
-  border-radius: 8px;
-}
-.row i {
-  width: 100%;
-  border-top: 1px solid #eeecf5;
-}
-.plot svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: calc(100% - 30px);
-  overflow: hidden;
-}
-.times {
-  display: flex;
-  justify-content: space-between;
-  margin: 0 -17px;
-  position: absolute;
-  bottom: 0;
-  width: calc(100% + 34px);
-  font-size: 13px;
-  color: var(--muted);
-}
-.times span {
-  width: 34px;
-  text-align: center;
 }
 footer {
   padding: 21px 34px;
@@ -381,17 +331,6 @@ dialog p {
   .legend small {
     font-size: 11px;
     padding: 5px 8px;
-  }
-  .plot {
-    margin: 13px 10px 0 41px;
-  }
-  .row span {
-    left: -43px;
-    width: 36px;
-    font-size: 12px;
-  }
-  .times {
-    font-size: 11px;
   }
   footer {
     padding: 15px;

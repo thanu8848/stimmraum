@@ -53,7 +53,7 @@ Beim ersten Öffnen erscheint die Stimmanalyse. Wer schon einen Zielton gespeich
 
 Der Einstieg enthält drei Übungen mit fünf regulären Durchgängen und bei Bedarf einem Zusatzversuch.
 
-1. Dreimal frei summen oder alternativ „Maaa“ singen. Der Kreis füllt sich ab dem ersten erkannten Ton drei Sekunden lang. Nach jedem Versuch stoppt das Mikrofon.
+1. Dreimal frei summen oder alternativ „Maaa“ singen. Die blaue Linie zeigt ab dem ersten erkannten Ton drei Sekunden lang die freie Tonhöhe. Nach jedem Versuch stoppt das Mikrofon.
 2. Das eigene Wohlgefühl bewerten. Nur angenehme Versuche zählen. Bei unklarer Auswahl gibt es einen vierten Versuch und eine manuelle Wahl.
 3. Den Vorschlag anhören und bei „Mmm–Aaa“ sowie „Mama“ oder „Mimi“ ausprobieren. Die Markierung wechselt nach 1,5 Sekunden. Diese Schritte sind optional. Die violetten Balken zeigen das Ziel. Die gesungene Linie wird im Zielband grün. Pro Abschnitt werden die mittleren 900 ms gegen den vorgegebenen Ton geprüft. Bei weniger als 500 ms verwertbarem Signal bleibt die Bewertung offen. Ab 60 % der Messwerte im Band gilt der Abschnitt als getroffen. Zusätzlich vergleicht die App die mittleren Tonhöhen beider Abschnitte. Wortgrenzen und Aussprache werden nicht erkannt.
 4. Bei Bedarf die Höhe ändern und mit **Mit diesem Ton üben** bestätigen oder direkt zur Bereichsanalyse wechseln. Die freie Tonwahl ergibt einen Startwert für die Übung. Stimmumfang und Stimmfach bleiben offen.
@@ -78,9 +78,17 @@ Die [Konzeptwerte](docs/stimmbereich.md) sind experimentell. `src/rangeAnalysis.
 
 Ab fünf zusammenhängenden leichten Tönen mit Messungen auf beiden Seiten des Starttons erscheint ein Vergleich mit [Referenzbereichen der Yale Library](https://yalelibrary.atlassian.net/wiki/spaces/YMD/pages/202030334). Alle Bereiche, die den geprüften Ausschnitt vollständig enthalten, werden gleichwertig angezeigt. Wiederholt angenehme Tonfolgen haben Vorrang. Die Mindestanzahl ist eine Produktentscheidung. Die Tabelle dient der Katalogisierung von Musik und erlaubt keine eindeutige Stimmfachbestimmung.
 
+### Gemeinsame Gesangsansicht
+
+Die violetten Balken bewegen sich von rechts zur festen Zeitmarke. Ihre Höhe gibt den Zielton an, ihre Länge die Dauer. Die grüne Linie zeigt Treffer, Orange markiert Abweichungen. Bei fehlendem Signal bleibt eine Lücke. Die geführte Messung beginnt mit dem ersten klaren Ton. Nach dem Versuch zeigt die Ansicht die komplette Phrase. Das freie Summen hat keine Tonvorgabe.
+
+Unter **Stimmprofil → Tonfolge üben** kannst du weiterhin jeden Ton einzeln bewerten. Wähle **Am Stück singen**, um alle drei Töne im Zusammenhang zu hören und dann mit je 1,5 Sekunden auf „Ma“ nachzusingen. Die drei Abschnitte werden getrennt ausgewertet. Das Feedback dieser Variante wird nicht im Profil gespeichert. Die Tonfolge wird angeboten, sobald der Startton und ein direkter Nachbar heute für Übungen freigegeben sind.
+
+`src/timeline.ts` definiert die Zeitpositionen und `src/PitchLane.tsx` zeichnet Balken und Messwerte. Die Audiowiedergabe der Folge verwendet denselben Zeitplan. Der Beginn des Gesangs wird nicht als Rhythmustest bewertet.
+
 ### Einzeltontraining
 
-Die Übung aus Phase 1 bleibt separat verfügbar. Zielton C2 bis C6, Referenzton 1,4 Sekunden, danach 400 ms Wartezeit. Das Diagramm zeigt sechs Sekunden und ±2,5 Halbtöne. Der Startwert C4 ist frei änderbar und keine persönliche Empfehlung. Eine definierte Haltedauer wird noch nicht bewertet.
+Die Übung aus Phase 1 bleibt separat verfügbar. Zielton C2 bis C6, Referenzton 1,4 Sekunden, danach 400 ms Wartezeit. Das Diagramm zeigt fünf Sekunden mit einer festen Zeitmarke und ungefähr zweieinhalb Halbtönen in beide Richtungen. Der Startwert C4 ist frei änderbar und keine persönliche Empfehlung. Eine definierte Haltedauer wird noch nicht bewertet.
 
 ### Prüfungen
 
@@ -89,6 +97,8 @@ Die Übung aus Phase 1 bleibt separat verfügbar. Zielton C2 bis C6, Referenzton
 - `node tests/browser.mjs` benötigt installiertes Chrome und einen laufenden Vite-Server auf http://127.0.0.1:5173/. Der Test ersetzt getUserMedia durch einen synthetischen Web-Audio-Stream. Er prüft Abspielstatus, Treffer, beide Korrekturrichtungen, Stille, Stopp, verweigerten Zugriff und Seitenbreite. Außerdem durchläuft er die Stimmanalyse mit 196 Hz, prüft den Vorschlag G3, die Bestätigung, den Abbruch und die Freigabe des Mikrofons. Screenshots werden unter /tmp abgelegt.
 
 - `node tests/range-browser.mjs` nutzt dieselbe Testumgebung. Geprüft werden die Beispielrunde, verweigerte Berechtigung, Wiederholung, Speicherung, Neuladen, drei Fensterbreiten, Tonfolge, Trainingseintrag, Verwerfen und Löschen. Für beide Tests lässt sich `APP_URL` auf die Produktionsvorschau setzen.
+
+- `node tests/lane-browser.mjs` prüft die feste Zeitmarke, bewegte Balken, eine zusammenhängende Folge mit drei simulierten Tönen, die Auswertung sowie den Abbruch ohne Profileintrag.
 
 ### Grenzen und nächster Praxistest
 

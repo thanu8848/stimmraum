@@ -96,8 +96,21 @@ export function alternative(previous: Echo | undefined, current: Echo) {
 }
 
 export function assessParts(samples: Sample[], target: number) {
-  return [0, 1500].map((offset) => {
-    const notes = windowNotes(samples, offset + 300, offset + 1200, 500);
+  return assessSequence(samples, [target, target], 1500);
+}
+export function assessSequence(
+  samples: Sample[],
+  targets: number[],
+  duration: number,
+) {
+  return targets.map((target, i) => {
+    const offset = i * duration;
+    const notes = windowNotes(
+      samples,
+      offset + 300,
+      offset + duration - 300,
+      500,
+    );
     if (!notes) return;
     const pitch = median(notes);
     const share =
