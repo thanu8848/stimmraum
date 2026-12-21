@@ -109,3 +109,54 @@ export function songResult(cues: SongCue[], samples: Sample[]) {
     return { ...c, verdict };
   });
 }
+
+export function pianoLead(cues: SongCue[]) {
+  const last = cues[cues.length - 1];
+  return last.start + last.duration + 3 * countInterval;
+}
+
+// The common audio clock reaches zero on the singer's downbeat.
+export function echoClock(time: number, cues: SongCue[]) {
+  const listening = time < -3 * countInterval;
+  return {
+    listening,
+    display: listening ? Math.max(0, time + pianoLead(cues)) : time,
+  };
+}
+
+export function lineAdvice(summary: ReturnType<typeof songResult>) {
+  const index = summary.findIndex(
+    (c) => c.verdict !== "Getroffen" && c.verdict !== "Unklar",
+  );
+  if (index === -1) {
+    const missing = summary.find((c) => c.verdict === "Unklar");
+    return missing
+      ? "Bei „" +
+          missing.label +
+          "“ war kein klarer Ton zu hören. Sing die Zeile noch einmal in Ruhe."
+      : "Alle vier Töne getroffen. Du kannst zur nächsten Zeile gehen oder diese wiederholen.";
+  }
+  const c = summary[index];
+  const word = "„" + c.label + "“";
+  if (c.verdict === "Kurz")
+    return (
+      "Halte " +
+      word +
+      " bis zum Ende des Balkens (" +
+      (c.duration / 1000).toFixed(1).replace(".", ",") +
+      " Sekunden)."
+    );
+  if (c.verdict === "Schwankend")
+    return "Versuche, " + word + " gleichmäßig auf einer Höhe zu halten.";
+  const direction = c.verdict === "Zu tief" ? "höher" : "tiefer";
+  const prev = summary[index - 1];
+  const hint =
+    !prev || prev.verdict !== "Getroffen"
+      ? ""
+      : prev.note === c.note
+        ? " Bleib auf derselben Höhe wie bei „" + prev.label + "“."
+        : c.note > prev.note
+          ? " Die Melodie steigt hier an."
+          : " Die Melodie geht hier nach unten.";
+  return "Sing " + word + " etwas " + direction + "." + hint;
+}

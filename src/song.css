@@ -229,3 +229,38 @@
   height: 100%;
   background: #7044dd;
 }
+.practiceModes {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: #f2effc;
+}
+.song .practiceModes button {
+  background: transparent;
+  color: #625b78;
+  border: 0;
+  min-height: 38px;
+  padding: 8px 12px;
+}
+.song .practiceModes [aria-pressed="true"] {
+  color: #6032c9;
+  background: white;
+  box-shadow: 0 1px 5px #31206718;
+}
+.song .roundInfo {
+  font-weight: 650;
+  color: #6032c9;
+}
+.song .buttons {
+  flex-wrap: wrap;
+}
+.song .recap .cue span {
+  font-size: 11px;
+}
+@media (max-width: 370px) {
+  .song .practiceModes button {
+    font-size: 13px;
+    padding: 6px 8px;
+  }
+}

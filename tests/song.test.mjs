@@ -54,3 +54,23 @@ test("Exclude the piano onset, gaps and missing words", () => {
     ).every((c) => c.verdict === "Unklar"),
   );
 });
+import { pianoLead, echoClock, lineAdvice } from "../src/song.ts";
+test("Piano phrase ends before count and vocal downbeat", () => {
+  const cues = melody(53, 0);
+  assert.equal(pianoLead(cues), 9600);
+  assert.deepEqual(echoClock(-9600, cues), { listening: true, display: 0 });
+  assert.deepEqual(echoClock(-3600, cues), {
+    listening: false,
+    display: -3600,
+  });
+  assert.deepEqual(echoClock(0, cues), { listening: false, display: 0 });
+});
+test("Coach gives the correct direction and does not blame missing audio", () => {
+  const score = songResult(melody(53, 0), []);
+  assert.match(lineAdvice(score), /kein klarer Ton/);
+  score[0].verdict = "Getroffen";
+  score[1].verdict = "Zu tief";
+  assert.match(lineAdvice(score), /wird.*höher/);
+  score[1].verdict = "Zu hoch";
+  assert.match(lineAdvice(score), /wird.*tiefer/);
+});

@@ -46,10 +46,10 @@ export class Studio {
     await new Promise((resolve) => window.setTimeout(resolve, end + 400));
   }
 
-  async song(cues: SongCue[], preview: boolean, guide: boolean) {
+  async song(cues: SongCue[], preview: boolean, guide: boolean, echo = false) {
     const ctx = await this.ready();
     if (ctx !== this.context) return;
-    return pianoTrack(ctx, cues, preview, guide);
+    return pianoTrack(ctx, cues, preview, guide, echo);
   }
 
   async start(update: (note?: number) => void, ended: () => void) {

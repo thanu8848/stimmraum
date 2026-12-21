@@ -78,6 +78,12 @@ Die [Konzeptwerte](docs/stimmbereich.md) sind experimentell. `src/rangeAnalysis.
 
 Ab fünf zusammenhängenden leichten Tönen mit Messungen auf beiden Seiten des Starttons erscheint ein Vergleich mit [Referenzbereichen der Yale Library](https://yalelibrary.atlassian.net/wiki/spaces/YMD/pages/202030334). Alle Bereiche, die den geprüften Ausschnitt vollständig enthalten, werden gleichwertig angezeigt. Wiederholt angenehme Tonfolgen haben Vorrang. Die Mindestanzahl ist eine Produktentscheidung. Die Tabelle dient der Katalogisierung von Musik und erlaubt keine eindeutige Stimmfachbestimmung.
 
+### Zeile nachsingen
+
+Im **Song-Modus** unter **Zeile nachsingen** eine Zeile auswählen und **Zeile starten** drücken. Das Klavier spielt die komplette Zeile vor. Nach drei Klicks singst du allein. Vor dem Einsatz werden keine Tonhöhen für die Bewertung gesammelt. Anschließend zeigt die App die gesungene Linie und die Rückmeldung für jedes Wort. Unklare Wörter bleiben offen.
+
+**Zeile wiederholen** startet mit demselben Klaviervorbild. Bei vier Treffern kannst du zur nächsten Zeile weitergehen. Über **Zur Auswahl** kannst du jederzeit die Zeile wechseln. Das Training verändert das Stimmprofil nicht. Der Test `node tests/echo-browser.mjs` prüft mit simuliertem Audio die Reihenfolge, einen zu tiefen Ton, Wiederholung, Fortschritt und Abbruch auf dem lokalen Server an Port 5187 oder unter `APP_URL`.
+
 ### Gemeinsame Gesangsansicht
 
 Die violetten Balken bewegen sich von rechts zur festen Zeitmarke. Ihre Höhe gibt den Zielton an, ihre Länge die Dauer. Die grüne Linie zeigt Treffer, Orange markiert Abweichungen. Bei fehlendem Signal bleibt eine Lücke. Die geführte Messung beginnt mit dem ersten klaren Ton. Nach dem Versuch zeigt die Ansicht die komplette Phrase. Das freie Summen hat keine Tonvorgabe.

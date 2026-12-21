@@ -49,6 +49,7 @@ export default function PitchLane({
   loop = false,
   demoStart,
   songTime,
+  songReview = false,
 }: {
   samples: Sample[];
   cues: Cue[];
@@ -57,6 +58,7 @@ export default function PitchLane({
   loop?: boolean;
   demoStart?: number;
   songTime?: number;
+  songReview?: boolean;
 }) {
   const [demoTime, setDemoTime] = useState(0);
   useEffect(() => {
@@ -70,11 +72,11 @@ export default function PitchLane({
     );
     return () => clearInterval(id);
   }, [demoStart]);
-  const song = songTime !== undefined;
+  const song = songReview || songTime !== undefined;
   const demo = demoStart !== undefined;
   const last = samples.at(-1),
     now = songTime ?? (demo ? demoTime : (last?.time ?? 0));
-  const review = !song && !live && !!last && !loop;
+  const review = songReview || (!song && !live && !!last && !loop);
   const moving = demo || (live && (!!last || song));
   const ref = useScroll(now, moving);
   const first = cues[0],

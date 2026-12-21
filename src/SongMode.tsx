@@ -4,7 +4,15 @@ import { Studio } from "./audio";
 import PitchLane from "./PitchLane";
 import { nameOf, direction } from "./pitch";
 import { type Profile, measure } from "./rangeAnalysis";
-import { fitSong, lines, melody, songResult, countInterval } from "./song";
+import {
+  echoClock,
+  lineAdvice,
+  fitSong,
+  lines,
+  melody,
+  songResult,
+  countInterval,
+} from "./song";
 import { atTime } from "./timeline";
 import type { Sample } from "./analysis";
 import "./song.css";
@@ -22,6 +30,8 @@ export default function Song({
   const [studio] = useState(() => new Studio());
   const [phase, setPhase] = useState<Phase>("ready");
   const [now, setNow] = useState(0);
+  const [echo, setEcho] = useState(false);
+  const [tries, setTries] = useState(1);
   const [line, setLine] = useState<number>();
   const [trace, setTrace] = useState<Sample[]>([]);
   const [error, setError] = useState("");
@@ -49,6 +59,7 @@ export default function Song({
   const summary = done ? songResult(cues, trace) : [];
   const attempt = summary.filter((r) => r.verdict !== "Unklar");
   const hits = attempt.filter((r) => r.verdict === "Getroffen").length;
+  const passed = summary.length === 4 && hits === 4;
   const difficult = attempt.find((r) => r.verdict !== "Getroffen");
   const note = trace.at(-1)?.note;
   const blocked = cues.some((c) => fit.blocked.has(c.note));
@@ -78,7 +89,12 @@ export default function Song({
       document.removeEventListener("visibilitychange", hide);
     };
   }, [studio]);
-  async function run(listenOnly: boolean) {
+  function pickLine(n?: number) {
+    setLine(n);
+    setTries(1);
+    reset();
+  }
+  async function run(listenOnly: boolean, selected = line) {
     reset();
     const id = token.current;
     window.scrollTo(0, 0);
@@ -92,18 +108,24 @@ export default function Song({
     async function begin(key: number) {
       if (starting || id !== token.current) return;
       starting = true;
-      const score = melody(key, line);
+      const score = melody(key, selected);
       const end = score.at(-1)!.start + score.at(-1)!.duration;
-      clock = await studio.song(score, listenOnly, guide);
+      clock = await studio.song(score, listenOnly, guide, echo);
       if (!clock || id !== token.current) return;
       window.clearInterval(timer.current);
-      setPhase(listenOnly ? "preview" : "sing");
-      setNow(clock());
+      setPhase(listenOnly || echo ? "preview" : "sing");
+      setNow(echo && !listenOnly ? 0 : clock());
 
       timer.current = window.setInterval(() => {
         if (id !== token.current || !clock) return;
         const time = clock();
-        setNow(time);
+        const clockState =
+          echo && !listenOnly
+            ? echoClock(time, score)
+            : { listening: false, display: time };
+        setNow(clockState.display);
+        if (echo && !listenOnly)
+          setPhase(clockState.listening ? "preview" : "sing");
         if (time >= end) {
           stop();
           setNow(0);
@@ -126,7 +148,7 @@ export default function Song({
       const ok = await studio.start((n) => {
         if (id !== token.current) return;
         if (!clock) {
-          if (!warm || starting) return;
+          if (echo || !warm || starting) return;
           const time = performance.now();
           tuning.push({ time, note: n });
           while (tuning[0].time < time - 1500) tuning.shift();
@@ -150,13 +172,13 @@ export default function Song({
         const time = clock();
         if (time < 0) return;
         const c = cues[atTime(cues, time)];
-        const valid = c && (!guide || time - c.start >= 380);
+        const valid = c && (echo || !guide || time - c.start >= 380);
         samples.push({ time, note: valid ? n : undefined });
         setTrace([...samples]);
       }, failure);
       if (!ok || id !== token.current) return;
       window.clearTimeout(timer.current);
-      if (warm) {
+      if (warm && !echo) {
         setPhase("warmup");
         timer.current = window.setTimeout(
           () =>
@@ -219,6 +241,42 @@ export default function Song({
       <article>
         <small>Eigenes Übungslied · 4 Zeilen · 3 Tonhöhen</small>
         <h1>Hell wird der Tag</h1>
+        {!busy && !done && (
+          <div className="practiceModes">
+            <button
+              aria-pressed={!echo}
+              onClick={() => {
+                setEcho(false);
+                pickLine();
+              }}
+            >
+              Mit Klavier
+            </button>
+            <button
+              aria-pressed={echo}
+              onClick={() => {
+                setEcho(true);
+                pickLine(line ?? 0);
+              }}
+            >
+              Zeile nachsingen
+            </button>
+          </div>
+        )}
+        {echo && (
+          <small className="roundInfo">
+            Zeile {(line ?? 0) + 1} von {lines.length} · Versuch {tries} ·{" "}
+            {done
+              ? "Auswertung"
+              : preview
+                ? "1. Zuhören"
+                : singing && now < 0
+                  ? "2. Einzählen"
+                  : singing
+                    ? "3. Nachsingen"
+                    : "Hören und nachsingen"}
+          </small>
+        )}
         {done ? (
           <>
             <h2>
@@ -230,26 +288,33 @@ export default function Song({
                 : "Keine klaren Töne erkannt"}
             </h2>
             <p>
-              {!attempt.length
-                ? "Prüfe den Mikrofonabstand und sing eine Zeile nach."
-                : difficult
-                  ? "Bei „" +
-                    difficult.label +
-                    "“ in Zeile " +
-                    (difficult.row + 1) +
-                    " " +
-                    (
-                      {
-                        "Zu hoch": "etwas tiefer einsetzen.",
-                        "Zu tief": "etwas höher einsetzen.",
-                        Kurz: "den Ton länger halten.",
-                        Schwankend: "den Ton ruhiger halten.",
-                      } as Record<string, string>
-                    )[difficult.verdict]
-                  : attempt.length === summary.length
-                    ? "Alle Töne getroffen. Probier es ohne Klavierhilfe."
-                    : "Einige Wörter blieben offen. Wiederhole die Zeile in Ruhe."}
+              {echo
+                ? passed && line === lines.length - 1
+                  ? "Alle vier Töne der letzten Zeile getroffen. Probier das ganze Lied aus."
+                  : lineAdvice(summary)
+                : !attempt.length
+                  ? "Prüfe den Mikrofonabstand und sing eine Zeile nach."
+                  : difficult
+                    ? "Bei „" +
+                      difficult.label +
+                      "“ in Zeile " +
+                      (difficult.row + 1) +
+                      " " +
+                      (
+                        {
+                          "Zu hoch": "etwas tiefer einsetzen.",
+                          "Zu tief": "etwas höher einsetzen.",
+                          Kurz: "den Ton länger halten.",
+                          Schwankend: "den Ton ruhiger halten.",
+                        } as Record<string, string>
+                      )[difficult.verdict]
+                    : attempt.length === summary.length
+                      ? "Alle Töne getroffen. Probier es ohne Klavierhilfe."
+                      : "Einige Wörter blieben offen. Wiederhole die Zeile in Ruhe."}
             </p>
+            {echo && (
+              <PitchLane cues={cues} samples={trace} live={false} songReview />
+            )}
             <div className="wordResults">
               {summary.map((c) => (
                 <div
@@ -266,6 +331,49 @@ export default function Song({
               Unklare Stellen zählen nicht.
             </small>
             <div className="buttons">
+              {echo && (
+                <>
+                  {passed &&
+                    line !== undefined &&
+                    line < lines.length - 1 &&
+                    !melody(base, line + 1).some((c) =>
+                      fit.blocked.has(c.note),
+                    ) && (
+                      <button
+                        className="start"
+                        onClick={() => {
+                          const n = line + 1;
+                          setLine(n);
+                          setTries(1);
+                          void run(false, n);
+                        }}
+                      >
+                        Nächste Zeile
+                      </button>
+                    )}
+                  {passed && line === lines.length - 1 && (
+                    <button
+                      className="start"
+                      onClick={() => {
+                        setEcho(false);
+                        pickLine();
+                      }}
+                    >
+                      Ganzes Lied üben
+                    </button>
+                  )}
+                  <button
+                    className={passed ? "hear" : "start"}
+                    onClick={() => {
+                      setTries((t) => t + 1);
+                      void run(false);
+                    }}
+                  >
+                    Zeile wiederholen
+                  </button>
+                  <button onClick={() => pickLine(line)}>Zur Auswahl</button>
+                </>
+              )}
               {difficult && line === undefined && (
                 <button
                   className="start"
@@ -277,7 +385,7 @@ export default function Song({
                   Zeile {difficult.row + 1} üben
                 </button>
               )}
-              <button onClick={() => reset()}>Noch einmal</button>
+              {!echo && <button onClick={() => reset()}>Noch einmal</button>}
             </div>
           </>
         ) : (
@@ -325,18 +433,20 @@ export default function Song({
                       : "Die Töne liegen in deinem bestätigten Komfortbereich."}
                 </small>
                 <div className="linePick">
-                  <button
-                    aria-pressed={line === undefined}
-                    onClick={() => setLine(undefined)}
-                  >
-                    Ganzes Lied
-                  </button>
+                  {!echo && (
+                    <button
+                      aria-pressed={line === undefined}
+                      onClick={() => setLine(undefined)}
+                    >
+                      Ganzes Lied
+                    </button>
+                  )}
                   {lines.map((_, i) => (
                     <button
                       key={i}
                       aria-label={"Zeile " + (i + 1)}
                       aria-pressed={line === i}
-                      onClick={() => setLine(i)}
+                      onClick={() => pickLine(i)}
                     >
                       {i + 1}
                     </button>
@@ -393,7 +503,7 @@ export default function Song({
                   {singing && current
                     ? note !== undefined
                       ? nameOf(note) + " · " + direction(note - current.note)
-                      : guide && now - current.start < 380
+                      : !echo && guide && now - current.start < 380
                         ? "Klavier · " + nameOf(current.note)
                         : "Kein klarer Ton"
                     : preview
@@ -414,29 +524,39 @@ export default function Song({
               </>
             ) : (
               <>
-                <div className="checks">
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={guide}
-                      onChange={(e) => setGuide(e.target.checked)}
-                    />
-                    Kurzer Klavierton bei jedem Wort
-                  </label>
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={warm}
-                      onChange={(e) => setWarm(e.target.checked)}
-                    />
-                    Mit einem gesungenen „Ah“ starten
-                  </label>
-                </div>
-                <p>
-                  {warm ? "Sing zuerst ein gleichmäßiges „Ah“. " : ""}Hör auf
-                  den ersten Klavierton. Nach dem Countdown singst du „
-                  {first.label}“. Verwende am besten Kopfhörer.
-                </p>
+                {echo ? (
+                  <p>
+                    Hör dir die Zeile auf dem Klavier an. Nach drei Klicks
+                    singst du sie allein nach. Die Balken zeigen dir die Höhe
+                    und Dauer jedes Tons.
+                  </p>
+                ) : (
+                  <>
+                    <div className="checks">
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={guide}
+                          onChange={(e) => setGuide(e.target.checked)}
+                        />
+                        Kurzer Klavierton bei jedem Wort
+                      </label>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={warm}
+                          onChange={(e) => setWarm(e.target.checked)}
+                        />
+                        Mit einem gesungenen „Ah“ starten
+                      </label>
+                    </div>
+                    <p>
+                      {warm ? "Sing zuerst ein gleichmäßiges „Ah“. " : ""}Hör
+                      auf den ersten Klavierton. Nach dem Countdown singst du „
+                      {first.label}“. Verwende am besten Kopfhörer.
+                    </p>
+                  </>
+                )}
                 {error && <p role="alert">{error}</p>}
                 <div className="buttons">
                   <button className="hear" onClick={() => run(true)}>
@@ -449,7 +569,7 @@ export default function Song({
                     onClick={() => run(false)}
                   >
                     <Mic size={18} />
-                    Mitsingen
+                    {echo ? "Zeile starten" : "Mitsingen"}
                   </button>
                 </div>
               </>
