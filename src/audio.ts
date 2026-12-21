@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import { pianoTrack } from "./piano";
 import type { SongCue } from "./song";
 import type { Cue } from "./timeline";
@@ -6,6 +7,44 @@ import { createTracker, hz } from "./pitch.ts";
 export class Studio {
   private context?: AudioContext;
   private stream?: MediaStream;
+  private input?: MediaStreamAudioSourceNode;
+  private capture?: AudioWorkletNode;
+  private take?: Promise<AudioBuffer | undefined>;
+  private cancelTake?: () => void;
+
+  private async prepareTake(ctx: AudioContext) {
+    if (!this.input || !ctx.audioWorklet) return;
+    await ctx.audioWorklet.addModule(
+      import.meta.env.BASE_URL + "voice-capture.js",
+    );
+    if (ctx !== this.context || !this.input) return;
+    const node = new AudioWorkletNode(ctx, "voice-capture", {
+      channelCount: 1,
+      channelCountMode: "explicit",
+      outputChannelCount: [1],
+    });
+    this.capture = node;
+    this.take = new Promise<AudioBuffer | undefined>((resolve) => {
+      this.cancelTake = () => resolve(undefined);
+      node.onprocessorerror = this.cancelTake;
+      node.port.onmessage = ({ data }: { data: Float32Array }) => {
+        const buffer = ctx.createBuffer(1, data.length, ctx.sampleRate);
+        buffer.getChannelData(0).set(data);
+        resolve(buffer);
+      };
+    });
+    this.input.connect(node);
+    node.connect(ctx.destination);
+  }
+
+  async finishTake() {
+    if (!this.take) return;
+    // Allow the last render block to reach the main thread.
+    const timeout = window.setTimeout(() => this.cancelTake?.(), 600);
+    const result = await this.take;
+    window.clearTimeout(timeout);
+    return result;
+  }
   private timer?: number;
   private mutedUntil = 0;
   private request = 0;
@@ -46,10 +85,30 @@ export class Studio {
     await new Promise((resolve) => window.setTimeout(resolve, end + 400));
   }
 
-  async song(cues: SongCue[], preview: boolean, guide: boolean, echo = false) {
+  async song(
+    cues: SongCue[],
+    preview: boolean,
+    guide: boolean,
+    echo = false,
+    record = false,
+  ) {
     const ctx = await this.ready();
     if (ctx !== this.context) return;
-    return pianoTrack(ctx, cues, preview, guide, echo);
+    if (record && !preview) {
+      try {
+        await this.prepareTake(ctx);
+      } catch {
+        this.cancelTake?.();
+      }
+      if (ctx !== this.context) return;
+    }
+    return pianoTrack(ctx, cues, preview, guide, echo, (entry) => {
+      const last = cues[cues.length - 1];
+      this.capture?.port.postMessage({
+        entry,
+        seconds: (last.start + last.duration) / 1000,
+      });
+    });
   }
 
   async start(update: (note?: number) => void, ended: () => void) {
@@ -72,6 +131,7 @@ export class Studio {
     const analyser = ctx.createAnalyser();
     analyser.fftSize = ctx.sampleRate > 60000 ? 4096 : 2048;
     const input = ctx.createMediaStreamSource(stream);
+    this.input = input;
     input.connect(analyser);
     const samples = new Float32Array(analyser.fftSize);
     const track = createTracker(samples.length, ctx.sampleRate);
@@ -99,6 +159,13 @@ export class Studio {
     window.clearInterval(this.timer);
     this.stream?.getTracks().forEach((t) => t.stop());
     this.stream = undefined;
+    this.cancelTake?.();
+    this.capture?.port.close();
+    this.capture?.disconnect();
+    this.capture = undefined;
+    this.cancelTake = undefined;
+    this.take = undefined;
+    this.input = undefined;
     this.mutedUntil = 0;
     void this.context?.close();
     this.context = undefined;

@@ -11,7 +11,7 @@ Ein Treffer allein verrät wenig darüber, ob jemand Tonhöhen unterscheiden kan
 - React und TypeScript mit Vite für die Oberfläche in src/main.tsx. SVG zeigt wenige hundert Messpunkte in skalierbaren Koordinaten. Canvas lohnt sich bei deutlich längeren Verläufen.
 - src/audio.ts verwaltet Mikrofon, Analysefenster und den weich ein- und ausgeblendeten Web-Audio-Oszillator. Für einen Ton reicht das aus. Bei mehrstimmigen Begleitungen oder komplexen Zeitrastern Tone.js neu prüfen.
 - src/pitch.ts kapselt Pitchy, Signalfilter und musikalische Umrechnung unabhängig von React. tests prüft diese Schicht mit erzeugten Signalen.
-- Das bestätigte Stimmprofil, der Übungston und der Hinweis zum übersprungenen Einstieg bleiben im lokalen Browserspeicher. Messpunkte leben kurz im Arbeitsspeicher. Keine Aufnahmen, kein Backend. IndexedDB erst für Trainingshistorien, Synchronisierung nur bei späterem Bedarf.
+- Das bestätigte Stimmprofil, der Übungston und der Hinweis zum übersprungenen Einstieg bleiben im lokalen Browserspeicher. Messpunkte leben kurz im Arbeitsspeicher. Der optionale Hörvergleich hält nur die aktuelle Aufnahme im Arbeitsspeicher. Kein Backend. IndexedDB erst für Trainingshistorien, Synchronisierung nur bei späterem Bedarf.
 
 ## Datenmodell
 
@@ -34,7 +34,7 @@ Importe aus MIDI und MusicXML später in dieselben Ereignisse überführen. Eige
 2. Geführter Einstieg mit Summen, Komfortabfrage, Hörvergleich, Nachsingen und Halten. Wiederholbarkeit prüfen.
 3. Lokales Profil und Verlauf. Erst nach wiederholten Beobachtungen Schwierigkeit anpassen. Tonwechsel, Rhythmus und eine in die eigene Lage versetzte feste Testmelodie ergänzen.
 4. Eigene Übungsmelodien mit Passage, Tempo und Tonartwahl. Erst nach individueller Rechteprüfung weitere Werke aufnehmen.
-5. Optionale lokale Aufnahme und Wiedergabe, Importe und bei Bedarf freiwillige Synchronisierung.
+5. Lokaler Hörvergleich im Song-Modus. Später Importe und bei Bedarf freiwillige Synchronisierung.
 
 ## Start und Stand
 
@@ -83,6 +83,16 @@ Ab fünf zusammenhängenden leichten Tönen mit Messungen auf beiden Seiten des 
 Im **Song-Modus** unter **Zeile nachsingen** eine Zeile auswählen und **Zeile starten** drücken. Das Klavier spielt die komplette Zeile vor. Nach drei Klicks singst du allein. Vor dem Einsatz werden keine Tonhöhen für die Bewertung gesammelt. Anschließend zeigt die App die gesungene Linie und die Rückmeldung für jedes Wort. Unklare Wörter bleiben offen.
 
 **Zeile wiederholen** startet mit demselben Klaviervorbild. Bei vier Treffern kannst du zur nächsten Zeile weitergehen. Über **Zur Auswahl** kannst du jederzeit die Zeile wechseln. Das Training verändert das Stimmprofil nicht. Der Test `node tests/echo-browser.mjs` prüft mit simuliertem Audio die Reihenfolge, einen zu tiefen Ton, Wiederholung, Fortschritt und Abbruch auf dem lokalen Server an Port 5187 oder unter `APP_URL`.
+
+### Hörvergleich im Song-Modus
+
+Vor dem Start kannst du **Gesang für den Hörvergleich aufnehmen** ausschalten. Bei aktivierter Option zeichnet die App während der Gesangsphase den Mikrofoneingang in Mono auf, einschließlich hörbarer Umgebungsgeräusche. Die Aufnahme beginnt am ersten Zielton nach dem Countdown und endet mit dem letzten Balken. Beim gemeinsamen Singen mit Klavier können Lautsprecher ins Mikrofon übersprechen. Für den direkten Vergleich am besten **Zeile nachsingen** mit Kopfhörern nutzen.
+
+Nach dem Versuch kannst du **Meine Stimme**, **Klavier** oder **Vergleichen** wählen. Der Vergleich spielt erst das Klavier, nach einer kurzen Pause deine Stimme. Über die Abschnittsauswahl lassen sich auch einzelne Zeilen und Wortzeitfenster anhören. Das ist keine Spracherkennung. Bei einem späten Einsatz kann ein Wort über die Zeitgrenze hinausragen.
+
+Die Aufnahme bleibt im Arbeitsspeicher des Browsers. **Aufnahme löschen**, ein neuer Versuch oder das Verlassen der Auswertung verwirft sie. Keine Audiodaten im Stimmprofil, im Browserspeicher oder auf einem Server. Ohne AudioWorklet bleibt die Tonanalyse verfügbar. Die Zeitsteuerung folgt der AudioContext-Uhr. Die Latenz der realen Audiogeräte wird nicht automatisch kompensiert.
+
+Der lokale Chrome-Test `node tests/compare-browser.mjs` prüft mit synthetischen Testfrequenzen den Aufnahmezeitraum, den Wechsel von Klavier zu Stimme, die Wiedergabe eines Wortes sowie Löschen und Deaktivieren der Aufnahme. Wie beim Zeilentest lässt sich `APP_URL` setzen.
 
 ### Gemeinsame Gesangsansicht
 

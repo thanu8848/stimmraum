@@ -2,7 +2,7 @@ import { hz } from "./pitch";
 import { pianoLead, lead, countInterval, type SongCue } from "./song";
 
 // A struck, decaying sound with slightly stretched partials.
-function key(
+export function pianoKey(
   ctx: AudioContext,
   at: number,
   note: number,
@@ -30,19 +30,21 @@ export function pianoTrack(
   preview: boolean,
   guide: boolean,
   echo = false,
+  onEntry?: (entry: number) => void,
 ) {
   const base = ctx.currentTime + 0.06;
   const example = echo && !preview;
   const entry =
     base + (preview ? 0 : (example ? pianoLead(cues) : lead) / 1000);
+  onEntry?.(entry);
   if (!preview) {
-    if (!example) key(ctx, base, cues[0].note, 1.15, 0.22);
+    if (!example) pianoKey(ctx, base, cues[0].note, 1.15, 0.22);
     for (let i = 3; i > 0; i--)
-      key(ctx, entry - (i * countInterval) / 1000, 79, 0.115, 0.09);
+      pianoKey(ctx, entry - (i * countInterval) / 1000, 79, 0.115, 0.09);
   }
   if (preview || guide || example)
     for (const c of cues) {
-      key(
+      pianoKey(
         ctx,
         (example ? base : entry) + c.start / 1000,
         c.note,

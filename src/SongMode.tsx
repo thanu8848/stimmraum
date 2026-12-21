@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useMemo } from "react";
 import { ArrowLeft, Mic, Volume2, Square } from "lucide-react";
 import { Studio } from "./audio";
+import Compare from "./Compare";
 import PitchLane from "./PitchLane";
 import { nameOf, direction } from "./pitch";
 import { type Profile, measure } from "./rangeAnalysis";
@@ -35,6 +36,9 @@ export default function Song({
   const [line, setLine] = useState<number>();
   const [trace, setTrace] = useState<Sample[]>([]);
   const [error, setError] = useState("");
+  const [record, setRecord] = useState(true);
+  const [take, setTake] = useState<AudioBuffer>();
+  const [captureError, setCaptureError] = useState(false);
   const [guide, setGuide] = useState(true);
   const [warm, setWarm] = useState(false);
   const [anchor, setAnchor] = useState<number>();
@@ -73,6 +77,8 @@ export default function Song({
   }
   function reset(message = "") {
     stop();
+    setTake(undefined);
+    setCaptureError(false);
     setError(message);
     setTrace([]);
     setNow(0);
@@ -110,13 +116,13 @@ export default function Song({
       starting = true;
       const score = melody(key, selected);
       const end = score.at(-1)!.start + score.at(-1)!.duration;
-      clock = await studio.song(score, listenOnly, guide, echo);
+      clock = await studio.song(score, listenOnly, guide, echo, record);
       if (!clock || id !== token.current) return;
       window.clearInterval(timer.current);
       setPhase(listenOnly || echo ? "preview" : "sing");
       setNow(echo && !listenOnly ? 0 : clock());
 
-      timer.current = window.setInterval(() => {
+      timer.current = window.setInterval(async () => {
         if (id !== token.current || !clock) return;
         const time = clock();
         const clockState =
@@ -127,6 +133,13 @@ export default function Song({
         if (echo && !listenOnly)
           setPhase(clockState.listening ? "preview" : "sing");
         if (time >= end) {
+          window.clearInterval(timer.current);
+          if (record && !listenOnly) {
+            const audio = await studio.finishTake();
+            if (id !== token.current) return;
+            setTake(audio);
+            setCaptureError(!audio);
+          }
           stop();
           setNow(0);
           setPhase(listenOnly ? "ready" : "result");
@@ -326,6 +339,19 @@ export default function Song({
                 </div>
               ))}
             </div>
+            {take && (
+              <Compare
+                cues={cues}
+                take={take}
+                discard={() => setTake(undefined)}
+              />
+            )}
+            {captureError && (
+              <small>
+                Die Aufnahme war in diesem Browser nicht verfügbar. Deine
+                Auswertung bleibt erhalten.
+              </small>
+            )}
             <small>
               Die Auswertung vergleicht die Tonhöhe im Zeitfenster jedes Wortes.
               Unklare Stellen zählen nicht.
@@ -479,6 +505,9 @@ export default function Song({
             </div>
             {busy ? (
               <>
+                {record && singing && now >= 0 && (
+                  <small className="rec">● Aufnahme läuft</small>
+                )}
                 <strong className="call" role="status">
                   {headline}
                 </strong>
@@ -557,6 +586,23 @@ export default function Song({
                     </p>
                   </>
                 )}
+                <div className="checks takeOption">
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={record}
+                      onChange={(e) => setRecord(e.target.checked)}
+                    />
+                    Gesang für den Hörvergleich aufnehmen
+                  </label>
+                  {record && (
+                    <small>
+                      Nur lokal bis zum nächsten Versuch oder Verlassen der
+                      Auswertung. Kopfhörer vermeiden Klavierklang in deiner
+                      Aufnahme.
+                    </small>
+                  )}
+                </div>
                 {error && <p role="alert">{error}</p>}
                 <div className="buttons">
                   <button className="hear" onClick={() => run(true)}>
