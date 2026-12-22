@@ -93,3 +93,29 @@ test("No held notes across silence, malformed buffers or a reset", () => {
   ])
     assert.deepEqual(detect(x), {});
 });
+
+for (const rate of [44100, 48000, 96000]) {
+  test("Quiet pitches require consecutive agreement at " + rate, () => {
+    for (const n of [40, 57, 79]) {
+      const detect = createAnalyzer(rate > 60000 ? 4096 : 2048, rate);
+      const soft = tone(n, rate).map((x) => x * 0.03);
+      assert.equal(detect(soft).note, undefined);
+      assert.ok(Math.abs(detect(soft).note - n) < 0.05);
+      detect(null);
+      assert.equal(detect(soft).note, undefined);
+      detect(tone(n, rate));
+      for (let k = 0; k < 8; k++) assert.equal(detect(soft).note, undefined);
+    }
+  });
+}
+test("Low-level noise cannot start a note", () => {
+  const detect = createAnalyzer(2048, 48000);
+  let seed = 5;
+  for (let k = 0; k < 100; k++) {
+    const input = Float32Array.from(
+      { length: 2048 },
+      () => 0.014 * ((seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5),
+    );
+    assert.equal(detect(input).note, undefined);
+  }
+});

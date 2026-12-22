@@ -6,12 +6,13 @@ import {
   inspect,
   conclusion,
   level,
+  signalDip,
   wav,
   type Frame,
 } from "./micAnalysis";
 import "./micCheck.css";
 
-type Attempt = { frames: Frame[]; clip?: Blob };
+type Attempt = { frames: Frame[]; dip?: number; clip?: Blob };
 function Download({ clip, index }: { clip: Blob; index: number }) {
   const [url, setUrl] = useState("");
   useEffect(() => {
@@ -227,6 +228,9 @@ export default function MicCheck({
         stop();
         const attempt = {
           frames: buffer,
+          dip: clip
+            ? signalDip(clip.getChannelData(0), clip.sampleRate)
+            : undefined,
           clip: clip ? wav(clip.getChannelData(0), clip.sampleRate) : undefined,
         };
         setResults((old) => {
@@ -338,6 +342,7 @@ export default function MicCheck({
                     <small className={r.check ? "retry" : ""}>
                       {r.check ? "Prüfen · " : ""}
                       {r.status}
+                      {results[i].dip !== undefined && " · kurzer Pegelabfall"}
                     </small>
                   </div>
                   <button
@@ -369,6 +374,12 @@ export default function MicCheck({
             </small>
             <h1>{step.name}</h1>
             {!review && <p>{step.prompt}</p>}
+            {!busy && !review && index > 0 && (
+              <small>
+                Warte den Countdown ab. Sing erst ab „Jetzt“ und höre bei
+                „Loslassen“ auf.
+              </small>
+            )}
             {busy && (
               <>
                 <strong className="micCue" role="status">
@@ -377,10 +388,16 @@ export default function MicCheck({
                     : time < 0
                       ? "Start in " + Math.ceil(-time / 1000)
                       : time >= step.ms
-                        ? "Einen Moment …"
-                        : index === 3
-                          ? "Ma · " + (1 + Math.floor(time / 1000)) + " von 3"
-                          : step.action}
+                        ? "Stopp"
+                        : index > 0 && time >= step.ms - 300
+                          ? "Loslassen"
+                          : index === 3
+                            ? "Jetzt · Ma · " +
+                              (1 + Math.floor(time / 1000)) +
+                              " von 3"
+                            : index > 0
+                              ? "Jetzt · " + step.action
+                              : step.action}
                 </strong>
                 {time >= 0 && (
                   <strong>
@@ -404,6 +421,14 @@ export default function MicCheck({
               <>
                 <strong role="status">{result.status}</strong>
                 <p>{result.tip}</p>
+                {results[index].dip !== undefined && (
+                  <small>
+                    Bei etwa {results[index].dip?.toFixed(2).replace(".", ",")}{" "}
+                    s wurde die Aufnahme plötzlich sehr leise. Wenn du ohne
+                    Pause gesungen hast, wiederhole den Schritt. Das ist kein
+                    Hinweis auf einen falschen Ton.
+                  </small>
+                )}
                 {index > 0 && (
                   <details className="checkList">
                     <summary>Was hat die App gemessen?</summary>

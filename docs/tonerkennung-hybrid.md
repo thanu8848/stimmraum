@@ -63,3 +63,27 @@ APP_URL=http://127.0.0.1:5173/ node "$B/browser.mjs" "$D"
 ```
 
 [Vergleichsdaten](../tests/pitch-comparison/hybrid-results.json) und [Zusatzmessungen](../tests/pitch-comparison/robustness.json) enthalten keine Tonaufnahmen.
+
+## Phase 3B.4 – Leise Signale und Aufnahmeprüfung
+
+Im Bereich von 0,0025 bis unter 0,006 RMS prüft die App zusätzlich, ob Pitchy (Klarheit ab 0,93) und YIN (Zuverlässigkeit ab 0,94) höchstens einen halben Halbton auseinanderliegen. Erst der zweite aufeinanderfolgende plausible Messpunkt innerhalb von 1,5 Halbtönen kann zählen. Nach einem Pegel ab 0,012 RMS bleibt die höhere Schwelle für etwa 400 ms aktiv, damit ausklingender Hall seltener als neuer Einsatz zählt. Eine dauerhafte leise Tonquelle im Raum kann trotzdem wie eine Stimme wirken.
+
+Lokaler Vergleich mit 3B.2 auf denselben 40 bekannten vocadito-Aufnahmen bei 48 kHz. Die Referenz umfasst 13.496 stimmhafte und 6.866 übrige Zeitpunkte. Treffer liegen innerhalb von ±35 Cent. Die Zeilen nennen jeweils die Anzahl vorher und nachher.
+
+| Bedingung | Treffer | Fehlalarme | Oktavfehler |
+|---|---:|---:|---:|
+| Original | 10571 → 10587 | 342 → 343 | 27 → 27 |
+| Auf 0,004 RMS skaliert | 2161 → 7073 | 2 → 40 | 5 → 8 |
+| Mit Rauschen um 20 dB SNR | 10335 → 10335 | 209 → 209 | 31 → 31 |
+
+Reproduktion mit FFmpeg und Node im Projektordner. Die Zeile „live“ entspricht dem Ende des Puffers.
+
+```sh
+for mode in original soft noise; do
+  node --experimental-strip-types tests/vocadito.mjs "$VOCADITO" all 2048 "$mode"
+done
+```
+
+Der leise Test verändert den Pegel der gesamten Datei. Er simuliert weder veränderte Klangfarben beim leisen Singen noch andere Mikrofone. Für die Originale blieben die Treffer ab 330 Hz unverändert, unter 165 Hz kamen drei dazu und dazwischen dreizehn. Es ist keine unabhängige Prüfung an neuen Personen.
+
+Bei aktivierter Aufnahme sucht der Mikrofontest im Audiopuffer nach einem abrupten Pegelabfall fast auf null mit anschließender Erholung. Der erste deutliche Einbruch wird mit Zeitangabe angezeigt. Das kann auch eine natürliche Pause sein. Aus der Datei lässt sich die Ursache nicht bestimmen. Es werden keine Tonhöhen ergänzt. Ohne Aufnahme bleibt die normale Prüfung der Messpunkte aktiv.

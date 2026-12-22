@@ -78,13 +78,20 @@ export function createAnalyzer(size: number, rate: number, checkOctave = true) {
   let pending: number | undefined;
   let gap = 0;
   let clipped = false;
+  let normalHold = 0;
+  let softCandidate: number | undefined;
   return (samples: Float32Array | null): Detection => {
+    const softPrevious = softCandidate;
+    softCandidate = undefined;
     const candidate = pending,
       recovering = clipped;
     pending = undefined;
     if (++gap > 5 || !samples || samples.length !== size) previous = undefined;
     clipped = false;
-    if (!samples || samples.length !== size) return silence;
+    if (!samples || samples.length !== size) {
+      normalHold = 0;
+      return silence;
+    }
     let sum = 0,
       peaks = 0;
     for (let i = size / 2; i < size; i++) {
@@ -93,12 +100,31 @@ export function createAnalyzer(size: number, rate: number, checkOctave = true) {
       if (Math.abs(v) >= 0.999) peaks++;
     }
     clipped = peaks > size * 0.025;
-    if (clipped || !(sum >= 0.006 ** 2 * (size / 2))) return silence;
+    const power = sum / (size / 2);
+    // Avoid reinterpreting a normal voice's quiet reverb tail as fresh singing.
+    normalHold = power >= 0.012 ** 2 ? 10 : Math.max(0, normalHold - 1);
+    if (clipped || !(power >= 0.0025 ** 2)) return silence;
+    const soft = power < 0.006 ** 2;
+    if (soft && (normalHold || !long)) return silence;
     const estimate = yin(samples);
     if (!estimate || !(estimate.confidence >= 0.82)) return silence;
     const { pitch, confidence } = estimate;
     if (long) {
       const [frequency, clarity] = long.findPitch(samples, rate);
+      if (soft) {
+        // Below the normal gate require independent agreement and continuity.
+        if (
+          !(
+            clarity >= 0.93 &&
+            confidence >= 0.94 &&
+            Math.abs(midi(frequency) - pitch) <= 0.5
+          )
+        )
+          return silence;
+        softCandidate = pitch;
+        if (softPrevious === undefined || Math.abs(softPrevious - pitch) > 1.5)
+          return { preview: pitch };
+      }
       if (clarity >= 0.88 && Math.abs(midi(frequency) - pitch) > 9)
         return silence;
     }

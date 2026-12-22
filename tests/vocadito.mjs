@@ -3,7 +3,8 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createTracker, hz } from "../src/pitch.ts";
-const [root, group = "even", sizeArg = "2048"] = process.argv.slice(2);
+const [root, group = "even", sizeArg = "2048", mode = "original"] =
+  process.argv.slice(2);
 if (!root || !["odd", "even", "all"].includes(group))
   throw Error("Expected dataset folder and odd, even or all");
 const rate = 48000,
@@ -48,6 +49,19 @@ for (let i = 1; i <= 40; i++) {
     buf.byteOffset,
     buf.byteLength / 4,
   );
+  if (mode === "soft" || mode === "noise") {
+    const rms = Math.sqrt(audio.reduce((a, x) => a + x * x, 0) / audio.length);
+    let seed = i;
+    for (let j = 0; j < audio.length; j++) {
+      if (mode === "soft") audio[j] = (audio[j] * 0.004) / rms;
+      else
+        audio[j] +=
+          0.34641 *
+          rms *
+          ((seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5);
+    }
+  } else if (mode !== "original")
+    throw Error("Expected original, soft or noise");
   const track = createTracker(size, rate);
   for (let end = 4096; end < audio.length; end += hop) {
     const n = track(audio.subarray(end - size, end));

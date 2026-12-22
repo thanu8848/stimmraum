@@ -128,12 +128,12 @@ export function inspect(index: number, frames: Frame[], floor = 0) {
       false,
     );
   }
-  if (loud < 0.006)
+  if (loud < 0.006 && ratio < 0.18)
     return result(
       "Kaum Signal",
       "Prüfe, ob das richtige Mikrofon aktiv ist. Geh etwas näher heran und sing in normaler Lautstärke.",
     );
-  if (floor > 0.004 && loud < floor * 2)
+  if (floor > 0 && loud < floor * 2)
     return result(
       "Wenig Abstand zum Hintergrund",
       "Dein Signal hebt sich kaum von der Stillemessung ab. Versuche es in einem ruhigeren Raum.",
@@ -259,4 +259,27 @@ export function wav(samples: Float32Array, rate: number) {
     ),
   );
   return new Blob([data], { type: "audio/wav" });
+}
+
+// A sudden reset followed by a fade-in can hide inside one 40 ms frame.
+// Report a signal observation only. Never infer a cause or fill in a note.
+export function signalDip(samples: Float32Array, rate: number) {
+  const ms = (n: number) => Math.round((rate * n) / 1000);
+  const power = (start: number, length: number) => {
+    let sum = 0;
+    for (let i = start; i < start + length; i++) sum += samples[i] ** 2;
+    return sum / length;
+  };
+  for (let i = ms(20); i + ms(120) <= samples.length; i++) {
+    if (Math.abs(samples[i]) > 0.0001 || Math.abs(samples[i - 1]) < 0.002)
+      continue;
+    if (power(i, ms(0.5)) > 0.00025 ** 2) continue;
+    const before = power(i - ms(20), ms(20));
+    if (
+      before >= 0.004 ** 2 &&
+      power(i, ms(3)) < before * 0.01 &&
+      power(i + ms(40), ms(80)) >= 0.003 ** 2
+    )
+      return i / rate;
+  }
 }

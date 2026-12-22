@@ -1,6 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { steps, inspect, conclusion, level, wav } from "../src/micAnalysis.ts";
+import {
+  signalDip,
+  steps,
+  inspect,
+  conclusion,
+  level,
+  wav,
+} from "../src/micAnalysis.ts";
 const samples = (i, patch = () => ({})) =>
   Array.from({ length: steps[i].ms / 40 }, (_, j) => ({
     time: j * 40,
@@ -100,4 +107,25 @@ test("WAV is mono PCM with the right sample rate and amplitude bounds", async ()
   assert.equal(view.getUint32(24, true), 44100);
   assert.equal(view.getInt16(44, true), -32767);
   assert.equal(view.getInt16(50, true), 32767);
+});
+
+test("Confirmed soft singing is distinct from silence and background", () => {
+  const soft = samples(1, () => ({ rms: 0.004 }));
+  assert.equal(inspect(1, soft, 0.0005).check, false);
+  assert.match(inspect(1, soft, 0.003).status, /Hintergrund/);
+});
+test("A brief signal reset is located independently of pitch or timing", () => {
+  for (const rate of [44100, 48000, 96000]) {
+    const x = Float32Array.from(
+      { length: rate },
+      (_, i) => 0.04 * Math.cos((2 * Math.PI * 180 * i) / rate),
+    );
+    assert.equal(signalDip(x, rate), undefined);
+    const start = rate / 2;
+    x.fill(0, start);
+    assert.equal(signalDip(x, rate), undefined);
+    for (let i = start + rate * 0.02; i < x.length; i++)
+      x[i] = 0.04 * Math.cos((2 * Math.PI * 180 * i) / rate);
+    assert.equal(signalDip(x, rate), 0.5);
+  }
 });
