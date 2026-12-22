@@ -339,3 +339,51 @@
     font-size: 14px;
   }
 }
+.songLibrary,
+.songTip {
+  width: min(100%, 520px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.songLibrary select {
+  font: inherit;
+  font-weight: 600;
+  color: #382264;
+  padding: 12px;
+  border: 1px solid #d6c9ff;
+  border-radius: 12px;
+  background: white;
+}
+.songTip {
+  padding: 16px;
+  color: #493679;
+  background: #f5f1ff;
+  border-radius: 16px;
+  line-height: 1.4;
+  font-size: 15px;
+}
+.songTip button {
+  justify-self: center;
+  color: var(--purple);
+  border-color: #d6c9ff;
+}
+.song .linePick {
+  flex-wrap: wrap;
+}
+.lyrics span {
+  padding: 2px 0;
+}
+.song .wordResults strong {
+  overflow-wrap: anywhere;
+}
+.song .recap .cue span {
+  max-width: 100%;
+  overflow: hidden;
+}
+.song .compare {
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+}
+.song .compare select {
+  min-width: 0;
+}

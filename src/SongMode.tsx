@@ -5,35 +5,50 @@ import Compare from "./Compare";
 import PitchLane from "./PitchLane";
 import { nameOf, direction } from "./pitch";
 import { type Profile, measure } from "./rangeAnalysis";
-import {
-  echoClock,
-  lineAdvice,
-  fitSong,
-  lines,
-  melody,
-  songResult,
-  countInterval,
-} from "./song";
+import { echoClock, lineAdvice, fitSong, songPulse } from "./song";
 import { atTime } from "./timeline";
 import type { Sample } from "./analysis";
+import { songbook, notesFor, lyrics, recommend, type Piece } from "./songbook";
+import { evaluate } from "./assessment";
+import { suggest, type Drill } from "./coach";
+import ExercisePlayer from "./ExercisePlayer";
 import "./song.css";
 
 type Phase = "ready" | "permission" | "warmup" | "preview" | "sing" | "result";
 export default function Song({
   profile,
   target,
+  coached = false,
   back,
 }: {
   profile: Profile;
   target: number;
+  coached?: boolean;
   back: () => void;
 }) {
   const [studio] = useState(() => new Studio());
   const [phase, setPhase] = useState<Phase>("ready");
   const [now, setNow] = useState(0);
-  const [echo, setEcho] = useState(false);
+  const suggested = useMemo(
+    () => recommend(profile, target),
+    [profile, target],
+  );
+  const initial = coached ? suggested : undefined;
+  const [piece, setPiece] = useState(initial?.piece ?? songbook[0]);
+  const [solo, setSolo] = useState(!!initial);
+  const [drill, setDrill] = useState<Drill>();
+  const lines = useMemo(() => lyrics(piece), [piece]);
+  const original = piece === songbook[0];
+  const tip = useMemo(
+    () =>
+      original || piece === suggested?.piece
+        ? suggested
+        : (recommend(profile, target, piece) ?? suggested),
+    [original, piece, suggested, profile, target],
+  );
+  const [echo, setEcho] = useState(!!initial);
   const [tries, setTries] = useState(1);
-  const [line, setLine] = useState<number>();
+  const [line, setLine] = useState<number | undefined>(initial?.line);
   const [trace, setTrace] = useState<Sample[]>([]);
   const [error, setError] = useState("");
   const [record, setRecord] = useState(true);
@@ -45,12 +60,16 @@ export default function Song({
   const [offset, setOffset] = useState(0);
   const token = useRef(0),
     timer = useRef<number>(undefined);
+  const layout = useMemo(
+    () => (solo ? notesFor(piece, 0, line) : piece.score),
+    [piece, solo, line],
+  );
   const fit = useMemo(
-    () => fitSong(profile, anchor ?? target),
-    [profile, anchor, target],
+    () => fitSong(profile, anchor ?? target, layout),
+    [profile, anchor, target, layout],
   );
   const base = fit.base + offset;
-  const cues = useMemo(() => melody(base, line), [base, line]);
+  const cues = useMemo(() => notesFor(piece, base, line), [piece, base, line]);
   const active = atTime(cues, now);
   const current = cues[active];
   const next = cues.find((c) => c.start > now);
@@ -60,10 +79,12 @@ export default function Song({
   const busy = phase !== "ready" && !done;
   const row = current?.row ?? next?.row ?? cues.at(-1)!.row;
   const first = cues[0];
-  const summary = done ? songResult(cues, trace) : [];
+  const summary = done ? evaluate(cues, trace) : [];
+  const offer =
+    done && line !== undefined ? suggest(summary, trace) : undefined;
   const attempt = summary.filter((r) => r.verdict !== "Unklar");
   const hits = attempt.filter((r) => r.verdict === "Getroffen").length;
-  const passed = summary.length === 4 && hits === 4;
+  const passed = summary.length > 0 && hits === summary.length;
   const difficult = attempt.find((r) => r.verdict !== "Getroffen");
   const note = trace.at(-1)?.note;
   const blocked = cues.some((c) => fit.blocked.has(c.note));
@@ -95,7 +116,20 @@ export default function Song({
       document.removeEventListener("visibilitychange", hide);
     };
   }, [studio]);
+  function choose(song: Piece, coach = false) {
+    setPiece(song);
+    setEcho(coach);
+    setSolo(coach);
+    setLine(coach ? tip?.line : undefined);
+    setOffset(0);
+    setTries(1);
+    reset();
+  }
   function pickLine(n?: number) {
+    if (solo && n !== line) {
+      setSolo(false);
+      setOffset(0);
+    }
     setLine(n);
     setTries(1);
     reset();
@@ -107,6 +141,7 @@ export default function Song({
     const samples: Sample[] = [];
     let clock: (() => number) | undefined;
     let starting = false;
+    let playing = cues;
     const failure = () => {
       if (id === token.current)
         reset("Prüfe Mikrofon, Zugriffsrechte und Audioausgabe.");
@@ -114,7 +149,17 @@ export default function Song({
     async function begin(key: number) {
       if (starting || id !== token.current) return;
       starting = true;
-      const score = melody(key, selected);
+      const score = notesFor(piece, key, selected);
+      if (
+        !listenOnly &&
+        score.some((c) => fit.blocked.has(c.note) || c.note < 36 || c.note > 84)
+      ) {
+        reset(
+          "Diese Tonlage passt gerade nicht. Wähle die automatische Tonlage oder pausiere.",
+        );
+        return;
+      }
+      playing = score;
       const end = score.at(-1)!.start + score.at(-1)!.duration;
       clock = await studio.song(score, listenOnly, guide, echo, record);
       if (!clock || id !== token.current) return;
@@ -172,8 +217,8 @@ export default function Song({
           if (heard && heard.duration >= 800) {
             const key = profile.start
               ? base
-              : fitSong(profile, heard.note).base + offset;
-            if (key < 36 || key > 80) {
+              : fitSong(profile, heard.note, layout).base + offset;
+            if (key < fit.minKey || key > fit.maxKey) {
               reset("Wähle die automatische Tonlage.");
               return;
             }
@@ -184,7 +229,7 @@ export default function Song({
         }
         const time = clock();
         if (time < 0) return;
-        const c = cues[atTime(cues, time)];
+        const c = playing[atTime(playing, time)];
         const valid = c && (echo || !guide || time - c.start >= 380);
         samples.push({
           time,
@@ -210,6 +255,28 @@ export default function Song({
     }
   }
 
+  if (drill)
+    return (
+      <main className="guide assessment lesson">
+        <article>
+          <ExercisePlayer
+            task={drill}
+            practice={false}
+            index={0}
+            lesson={{ prompt: drill.prompt, number: 1, total: 1 }}
+            finish={() => setDrill(undefined)}
+            back={(retry) => {
+              setDrill(undefined);
+              if (retry) {
+                setTries((t) => t + 1);
+                void run(false);
+              }
+            }}
+          />
+        </article>
+      </main>
+    );
+  const countInterval = songPulse(cues);
   const count = Math.ceil(-now / countInterval);
   const counting = singing && now < 0 && count <= 3;
   const headline =
@@ -256,8 +323,45 @@ export default function Song({
         <label>SONG-MODUS</label>
       </div>
       <article>
-        <small>Eigenes Übungslied · 4 Zeilen · 3 Tonhöhen</small>
-        <h1>Hell wird der Tag</h1>
+        {!busy && !done && (
+          <div className="songLibrary">
+            <label htmlFor="songChoice">Kostenlose Lieder</label>
+            <select
+              id="songChoice"
+              value={piece.title}
+              onChange={(e) =>
+                choose(songbook.find((p) => p.title === e.target.value)!)
+              }
+            >
+              {songbook.map((p) => (
+                <option key={p.title}>{p.title}</option>
+              ))}
+            </select>
+          </div>
+        )}
+        {(busy || done) && <h1>{piece.title}</h1>}
+        {!busy && !done && (
+          <>
+            <small>
+              {piece.credit} · {lines.length} Zeilen · Übetempo
+            </small>
+            {tip && (
+              <div className="songTip">
+                <strong>
+                  {solo ? "Deine Übezeile" : "Dein Coach empfiehlt"} ·{" "}
+                  {tip.piece !== piece ? tip.piece.title + " · " : ""}Zeile{" "}
+                  {tip.line + 1}
+                </strong>
+                <span>{tip.goal}</span>
+                {!solo && (
+                  <button onClick={() => choose(tip.piece, true)}>
+                    Empfehlung öffnen
+                  </button>
+                )}
+              </div>
+            )}
+          </>
+        )}
         {!busy && !done && (
           <div className="practiceModes">
             <button
@@ -301,14 +405,18 @@ export default function Song({
                 ? hits +
                   " von " +
                   attempt.length +
-                  " messbaren Wörtern getroffen"
+                  (original
+                    ? " messbaren Wörtern getroffen"
+                    : " messbaren Silben getroffen")
                 : "Keine klaren Töne erkannt"}
             </h2>
             <p>
               {echo
-                ? passed && line === lines.length - 1
-                  ? "Alle vier Töne der letzten Zeile getroffen. Probier das ganze Lied aus."
-                  : lineAdvice(summary)
+                ? passed && solo
+                  ? "Alle Töne der Übezeile getroffen. Probiere die ganze Melodie."
+                  : passed && line === lines.length - 1
+                    ? "Alle Töne der letzten Zeile getroffen. Probier die ganze Melodie aus."
+                    : lineAdvice(summary)
                 : !attempt.length
                   ? "Prüfe den Mikrofonabstand und sing eine Zeile nach."
                   : difficult
@@ -327,9 +435,23 @@ export default function Song({
                       )[difficult.verdict]
                     : attempt.length === summary.length
                       ? "Alle Töne getroffen. Probier es ohne Klavierhilfe."
-                      : "Einige Wörter blieben offen. Wiederhole die Zeile in Ruhe."}
+                      : "Einige Stellen blieben offen. Wiederhole die Zeile in Ruhe."}
             </p>
-            {echo && (
+            {offer && (
+              <div className="songTip">
+                <strong>{offer.title}</strong>
+                <span>{offer.reason}</span>
+                <button
+                  onClick={() => {
+                    setDrill(offer);
+                    window.scrollTo(0, 0);
+                  }}
+                >
+                  Stelle gezielt üben
+                </button>
+              </div>
+            )}
+            {line !== undefined && (
               <PitchLane cues={cues} samples={trace} live={false} songReview />
             )}
             <div className="wordResults">
@@ -357,8 +479,8 @@ export default function Song({
               </small>
             )}
             <small>
-              Die Auswertung vergleicht die Tonhöhe im Zeitfenster jedes Wortes.
-              Unklare Stellen zählen nicht.
+              Die Auswertung vergleicht die Tonhöhe pro Silbe. Unklare Stellen
+              zählen nicht.
             </small>
             <div className="buttons">
               {echo && (
@@ -366,7 +488,8 @@ export default function Song({
                   {passed &&
                     line !== undefined &&
                     line < lines.length - 1 &&
-                    !melody(base, line + 1).some((c) =>
+                    !solo &&
+                    !notesFor(piece, base, line + 1).some((c) =>
                       fit.blocked.has(c.note),
                     ) && (
                       <button
@@ -381,7 +504,7 @@ export default function Song({
                         Nächste Zeile
                       </button>
                     )}
-                  {passed && line === lines.length - 1 && (
+                  {passed && (solo || line === lines.length - 1) && (
                     <button
                       className="start"
                       onClick={() => {
@@ -424,7 +547,7 @@ export default function Song({
               <>
                 <div className="songKey">
                   <button
-                    disabled={base <= 36}
+                    disabled={base <= fit.minKey}
                     aria-label="Lied tiefer"
                     onClick={() => setOffset(offset - 1)}
                   >
@@ -432,7 +555,8 @@ export default function Song({
                   </button>
                   <div>
                     <strong>
-                      {nameOf(base)} – {nameOf(base + 4)}
+                      {nameOf(Math.min(...cues.map((c) => c.note)))} –{" "}
+                      {nameOf(Math.max(...cues.map((c) => c.note)))}
                     </strong>
                     <small>
                       {offset
@@ -443,13 +567,19 @@ export default function Song({
                     </small>
                   </div>
                   <button
-                    disabled={base >= 80}
+                    disabled={base >= fit.maxKey}
                     aria-label="Lied höher"
                     onClick={() => setOffset(offset + 1)}
                   >
                     +
                   </button>
                 </div>
+                {solo && (
+                  <small>
+                    Die Tonlage ist für diese Zeile gewählt. Beim ganzen Lied
+                    kann sie anders sein.
+                  </small>
+                )}
                 {offset !== 0 && (
                   <button className="link" onClick={() => setOffset(0)}>
                     Zur automatischen Tonlage
@@ -466,7 +596,7 @@ export default function Song({
                   {!echo && (
                     <button
                       aria-pressed={line === undefined}
-                      onClick={() => setLine(undefined)}
+                      onClick={() => pickLine()}
                     >
                       Ganzes Lied
                     </button>
@@ -487,7 +617,7 @@ export default function Song({
             <div className="lyrics">
               {lines.map(
                 (words, r) =>
-                  (line === undefined || line === r) && (
+                  (busy ? row === r : line === undefined || line === r) && (
                     <div key={r} className={row === r ? "leadLine" : ""}>
                       {words.map((w, i) => (
                         <span
@@ -495,12 +625,13 @@ export default function Song({
                           className={
                             (singing || preview) &&
                             current?.row === r &&
-                            current.label === w
+                            cues.filter((c) => c.row === r)[i] === current
                               ? "currentWord"
                               : ""
                           }
                         >
-                          {w}
+                          {w.replace(/-$/, "")}
+                          {!w.endsWith("-") ? " " : null}
                         </span>
                       ))}
                     </div>
@@ -574,7 +705,7 @@ export default function Song({
                           checked={guide}
                           onChange={(e) => setGuide(e.target.checked)}
                         />
-                        Kurzer Klavierton bei jedem Wort
+                        Kurzer Klavierton bei jeder Silbe
                       </label>
                       <label>
                         <input

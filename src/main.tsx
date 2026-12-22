@@ -88,18 +88,28 @@ function App() {
     "home",
   );
   function navigate(
-    screen: "home" | "lesson" | "check" | "tools" | "guide" | "song",
+    screen:
+      | "home"
+      | "lesson"
+      | "check"
+      | "tools"
+      | "guide"
+      | "song"
+      | "coachSong",
   ) {
     stop();
     setError("");
     setPending(undefined);
     setNotice("");
     if (screen === "guide") setGuide(true);
-    else if (screen === "song") setSong(true);
+    else if (screen === "coachSong") {
+      setScreen("home");
+      setSong("coach");
+    } else if (screen === "song") setSong(true);
     else setScreen(screen);
     window.scrollTo(0, 0);
   }
-  const [song, setSong] = useState(false);
+  const [song, setSong] = useState<boolean | "coach">(false);
   const [profile, setProfile] = useState(readProfile);
   const [assessment, setAssessment] = useState<{
     start: number;
@@ -324,7 +334,12 @@ function App() {
           }}
         />
       ) : song ? (
-        <Song profile={profile} target={target} back={() => setSong(false)} />
+        <Song
+          coached={song === "coach"}
+          profile={profile}
+          target={target}
+          back={() => setSong(false)}
+        />
       ) : guide ? (
         <Guide
           direct={() => {
@@ -376,6 +391,7 @@ function App() {
         <MicCheck go={navigate} />
       ) : screen === "lesson" ? (
         <Training
+          openSong={() => navigate("coachSong")}
           profile={profile}
           save={saveProfile}
           exit={() => navigate("home")}

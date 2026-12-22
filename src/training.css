@@ -189,3 +189,11 @@
     padding: 12px;
   }
 }
+.recap .songFollow {
+  width: auto;
+  margin-top: 12px;
+  padding: 10px 14px;
+  font-size: 15px;
+  color: var(--purple);
+  border-color: #d6c9ff;
+}

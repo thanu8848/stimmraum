@@ -120,9 +120,9 @@ export default function Compare({
         }}
       >
         <option value="all">
-          {cues.length === 4 ? "Ganze Zeile" : "Ganzes Lied"}
+          {cues[0].row === cues.at(-1)!.row ? "Ganze Zeile" : "Ganzes Lied"}
         </option>
-        {cues.length > 4 &&
+        {cues[0].row !== cues.at(-1)!.row &&
           Array.from(new Set(cues.map((c) => c.row))).map((r) => (
             <option key={r} value={"line" + r}>
               Zeile {r + 1}

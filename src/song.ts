@@ -29,27 +29,37 @@ export function melody(base: number, line?: number) {
     ];
   });
 }
-export type SongCue = ReturnType<typeof melody>[number];
+export type SongCue = ReturnType<typeof melody>[number] & { pulse?: number };
+export function songPulse(cues: SongCue[]) {
+  return cues[0]?.pulse ?? countInterval;
+}
 
-export function fitSong(profile: Profile, fallback: number) {
+export function fitSong(
+  profile: Profile,
+  fallback: number,
+  score: SongCue[] = melody(0),
+) {
   const start = profile.start ?? fallback;
   const { training, repeated, blocked } = summarize(profile.history, start);
   const stable = connected(start, repeated);
   const safe =
     training.length >= 2 ? training : stable.length >= 2 ? stable : training;
-  let base = 36,
+  const minKey = 36 - Math.min(...score.map((c) => c.note)),
+    maxKey = 84 - Math.max(...score.map((c) => c.note));
+  let base = minKey,
     best = Infinity;
-  for (let candidate = 36; candidate <= 80; candidate++) {
-    const cost = melody(candidate).reduce((sum, c) => {
+  for (let candidate = minKey; candidate <= maxKey; candidate++) {
+    const cost = score.reduce((sum, c) => {
+      const pitch = c.note + candidate;
       const distance = safe.length
-        ? Math.min(...safe.map((n) => Math.abs(n - c.note)))
+        ? Math.min(...safe.map((n) => Math.abs(n - pitch)))
         : 0;
       return (
         sum +
         (c.duration / beat) *
           (distance ** 2 * 100 +
-            (c.note - start) ** 2 +
-            (blocked.has(c.note) ? 100000 : 0))
+            (pitch - start) ** 2 +
+            (blocked.has(pitch) ? 1e10 : 0))
       );
     }, 0);
     if (cost < best) {
@@ -59,6 +69,8 @@ export function fitSong(profile: Profile, fallback: number) {
   }
   return {
     base,
+    minKey,
+    maxKey,
     safe,
     blocked,
     source:
@@ -112,12 +124,12 @@ export function songResult(cues: SongCue[], samples: Sample[]) {
 
 export function pianoLead(cues: SongCue[]) {
   const last = cues[cues.length - 1];
-  return last.start + last.duration + 3 * countInterval;
+  return last.start + last.duration + 3 * songPulse(cues);
 }
 
 // The common audio clock reaches zero on the singer's downbeat.
 export function echoClock(time: number, cues: SongCue[]) {
-  const listening = time < -3 * countInterval;
+  const listening = time < -3 * songPulse(cues);
   return {
     listening,
     display: listening ? Math.max(0, time + pianoLead(cues)) : time,
@@ -134,7 +146,7 @@ export function lineAdvice(summary: ReturnType<typeof songResult>) {
       ? "Bei „" +
           missing.label +
           "“ war kein klarer Ton zu hören. Sing die Zeile noch einmal in Ruhe."
-      : "Alle vier Töne getroffen. Du kannst zur nächsten Zeile gehen oder diese wiederholen.";
+      : "Alle Töne getroffen. Du kannst zur nächsten Zeile gehen oder diese wiederholen.";
   }
   const c = summary[index];
   const word = "„" + c.label + "“";

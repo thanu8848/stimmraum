@@ -20,6 +20,7 @@ import { type Result } from "./assessment";
 import { focusFor, focusTitle, phases, lessonPlan, withLesson } from "./lesson";
 import { begin, current, accept, heard, type Session } from "./session";
 import Ear from "./Ear";
+import { recommend } from "./songbook";
 import { lines } from "./song";
 import ExercisePlayer from "./ExercisePlayer";
 import PitchLane from "./PitchLane";
@@ -33,9 +34,12 @@ export function Today({
 }: {
   profile: Profile;
   children: ReactNode;
-  open: (page: "lesson" | "tools" | "song" | "guide" | "check") => void;
+  open: (
+    page: "coachSong" | "lesson" | "tools" | "song" | "guide" | "check",
+  ) => void;
 }) {
   const last = profile.lessons?.at(-1);
+  const songTip = last && recommend(profile, last.start);
   const done = last?.day === today();
   const preview = lessonPlan(profile, profile.start ?? 60);
   const focus = preview?.focus ?? focusFor(profile);
@@ -127,6 +131,11 @@ export function Today({
               Letztes Training · {last.day.split("-").reverse().join(".")}
             </strong>
             <p>{last.feedback}</p>
+            {songTip && (
+              <button className="songFollow" onClick={() => open("coachSong")}>
+                <Music2 /> {songTip.piece.title} · Zeile {songTip.line + 1} üben
+              </button>
+            )}
           </div>
         </article>
       )}
@@ -328,10 +337,12 @@ function Warmup({
 export function Training({
   profile,
   exit,
+  openSong,
   save,
 }: {
   profile: Profile;
   exit: () => void;
+  openSong: () => void;
   save: (p: Profile) => boolean;
 }) {
   const [session, setSession] = useState<Session>();
@@ -340,6 +351,7 @@ export function Training({
   const step = session && current(session);
   const plan = session?.plan;
   const summary = session?.summary;
+  const songTip = summary && saved && recommend(profile, summary.start);
   const phase = step?.phase ?? 0;
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -430,6 +442,17 @@ export function Training({
                   Speichern wiederholen
                 </button>
               </>
+            )}
+            {songTip && (
+              <div className="report">
+                <div className="tip">
+                  <strong>Zum Abschluss · {songTip.piece.title}</strong>
+                  <p>{songTip.goal}</p>
+                  <button onClick={openSong}>
+                    Zeile {songTip.line + 1} mit Klavier üben
+                  </button>
+                </div>
+              </div>
             )}
             <button className="start" onClick={exit}>
               Zur Startseite

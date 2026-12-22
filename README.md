@@ -2,6 +2,26 @@
 
 Ein lokaler Gesangscoach für Menschen, die beim Nachsingen Orientierung brauchen.
 
+## Kostenlose Lieder · Phase 3D
+
+Öffne **Frei üben → Song-Modus → Kostenlose Lieder** oder nimm die Empfehlung am Ende der Tagesstunde an. Der Coach sucht eine Zeile passend zum letzten Trainingsschwerpunkt oder zur Einstufung. Er bevorzugt Zeilen, die vollständig in die bestätigte Lage passen. Fehlen Messwerte, erscheint ein Hinweis. Bei einem zu großen Abstand zum Startton oder als anstrengend markierten Tönen kann die Empfehlung entfallen.
+
+**Empfehlung öffnen** richtet die Tonart für diese einzelne Zeile ein. Beim Wechsel zum ganzen Stück kann die Tonart wechseln. Alle Noten einer Fassung werden um dieselbe Zahl von Halbtönen verschoben. So bleiben die Intervalle erhalten. Entscheidend ist deine Tonhöhe im Verhältnis zum Klavier. Die Klangfarbe wird weder bewertet noch mit einer fremden Stimme verglichen.
+
+Bei einem Fehler in einer einzelnen Zeile führt **Stelle gezielt üben** zur passenden Zusatzübung. Danach kannst du die Zeile wiederholen. Die Songversuche ändern die gespeicherte Tagesstunde nicht.
+
+### Repertoire und Herkunft
+
+Die neuen einstimmigen Übefassungen in `src/songbook.ts` nutzen gemeinfreie Vorlagen. Sie vereinfachen den Rhythmus, verwenden einen Sekundenschlag und lassen zwischen den Zeilen einen Schlag zum Atmen. Das Klavier wird vor Ort per Web Audio erzeugt. Es werden keine fremden Einspielungen, Notengrafiken oder modernen Arrangements eingebunden.
+
+- **Ode an die Freude** · Anfang des Themas aus Beethovens 9. Sinfonie, vier Zeilen nach Friedrich Schiller. [Zur Textfassung bei Ö1](https://oe1.orf.at/artikel/667301/An-die-Freude)
+- **Alle meine Entchen** · erste Strophe mit Wiederholung, Volksweise. [Herkunft beim Liederprojekt](https://www.liederprojekt.org/lied30250-Alle_meine_Entchen.html)
+- **Twinkle, Twinkle, Little Star** · erste Strophe mit Wiederholung der ersten beiden Zeilen, französische Melodie „Ah ! vous dirai-je, maman“ und Text von Jane Taylor. [Jane Taylor bei der Poetry Foundation](https://www.poetryfoundation.org/poets/jane-taylor)
+
+Bei neuen Liedern sind Melodie, Text und gegebenenfalls Bearbeitung und Aufnahme getrennt zu prüfen. Eigenes Nachspielen allein genügt bei geschützten Vorlagen nicht für eine Veröffentlichung. Siehe [§ 19a UrhG](https://www.gesetze-im-internet.de/urhg/__19a.html) und [§ 64 UrhG](https://www.gesetze-im-internet.de/urhg/__64.html).
+
+`npm test` prüft unter anderem die Transposition, die Empfehlung und die Zuordnung der Silben. `APP_URL=http://127.0.0.1:5173/ node tests/songbook-browser.mjs` prüft die Lieder mit simuliertem Mikrofon in Chrome am laufenden Entwicklungsserver.
+
 ## Persönliche Gesangsstunde · Phase 3C
 
 Nach dem Nachsingen bietet **Stelle gezielt üben** bei einer erkannten Schwierigkeit eine kurze Zusatzübung an. Du kannst direkt weitergehen, zum letzten Versuch zurückkehren oder nach der Zusatzübung das Original erneut singen. Das Klavier spielt die Stelle in deiner bisherigen Lage vor. Für das Ergebnis zählt nur der bestätigte Versuch der Hauptaufgabe.
@@ -122,9 +142,9 @@ Ab fünf zusammenhängenden leichten Tönen mit Messungen auf beiden Seiten des 
 
 ### Zeile nachsingen
 
-Im **Song-Modus** unter **Zeile nachsingen** eine Zeile auswählen und **Zeile starten** drücken. Das Klavier spielt die komplette Zeile vor. Nach drei Klicks singst du allein. Vor dem Einsatz werden keine Tonhöhen für die Bewertung gesammelt. Anschließend zeigt die App die gesungene Linie und die Rückmeldung für jedes Wort. Unklare Wörter bleiben offen.
+Im **Song-Modus** unter **Zeile nachsingen** eine Zeile auswählen und **Zeile starten** drücken. Das Klavier spielt die komplette Zeile vor. Nach drei Klicks singst du allein. Vor dem Einsatz werden keine Tonhöhen für die Bewertung gesammelt. Anschließend zeigt die App die gesungene Linie und die Rückmeldung für jede Silbe. Unklare Stellen bleiben offen.
 
-**Zeile wiederholen** startet mit demselben Klaviervorbild. Bei vier Treffern kannst du zur nächsten Zeile weitergehen. Über **Zur Auswahl** kannst du jederzeit die Zeile wechseln. Das Training verändert das Stimmprofil nicht. Der Test `node tests/echo-browser.mjs` prüft mit simuliertem Audio die Reihenfolge, einen zu tiefen Ton, Wiederholung, Fortschritt und Abbruch auf dem lokalen Server an Port 5187 oder unter `APP_URL`.
+**Zeile wiederholen** startet mit demselben Klaviervorbild. Wenn alle Silben getroffen sind, kannst du in der regulären Zeilenübung zur nächsten freigegebenen Zeile weitergehen. Über **Zur Auswahl** kannst du jederzeit die Zeile wechseln. Das Training verändert das Stimmprofil nicht. Der Test `node tests/echo-browser.mjs` prüft mit simuliertem Audio die Reihenfolge, einen zu tiefen Ton, Wiederholung, Fortschritt und Abbruch auf dem lokalen Server an Port 5187 oder unter `APP_URL`.
 
 ### Hörvergleich im Song-Modus
 
@@ -146,7 +166,7 @@ Unter **Stimmprofil → Tonfolge üben** kannst du weiterhin jeden Ton einzeln b
 
 ### Song-Modus · Hell wird der Tag
 
-Öffne **Song-Modus** über der Einzeltonübung. Das eigene Übungslied besteht aus vier Zeilen mit je vier einsilbigen Wörtern und drei verschiedenen Tonhöhen. **Vorspielen** spielt die Melodie mit synthetischen Klaviertönen ohne Mikrofon. Zum Üben kannst du auch eine einzelne Zeile auswählen.
+Öffne **Song-Modus** unter **Frei üben**. Das eigene Übungslied besteht aus vier Zeilen mit je vier einsilbigen Wörtern und drei verschiedenen Tonhöhen. **Vorspielen** spielt die Melodie mit synthetischen Klaviertönen ohne Mikrofon. Zum Üben kannst du auch eine einzelne Zeile auswählen.
 
 **Mitsingen** startet mit einem Klavierton und drei Klicks im Liedtempo. Beim Ablauf des sichtbaren Countdowns beginnt das erste Wort. Alternativ wartet die App zunächst auf ein gleichmäßiges „Ah“. Ohne Profil dient der gehörte Ton als Orientierung für die Tonlage. Mit Profil löst das „Ah“ nur den Start aus. Der Liedtakt läuft bei ausgelassenen Wörtern weiter. Jeder Schlag dauert 1,2 Sekunden. Das letzte Wort einer Zeile dauert zwei Schläge. Zwischen den Zeilen bleibt ein Schlag zum Atmen.
 

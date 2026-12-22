@@ -1,0 +1,189 @@
+import { fitSong, melody, lines } from "./song.ts";
+import type { Profile } from "./rangeAnalysis.ts";
+
+type Row = { text: string; notes: number[]; lengths: number[] };
+function row(text: string, notes: number[], lengths: number[] = []): Row {
+  return { text, notes, lengths };
+}
+// One note per syllable. A hyphen joins adjacent syllables in the lyrics.
+// Training versions use a slow pulse and a breath between lines.
+function arrange(title: string, credit: string, rows: Row[]) {
+  const pulse = 1000;
+  let start = 0;
+  const score = rows.flatMap(({ text, notes, lengths }, r) => {
+    const labels = text.split(" ");
+    if (notes.length !== labels.length) throw Error(title + " / " + r);
+    const cues = notes.map((note, i) => {
+      const duration = pulse * (lengths[i] ?? 1);
+      const cue = { note, pulse, row: r, start, duration, label: labels[i] };
+      start += duration;
+      return cue;
+    });
+    start += pulse;
+    return cues;
+  });
+  return { title, credit, score };
+}
+const star = row(
+  "Twin- kle twin- kle lit- tle star",
+  [0, 0, 7, 7, 9, 9, 7],
+  [1, 1, 1, 1, 1, 1, 2],
+);
+const wonder = row(
+  "How I won- der what you are",
+  [5, 5, 4, 4, 2, 2, 0],
+  [1, 1, 1, 1, 1, 1, 2],
+);
+const lake = row("schwim- men auf dem See", [9, 9, 9, 9, 7], [1, 1, 1, 1, 4]);
+
+export const songbook = [
+  {
+    title: lines[0].join(" "),
+    credit: "Stimmraum · Übungslied",
+    score: melody(0),
+  },
+  arrange("Ode an die Freude", "L. van Beethoven · F. Schiller · Anfang", [
+    row("Freu- de schö- ner Göt- ter- fun- ken", [4, 4, 5, 7, 7, 5, 4, 2]),
+    row(
+      "Toch- ter aus E- ly- si- um",
+      [0, 0, 2, 4, 4, 2, 2],
+      [1, 1, 1, 1, 1, 1, 2],
+    ),
+    row("Wir be- tre- ten feu- er- trun- ken", [4, 4, 5, 7, 7, 5, 4, 2]),
+    row(
+      "Himm- li- sche dein Hei- lig- tum",
+      [0, 0, 2, 4, 2, 0, 0],
+      [1, 1, 1, 1, 1, 1, 2],
+    ),
+  ]),
+  arrange("Alle meine Entchen", "Volksweise · erste Strophe", [
+    row("Al- le mei- ne Ent- chen", [0, 2, 4, 5, 7, 7], [1, 1, 1, 1, 2, 2]),
+    lake,
+    lake,
+    row("Köpf- chen in das Was- ser", [5, 5, 5, 5, 4, 4], [1, 1, 1, 1, 2, 2]),
+    row("Schwänz- chen in die Höh", [2, 2, 2, 2, 0], [1, 1, 1, 1, 4]),
+  ]),
+  arrange(
+    "Twinkle, Twinkle, Little Star",
+    "Französische Volksweise · Jane Taylor · erste Strophe",
+    [
+      star,
+      wonder,
+      row(
+        "Up a- bove the world so high",
+        [7, 7, 5, 5, 4, 4, 2],
+        [1, 1, 1, 1, 1, 1, 2],
+      ),
+      row(
+        "Like a dia- mond in the sky",
+        [7, 7, 5, 5, 4, 4, 2],
+        [1, 1, 1, 1, 1, 1, 2],
+      ),
+      star,
+      wonder,
+    ],
+  ),
+];
+export type Piece = (typeof songbook)[number];
+export function notesFor(piece: Piece, key: number, line?: number) {
+  const selection =
+    line === undefined
+      ? piece.score
+      : piece.score.filter((c) => c.row === line);
+  return selection.map((c) => ({
+    ...c,
+    start: c.start - selection[0].start,
+    note: key + c.note,
+  }));
+}
+export function lyrics(piece: Piece) {
+  const rows: string[][] = [];
+  for (const c of piece.score) (rows[c.row] ??= []).push(c.label);
+  return rows;
+}
+
+const goals = {
+  low: "Du lagst öfter zu tief. Hör genau hin, wie weit die Melodie steigt.",
+  high: "Du lagst öfter zu hoch. Hör genau hin, wie weit die Melodie sinkt.",
+  steady: "Bleib bei wiederholten Tönen auf derselben Höhe.",
+  duration: "Halte den letzten Vokal, bis sein Balken endet.",
+  jumps: "Hör dir zuerst den Abstand zwischen dem tiefen und dem hohen Ton an.",
+  up: "Folge der Melodie in kleinen Schritten nach oben.",
+  down: "Folge der Melodie in kleinen Schritten nach unten.",
+};
+function goalFor(profile: Profile): keyof typeof goals {
+  const last = profile.lessons?.at(-1);
+  if (last && (!profile.report || last.day >= profile.report.date)) {
+    const p = last.priority;
+    if (p === "low" || p === "high" || p === "steady" || p === "duration")
+      return p;
+    return last.focus;
+  }
+  for (const { skill } of profile.report?.tips ?? []) {
+    if (
+      skill === "steady" ||
+      skill === "jumps" ||
+      skill === "up" ||
+      skill === "down"
+    )
+      return skill;
+  }
+  return "up";
+}
+
+export function recommend(
+  profile: Profile,
+  fallback: number,
+  selected?: Piece,
+) {
+  const goal = goalFor(profile);
+  const choices = (selected ? [selected] : songbook.slice(1)).flatMap((piece) =>
+    lyrics(piece).map((_, line) => {
+      const score = notesFor(piece, 0, line);
+      const fit = fitSong(profile, fallback, score);
+      const changes = score.slice(1).map((c, i) => c.note - score[i].note);
+      const repeated = changes.filter((n) => !n).length;
+      const up = changes.filter((n) => n > 0 && n <= 2).length;
+      const down = changes.filter((n) => n < 0 && n >= -2).length;
+      const jump = Math.max(...changes.map(Math.abs));
+      const relevance = {
+        up,
+        down,
+        low: up,
+        high: down,
+        steady: repeated,
+        duration: score.at(-1)!.duration / 1000 - 1,
+        jumps: jump >= 5 ? jump : 0,
+      }[goal];
+      const confirmed = score.every((c) =>
+        fit.safe.includes(c.note + fit.base),
+      );
+      const distance = Math.max(
+        ...score.map((c) =>
+          Math.abs(c.note + fit.base - (profile.start ?? fallback)),
+        ),
+      );
+      const valid =
+        score.every((c) => !fit.blocked.has(c.note + fit.base)) &&
+        distance <= 6;
+      return {
+        piece,
+        line,
+        confirmed,
+        valid,
+        distance,
+        relevance,
+        goal: goals[goal],
+      };
+    }),
+  );
+  return choices
+    .filter((c) => c.valid && c.relevance > 0)
+    .sort(
+      (a, b) =>
+        Number(b.confirmed) - Number(a.confirmed) ||
+        b.relevance - a.relevance ||
+        a.distance - b.distance,
+    )
+    .at(0);
+}

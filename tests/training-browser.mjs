@@ -150,6 +150,12 @@ try {
     second ? [2, 2, 3, 4, 4] : [1, 2, 4, 4],
   );
   assert.ok(JSON.stringify(record).length < 1000);
+  await page
+    .getByRole("button", { name: /Zeile [0-9]+ mit Klavier üben/ })
+    .click();
+  await page.getByText(/Deine Übezeile/).waitFor();
+  await width();
+  await click("Training");
   await page.reload();
   await page
     .getByText(second ? "Sicher nach oben singen" : "Sicher nach unten singen")

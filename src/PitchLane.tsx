@@ -87,12 +87,19 @@ export default function PitchLane({
   const current = bars[active];
   const target = current?.note ?? first.note;
   const free = first.note === undefined;
+  const low = Math.min(...cues.map((c) => c.note ?? 60));
+  const high = Math.max(...cues.map((c) => c.note ?? 60));
+  const radius = song ? Math.max(2, 2 * Math.ceil((high - low) / 4)) : 2;
   const center =
-    (song ? Math.min(...cues.map((c) => c.note!)) + 2 : first.note) ??
+    (song ? Math.round((low + high) / 2) : first.note) ??
     Math.round(samples.find((p) => p.note !== undefined)?.note ?? 60);
+  const ticks = Array.from({ length: 5 }, (_, i) =>
+    Math.round((radius * (2 - i)) / 2),
+  );
   const x = (t: number) =>
     review ? Math.min(100, (t / duration) * 100) : position(t, now);
-  const y = (n: number) => Math.max(3, Math.min(97, 50 - (n - center) * 19));
+  const y = (n: number) =>
+    Math.max(3, Math.min(97, 50 - (n - center) * (38 / radius)));
   const color = (note: number, goal?: number) =>
     goal === undefined ? "#3373cd" : match(note, goal) ? "#078262" : "#d36231";
   const note = last?.note;
@@ -144,7 +151,7 @@ export default function PitchLane({
       )}
       <div className="roll">
         <div className="ruler">
-          {[2, 1, 0, -1, -2].map((d) => (
+          {ticks.map((d) => (
             <span
               key={d}
               className={!free && center + d === target ? "aim" : ""}
@@ -177,7 +184,7 @@ export default function PitchLane({
                   "cue" +
                   (active === i ? " sounding" : "") +
                   (free ? " neutral" : "") +
-                  (song && c.note === center + 2 ? " topNote" : "")
+                  (song && y(c.note ?? center) < 22 ? " topNote" : "")
                 }
                 style={{
                   left: x(c.start) + "%",
