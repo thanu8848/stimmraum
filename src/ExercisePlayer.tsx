@@ -69,11 +69,11 @@ export default function ExercisePlayer({
     }
     timer.current = window.setTimeout(fail, 30000);
     try {
-      const ok = await studio.start((note) => {
+      const ok = await studio.start((note, preview) => {
         if (id !== run.current || !clock) return;
         const time = clock();
         if (time >= 0 && time < end) {
-          samples.push({ note, time });
+          samples.push({ note, time, preview });
           setTrace([...samples]);
         }
       }, fail);
@@ -162,7 +162,9 @@ export default function ExercisePlayer({
               <br />
               Ziel {nameOf(current.note)} ·{" "}
               {liveNote === undefined
-                ? "Noch kein klarer Ton"
+                ? trace.at(-1)?.preview !== undefined
+                  ? "Ton noch unsicher"
+                  : "Noch kein klarer Ton"
                 : "Du " +
                   nameOf(liveNote) +
                   " · " +

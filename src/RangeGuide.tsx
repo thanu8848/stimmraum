@@ -202,7 +202,7 @@ export default function RangeGuide({
       let first: number | undefined, waiting: number | undefined;
       const frames: Sample[] = [];
       const ok = await studio.start(
-        (note) => {
+        (note, preview) => {
           if (id !== generation.current) return;
           const now = performance.now();
           waiting ??= now;
@@ -214,7 +214,7 @@ export default function RangeGuide({
             first = now;
           }
           const time = now - first;
-          frames.push({ time, note });
+          frames.push({ time, note, preview });
           setTrace([...frames]);
           if (time < (together ? 4500 : 2500)) return;
           if (together) {

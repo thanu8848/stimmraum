@@ -2,7 +2,8 @@
 import { pianoTrack } from "./piano";
 import type { SongCue } from "./song";
 import type { Cue } from "./timeline";
-import { createTracker, hz } from "./pitch.ts";
+import { createAnalyzer } from "./pitchTracker";
+import { hz } from "./pitch.ts";
 
 export class Studio {
   private context?: AudioContext;
@@ -111,7 +112,10 @@ export class Studio {
     });
   }
 
-  async start(update: (note?: number) => void, ended: () => void) {
+  async start(
+    update: (note?: number, preview?: number) => void,
+    ended: () => void,
+  ) {
     const id = ++this.request;
     if (!navigator.mediaDevices?.getUserMedia) throw new Error("insecure");
     const ctx = await this.ready();
@@ -129,12 +133,15 @@ export class Studio {
     }
     this.stream = stream;
     const analyser = ctx.createAnalyser();
-    analyser.fftSize = ctx.sampleRate > 60000 ? 4096 : 2048;
+    analyser.fftSize = Math.max(
+      2048,
+      2 ** Math.ceil(Math.log2(ctx.sampleRate * 0.034)),
+    );
     const input = ctx.createMediaStreamSource(stream);
     this.input = input;
     input.connect(analyser);
     const samples = new Float32Array(analyser.fftSize);
-    const track = createTracker(samples.length, ctx.sampleRate);
+    const track = createAnalyzer(samples.length, ctx.sampleRate);
     const mic = stream.getAudioTracks()[0];
     mic.onended = () => {
       if (id === this.request) ended();
@@ -150,7 +157,8 @@ export class Studio {
         return;
       }
       analyser.getFloatTimeDomainData(samples);
-      update(track(samples));
+      const { note, preview } = track(samples);
+      update(note, preview);
     }, 40);
     return true;
   }

@@ -158,7 +158,7 @@ export default function Song({
           reset("Kein Zugriff. Erlaube das Mikrofon und versuche es erneut.");
       }, 30000);
       const tuning: Sample[] = [];
-      const ok = await studio.start((n) => {
+      const ok = await studio.start((n, previewNote) => {
         if (id !== token.current) return;
         if (!clock) {
           if (echo || !warm || starting) return;
@@ -186,7 +186,11 @@ export default function Song({
         if (time < 0) return;
         const c = cues[atTime(cues, time)];
         const valid = c && (echo || !guide || time - c.start >= 380);
-        samples.push({ time, note: valid ? n : undefined });
+        samples.push({
+          time,
+          note: valid ? n : undefined,
+          preview: valid ? previewNote : undefined,
+        });
         setTrace([...samples]);
       }, failure);
       if (!ok || id !== token.current) return;
@@ -534,7 +538,9 @@ export default function Song({
                       ? nameOf(note) + " · " + direction(note - current.note)
                       : !echo && guide && now - current.start < 380
                         ? "Klavier · " + nameOf(current.note)
-                        : "Kein klarer Ton"
+                        : trace.at(-1)?.preview !== undefined
+                          ? "Ton noch unsicher"
+                          : "Kein klarer Ton"
                     : preview
                       ? "Hör dir die Melodie an"
                       : now < 0

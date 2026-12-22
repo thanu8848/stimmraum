@@ -1,5 +1,5 @@
 import { tolerance, supported } from "./pitch.ts";
-export type Sample = { time: number; note?: number };
+export type Sample = { time: number; note?: number; preview?: number };
 export type Attempt = { pitch: number; comfortable: boolean };
 
 function median(values: number[]) {

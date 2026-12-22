@@ -53,7 +53,9 @@ for (let i = 1; i <= 40; i++) {
     const n = track(audio.subarray(end - size, end));
     for (const [idx, r] of result.entries()) {
       const f =
-        csv[Math.round((end - (idx ? size / 4 : 0)) / rate / csv[1][0])]?.[1];
+        csv[
+          Math.round((end - (idx ? rate * 0.016 : 0)) / rate / csv[1][0])
+        ]?.[1];
       if (f === undefined) continue;
       if (f <= 0) {
         r.unvoiced++;

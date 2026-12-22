@@ -1,0 +1,95 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createAnalyzer } from "../src/pitchTracker.ts";
+import { hz } from "../src/pitch.ts";
+import { songResult } from "../src/song.ts";
+import { estimate } from "../src/analysis.ts";
+
+function tone(n, rate = 48000, noise = 0) {
+  let seed = 23;
+  return Float32Array.from(
+    { length: rate > 60000 ? 4096 : 2048 },
+    (_, i) =>
+      0.2 * Math.sin((i * 2 * Math.PI * hz(n)) / rate) +
+      noise * ((seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5) * 2,
+  );
+}
+for (const rate of [44100, 48000, 96000]) {
+  test("First frame and small steps at " + rate, () => {
+    const detect = createAnalyzer(rate > 60000 ? 4096 : 2048, rate);
+    for (const n of [55, 57, 60, 55, 62, 61, 55]) {
+      const result = detect(tone(n, rate));
+      assert.ok(Math.abs(result.note - n) < 0.03);
+      assert.equal(result.preview, undefined);
+    }
+  });
+  test(
+    "Vibrato remains visible without locking to a prior pitch at " + rate,
+    () => {
+      const detect = createAnalyzer(rate > 60000 ? 4096 : 2048, rate);
+      const depth = 0.35,
+        speed = 5,
+        frequency = 220;
+      const curve = [];
+      for (let k = 0; k < 25; k++) {
+        const input = Float32Array.from(
+          { length: rate > 60000 ? 4096 : 2048 },
+          (_, i) => {
+            const t = k * 0.04 + i / rate;
+            return (
+              0.2 *
+              Math.sin(
+                2 * Math.PI * frequency * t -
+                  ((frequency * depth * Math.log(2)) / (12 * speed)) *
+                    Math.cos(2 * Math.PI * speed * t),
+              )
+            );
+          },
+        );
+        const { note } = detect(input);
+        assert.ok(Math.abs(note - 57) < 0.45);
+        curve.push(note);
+      }
+      assert.ok(Math.max(...curve) - Math.min(...curve) > 0.5);
+    },
+  );
+}
+test("A transient octave error never masks the returning pitch", () => {
+  const detect = createAnalyzer(2048, 48000);
+  const pitch = (n) => detect(tone(n)).note;
+  assert.equal(Math.round(pitch(55)), 55);
+  assert.equal(pitch(67), undefined);
+  assert.equal(Math.round(pitch(55)), 55);
+  detect(new Float32Array(2048));
+  assert.equal(pitch(67), undefined);
+  assert.equal(Math.round(pitch(67)), 67);
+  detect(null);
+  assert.equal(Math.round(pitch(55)), 55);
+});
+test("A noisy estimate is visual only, never feedback, a start pitch or a scored syllable", () => {
+  const detect = createAnalyzer(2048, 48000);
+  const estimateOnly = detect(tone(57, 48000, 0.12));
+  assert.ok(Number.isFinite(estimateOnly.preview));
+  assert.equal(estimateOnly.note, undefined);
+  const trace = Array.from({ length: 76 }, (_, i) => ({
+    time: i * 40,
+    ...estimateOnly,
+  }));
+  assert.equal(estimate(trace), undefined);
+  assert.equal(
+    songResult([{ start: 0, duration: 1200, note: 57, label: "Ma" }], trace)[0]
+      .verdict,
+    "Unklar",
+  );
+});
+test("No held notes across silence, malformed buffers or a reset", () => {
+  const detect = createAnalyzer(2048, 48000);
+  detect(tone(55));
+  for (const x of [
+    null,
+    new Float32Array(2048),
+    new Float32Array(500),
+    new Float32Array(2048).fill(NaN),
+  ])
+    assert.deepEqual(detect(x), {});
+});

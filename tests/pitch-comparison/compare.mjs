@@ -112,7 +112,7 @@ const independent = odd.filter((r) => !known.has(singers.get(r.i)));
 const groups = { even, odd, independent, all: rows };
 const result = {};
 for (const key of Object.keys(rows[0].pred)) {
-  const grid = ["Stimmraum", "NoPrior"].includes(key)
+  const grid = ["Stimmraum", "NoPrior", "Hybrid", "YinRelease"].includes(key)
     ? [0.5]
     : Array.from({ length: 99 }, (_, i) => (i + 1) / 100);
   const trials = grid.map((t) => metrics(even, key, t));
@@ -132,7 +132,7 @@ for (const key of Object.keys(rows[0].pred)) {
   const shift =
     key === "pyin"
       ? "f"
-      : key === "YIN"
+      : ["YIN", "Hybrid", "YinRelease"].includes(key)
         ? "yin"
         : models[key]
           ? "crepe"

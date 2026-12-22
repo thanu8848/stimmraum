@@ -79,7 +79,7 @@ function Artwork() {
   );
 }
 
-type Point = { time: number; note?: number };
+type Point = import("./analysis").Sample;
 
 function App() {
   const [guide, setGuide] = useState(false);
@@ -207,13 +207,13 @@ function App() {
     setState("waiting");
     try {
       const started = await studio.start(
-        (note) => {
+        (note, preview) => {
           const now = performance.now();
           epoch.current ??= now;
           const time = now - epoch.current;
           setPoints((old) => [
             ...old.filter((p) => time - p.time <= 6000),
-            { time, note },
+            { time, note, preview },
           ]);
         },
         () => {
@@ -242,7 +242,9 @@ function App() {
         : !active
           ? "Mikrofon aus"
           : delta === undefined
-            ? "Noch kein klarer Ton"
+            ? points.at(-1)?.preview !== undefined
+              ? "Ton noch unsicher"
+              : "Noch kein klarer Ton"
             : direction(delta));
   return (
     <>
@@ -533,10 +535,11 @@ function App() {
               stoppt nach jedem Versuch.
             </p>
             <p>
-              Beim Nachsingen folgst du den violetten Balken. Grün zeigt
-              Treffer, Orange Abweichungen. Die Mitte jeder Silbe zählt als
-              getroffen, wenn mindestens 60 % der klaren Messwerte im Zielband
-              liegen. Die App kennt die Zeitfenster und erkennt keine Wörter.
+              Beim Nachsingen folgst du den violetten Balken. Ein grauer Punkt
+              ist eine unsichere Schätzung und zählt nicht. Grün zeigt Treffer,
+              Orange Abweichungen. Die Mitte jeder Silbe zählt als getroffen,
+              wenn mindestens 60 % der klaren Messwerte im Zielband liegen. Die
+              App kennt die Zeitfenster und erkennt keine Wörter.
             </p>
             <p>
               Wenn sich etwas anstrengend anfühlt, pausiere oder brich ab. Dein
@@ -594,8 +597,10 @@ function App() {
               liegen auch Töne außerhalb der sichtbaren Skala.
             </p>
             <p>
-              Bei Lücken geh näher ans Mikrofon und reduziere Nebengeräusche. Es
-              wird kein Ton gespeichert. Beim Tabwechsel endet die Messung.
+              Ein grauer Punkt zeigt einen noch unsicheren Ton. Dafür gibt es
+              keine Wertung. Bei Lücken geh näher ans Mikrofon und reduziere
+              Nebengeräusche. Es wird kein Ton gespeichert. Beim Tabwechsel
+              endet die Messung.
             </p>
           </>
         )}{" "}

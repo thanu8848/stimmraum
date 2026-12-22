@@ -1,0 +1,138 @@
+{
+  "clean44100-old": {
+    "voiced": 7469,
+    "unvoiced": 3487,
+    "hits": 5358,
+    "misses": 1686,
+    "falseAlarms": 207,
+    "within35": 71.74,
+    "miss": 22.57,
+    "falseAlarm": 5.94
+  },
+  "clean44100-hybrid": {
+    "voiced": 7469,
+    "unvoiced": 3487,
+    "hits": 5978,
+    "misses": 958,
+    "falseAlarms": 172,
+    "within35": 80.04,
+    "miss": 12.83,
+    "falseAlarm": 4.93
+  },
+  "clean48000-old": {
+    "voiced": 7469,
+    "unvoiced": 3487,
+    "hits": 5415,
+    "misses": 1678,
+    "falseAlarms": 196,
+    "within35": 72.5,
+    "miss": 22.47,
+    "falseAlarm": 5.62
+  },
+  "clean48000-hybrid": {
+    "voiced": 7469,
+    "unvoiced": 3487,
+    "hits": 5982,
+    "misses": 957,
+    "falseAlarms": 168,
+    "within35": 80.09,
+    "miss": 12.81,
+    "falseAlarm": 4.82
+  },
+  "onset-old": {
+    "voiced": 2042,
+    "unvoiced": 0,
+    "hits": 834,
+    "misses": 1059,
+    "falseAlarms": 0,
+    "within35": 40.84,
+    "miss": 51.86
+  },
+  "short-old": {
+    "voiced": 2552,
+    "unvoiced": 0,
+    "hits": 1656,
+    "misses": 719,
+    "falseAlarms": 0,
+    "within35": 64.89,
+    "miss": 28.17
+  },
+  "onset-hybrid": {
+    "voiced": 2042,
+    "unvoiced": 0,
+    "hits": 1312,
+    "misses": 438,
+    "falseAlarms": 0,
+    "within35": 64.25,
+    "miss": 21.45
+  },
+  "short-hybrid": {
+    "voiced": 2552,
+    "unvoiced": 0,
+    "hits": 1937,
+    "misses": 374,
+    "falseAlarms": 0,
+    "within35": 75.9,
+    "miss": 14.66
+  },
+  "noise48000-old": {
+    "voiced": 7469,
+    "unvoiced": 3487,
+    "hits": 5252,
+    "misses": 1870,
+    "falseAlarms": 135,
+    "within35": 70.32,
+    "miss": 25.04,
+    "falseAlarm": 3.87
+  },
+  "noise48000-hybrid": {
+    "voiced": 7469,
+    "unvoiced": 3487,
+    "hits": 5845,
+    "misses": 1134,
+    "falseAlarms": 109,
+    "within35": 78.26,
+    "miss": 15.18,
+    "falseAlarm": 3.13
+  },
+  "echo48000-old": {
+    "voiced": 7469,
+    "unvoiced": 3487,
+    "hits": 4982,
+    "misses": 2018,
+    "falseAlarms": 310,
+    "within35": 66.7,
+    "miss": 27.02,
+    "falseAlarm": 8.89
+  },
+  "echo48000-hybrid": {
+    "voiced": 7469,
+    "unvoiced": 3487,
+    "hits": 5579,
+    "misses": 1332,
+    "falseAlarms": 265,
+    "within35": 74.7,
+    "miss": 17.83,
+    "falseAlarm": 7.6
+  },
+  "clean96000-old": {
+    "voiced": 7469,
+    "unvoiced": 3487,
+    "hits": 5407,
+    "misses": 1685,
+    "falseAlarms": 196,
+    "within35": 72.39,
+    "miss": 22.56,
+    "falseAlarm": 5.62
+  },
+  "clean96000-hybrid": {
+    "voiced": 7469,
+    "unvoiced": 3487,
+    "hits": 5984,
+    "misses": 957,
+    "falseAlarms": 168,
+    "within35": 80.12,
+    "miss": 12.81,
+    "falseAlarm": 4.82
+  }
+}

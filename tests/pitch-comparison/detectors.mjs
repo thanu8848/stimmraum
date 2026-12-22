@@ -1,5 +1,7 @@
 import { PitchDetector } from "pitchy";
-import { createTracker, hz } from "../../src/pitch.ts";
+import { createTracker } from "./baseline.ts";
+import { createAnalyzer } from "../../src/pitchTracker.ts";
+import { hz } from "../../src/pitch.ts";
 
 export function audible(samples) {
   let sum = 0,
@@ -66,7 +68,16 @@ function mpm(fast) {
     return gap <= 0.35 ? [f, Math.min(c, k)] : [0, 0];
   };
 }
+function optimized(veto) {
+  const analyze = createAnalyzer(2048, 48000, veto);
+  return (samples) => {
+    const { note } = analyze(samples);
+    return note === undefined ? [0, 0] : [hz(note), 1];
+  };
+}
 export const detectors = {
+  YinRelease: () => optimized(false),
+  Hybrid: () => optimized(true),
   Stimmraum: () => {
     const fn = createTracker(2048, 48000);
     return (samples) => {

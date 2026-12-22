@@ -18,7 +18,7 @@ Ein lokaler Gesangscoach für Menschen, die beim Nachsingen Orientierung brauche
 
 - React und TypeScript mit Vite für die Oberfläche in src/main.tsx. SVG zeigt wenige hundert Messpunkte in skalierbaren Koordinaten. Canvas lohnt sich bei deutlich längeren Verläufen.
 - src/audio.ts verwaltet Mikrofon, Analysefenster und den weich ein- und ausgeblendeten Web-Audio-Oszillator. Für einen Ton reicht das aus. Bei mehrstimmigen Begleitungen oder komplexen Zeitrastern Tone.js neu prüfen.
-- src/pitch.ts kapselt Pitchy, Signalfilter und musikalische Umrechnung unabhängig von React. tests prüft diese Schicht mit erzeugten Signalen.
+- src/pitchTracker.ts kombiniert YIN und Pitchy. src/pitch.ts enthält die musikalische Umrechnung. tests prüft diese Schicht mit erzeugten Signalen.
 - Das bestätigte Stimmprofil, der Übungston und die Trainingsergebnisse bleiben im lokalen Browserspeicher. Messpunkte leben kurz im Arbeitsspeicher. Der optionale Hörvergleich hält nur die aktuelle Aufnahme im Arbeitsspeicher. Kein Backend und keine Synchronisierung.
 
 ## Datenmodell
@@ -152,11 +152,13 @@ Die Übung aus Phase 1 bleibt separat verfügbar. Zielton C2 bis C6, Referenzton
 
 ### Grenzen und nächster Praxistest
 
-Kein bisheriger Test mit physischem Mikrofon oder echter Stimme. Klangqualität der Wiedergabe und tatsächliche Latenz wurden nicht gemessen. Mit Kopfhörern und danach Lautsprechern prüfen, ob der Referenzton in die Messung gerät. Ruhiges Summen, verschiedene Lagen, Absätze, Vibrato, Hintergrundgeräusche und Gerätewechsel testen. Auf iOS und Android Berechtigungen und Unterbrechungen separat prüfen.
+Aufgezeichnete Stimmen wurden lokal getestet. Ein Praxistest mit physischem Mikrofon steht noch aus. Klangqualität der Wiedergabe und tatsächliche Latenz wurden nicht gemessen. Mit Kopfhörern und danach Lautsprechern prüfen, ob der Referenzton in die Messung gerät. Ruhiges Summen, verschiedene Lagen, Absätze, Vibrato, Hintergrundgeräusche und Gerätewechsel testen. Auf iOS und Android Berechtigungen und Unterbrechungen separat prüfen.
 
-Die Schwellen sind Startwerte. Pitchy analysiert einzelne periodische Signale von 65 bis 1100 Hz ab RMS 0,006 und Klarheit 0,85. Bei 48 kHz nutzt die App alle 40 ms die jüngsten 21 ms für die Tonhöhe. Eine zweite Analyse über 43 ms prüft grobe Widersprüche. Bei deutlicher Übersteuerung oder einem Sprung von mehr als 1,5 Halbtönen zum vorherigen Messwert bleibt der Messpunkt offen. Die Abweichung zum Ziel erscheint in Cent. Für den gehaltenen Ton müssen mindestens 60 % der verwerteten Werte den Ton stützen. ±35 Cent gelten als Treffer. Vibrato kann die Grenze überschreiten. Mehrere Stimmen, Musik und gleichmäßiges Brummen können falsche oder um eine Oktave verschobene Werte liefern. Die App erkennt keine Klangquelle und stellt keine Diagnosen.
+Alle 40 ms schätzt YIN die Tonhöhe zwischen 65 und 1100 Hz. Pitchy prüft mögliche Oktavfehler. Ab neun Halbtönen Sprung braucht es eine zweite Bestätigung. Ein grauer Punkt zeigt einen unsicheren Wert ohne Bewertung. Die Abweichung zum Ziel erscheint in Cent. Für den gehaltenen Ton müssen mindestens 60 % der verwerteten Werte den Ton stützen. ±35 Cent gelten als Treffer. Vibrato kann die Grenze überschreiten. Mehrere Stimmen, Musik und gleichmäßiges Brummen können falsche oder um eine Oktave verschobene Werte liefern. Die App erkennt keine Klangquelle und stellt keine Diagnosen.
 
 ### Tonerkennung mit annotiertem Gesang testen
+
+[Phase 3B.2 · Aktive Tonerkennung mit YIN und Pitchy](docs/tonerkennung-hybrid.md) mit Messungen zu Einsätzen, kurzen Noten und Störgeräuschen.
 
 [Phase 3B.1 · Vergleich von Pitchy, YIN, pYIN und CREPE Tiny](docs/tonerkennung-vergleich.md) mit Messergebnissen und Anleitung zur Reproduktion.
 
@@ -172,14 +174,14 @@ APP_URL=http://127.0.0.1:5173/ node tests/voices-browser.mjs /pfad/zum/entpackte
 
 Der Ordner muss Audio und Annotations enthalten. Die 20 geraden IDs dienten zum Einstellen der Parameter, die 20 ungeraden zur getrennten Prüfung. In Anlehnung an [mir_eval](https://mir-eval.readthedocs.io/latest/api/melody.html) werden korrekte Tonhöhe, ausgelassene Messpunkte und Fehlalarme getrennt ausgewertet. Für den Vorher-Nachher-Vergleich gilt jeweils der gleiche Zeitstempel am Ende des Audiopuffers ohne nachträgliche Latenzkorrektur. Die zusätzliche Ausgabe „center“ berücksichtigt die Mitte des kurzen Analysefensters. Die Angaben beziehen sich auf Zeitpunkte im Abstand von 40 ms, nicht auf vollständig gesungene Noten.
 
-| Ungerade IDs, Ausgabe „live“ | Bisher | Neu |
+| Ungerade IDs, Ausgabe „live“ | Phase 3B.1 | Phase 3B.2 |
 |---|---:|---:|
-| Innerhalb ±35 Cent von 7.469 stimmhaften Zeitpunkten | 37,11 % | 72,50 % |
-| Innerhalb ±50 Cent | 43,74 % | 75,24 % |
-| Fehlende Erkennung bei vorhandener Stimme | 42,83 % | 22,47 % |
-| Falsche Tonmeldung bei 3.487 Zeitpunkten ohne Grundton | 14,68 % | 5,62 % |
-| Oktavfehler nahe ±1.200 Cent (±50) | 0,05 % | 0,07 % |
-| Median des absoluten Fehlers bei erkannten stimmhaften Punkten | 22,68 Cent | 7,68 Cent |
+| Innerhalb ±35 Cent von 7.469 stimmhaften Zeitpunkten | 72,50 % | 80,09 % |
+| Innerhalb ±50 Cent | 75,24 % | 84,00 % |
+| Fehlende Erkennung bei vorhandener Stimme | 22,47 % | 12,81 % |
+| Falsche Tonmeldung bei 3.487 Zeitpunkten ohne Grundton | 5,62 % | 4,82 % |
+| Oktavfehler nahe ±1.200 Cent (±50) | 0,07 % | 0,07 % |
+| Median des absoluten Fehlers bei erkannten stimmhaften Punkten | 7,68 Cent | 7,90 Cent |
 
 Die kürzere Verzögerung beeinflusst besonders schnelle Wechsel. Die Gesamtwerte sind keine Genauigkeitsgarantie. Oktavfehler bleiben möglich. Der Test prüft die Grundfrequenzschätzung am aufgezeichneten Signal, keine Stimmfächer oder Mikrofonhardware. Zusätzlich auf echten Geräten mit einer bekannten Referenz bei 44,1 und 48 kHz, leisen und kräftigen Stimmen, Vibrato, Silbenwechseln und Raumgeräuschen überprüfen.
 

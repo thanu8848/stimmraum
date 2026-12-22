@@ -202,13 +202,13 @@ function Warmup({
     };
     timeout.current = window.setTimeout(denied, 30000);
     try {
-      const ok = await studio.start((n) => {
+      const ok = await studio.start((n, previewNote) => {
         if (id !== run.current) return;
         if (entry === undefined && n === undefined) return;
         const now = performance.now();
         entry ??= now;
         const time = now - entry;
-        samples.push({ note: n, time });
+        samples.push({ note: n, time, preview: previewNote });
         setTrace([...samples]);
         if (time < 3000) return;
         stop();

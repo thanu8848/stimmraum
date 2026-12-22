@@ -129,7 +129,7 @@ export default function Guide({
       const samples: Sample[] = [];
       let first: number | undefined, waiting: number | undefined;
       const started = await studio.start(
-        (note) => {
+        (note, preview) => {
           if (id !== run.current) return;
           const now = performance.now();
           waiting ??= now;
@@ -144,7 +144,7 @@ export default function Guide({
             first = now;
           }
           const time = now - first;
-          samples.push({ time, note });
+          samples.push({ time, note, preview });
           setTrace([...samples]);
           setProgress(Math.min(time / 3000, 1));
 

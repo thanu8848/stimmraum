@@ -96,6 +96,7 @@ export default function PitchLane({
   const color = (note: number, goal?: number) =>
     goal === undefined ? "#3373cd" : match(note, goal) ? "#078262" : "#d36231";
   const note = last?.note;
+  const cursor = note ?? last?.preview;
   const segments: string[] = [];
   const colors: string[] = [];
   let previous: Sample | undefined;
@@ -212,11 +213,12 @@ export default function PitchLane({
           </div>
           {!review && (
             <div className="cursor" style={{ left: playhead + "%" }}>
-              {live && note !== undefined && (
+              {live && cursor !== undefined && (
                 <i
                   style={{
-                    top: y(note) + "%",
-                    background: color(note, target),
+                    top: y(cursor) + "%",
+                    background:
+                      note === undefined ? "#8b879e" : color(note, target),
                   }}
                 />
               )}
@@ -258,7 +260,9 @@ export default function PitchLane({
           {!last
             ? "Jetzt einsetzen · Die Zeit startet mit deiner Stimme"
             : note === undefined
-              ? "Kein klarer Ton"
+              ? last.preview !== undefined
+                ? "Ton noch unsicher"
+                : "Kein klarer Ton"
               : nameOf(note) +
                 (target === undefined
                   ? " · Frei singen"
