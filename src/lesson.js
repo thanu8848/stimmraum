@@ -1,0 +1,153 @@
+import { priority, priorities } from "./coach.ts";
+import { connected, summarize, today } from "./rangeAnalysis.ts";
+import { exercise, } from "./exerciseLibrary.ts";
+export const phases = [
+    "Stimme aufwärmen",
+    "Klavier nachsingen",
+    "Melodie auf „La“",
+    "Mit Text singen",
+    "Dein Feedback",
+];
+export const focusTitle = {
+    up: "Sicher nach oben singen",
+    down: "Sicher nach unten singen",
+};
+export function focusFor(profile) {
+    const last = profile.lessons?.at(-1);
+    if (last && (!profile.report || last.day >= profile.report.date)) {
+        const [la, text] = last.scores.slice(-2);
+        if (la.total === 4 && text.total === 4 && la.hit >= 3 && text.hit >= 3)
+            return last.focus === "up" ? "down" : "up";
+        return last.focus;
+    }
+    return profile.report?.tips.find((t) => t.skill === "up" || t.skill === "down")?.skill === "down"
+        ? "down"
+        : "up";
+}
+export function lessonPlan(profile, start) {
+    const focus = focusFor(profile);
+    const { training, repeated, blocked } = summarize(profile.history, start);
+    const stable = connected(start, repeated);
+    const known = training.length ? training : stable;
+    if (blocked.has(start))
+        return;
+    // Prefer measured neighbours. Without a range, try one semitone on each side.
+    const nearby = known.length
+        ? known
+        : [start - 1, start, start + 1].filter((n) => n >= 36 && n <= 84 && !blocked.has(n));
+    const i = Math.max(0, Math.min(nearby.length - 3, nearby.indexOf(start) - 1));
+    const notes = nearby.slice(i, i + 3);
+    const low = notes[0], high = notes.at(-1);
+    const mid = notes.length === 2 && focus === "down" ? low : (notes[1] ?? low);
+    const last = profile.lessons?.at(-1);
+    // Persist rotation independently of the 60-entry history limit.
+    const rotation = last?.rotation === undefined ? 0 : (last.rotation + 1) % 4;
+    const previousRow = profile.lessons
+        ?.slice()
+        .reverse()
+        .find((l) => l.focus === focus && l.row !== undefined)?.row;
+    const firstRow = focus === "up" ? 0 : 1;
+    const row = previousRow === firstRow ? firstRow + 2 : firstRow;
+    const scale = [low, mid, high];
+    const up = focus === "up";
+    const tip = profile.report?.tips[0]?.skill;
+    const prep = ["hold", "open", "repeat", "steady"];
+    const emphasis = last && (!profile.report || last.day >= profile.report.date)
+        ? last.priority
+        : undefined;
+    const warm = emphasis === "steady"
+        ? "steady"
+        : emphasis === "duration"
+            ? "hold"
+            : emphasis === "high" || emphasis === "low"
+                ? "open"
+                : tip === "steady" && rotation === 0
+                    ? "steady"
+                    : prep[rotation];
+    const ids = [warm];
+    if (notes.length === 1)
+        ids.push("pulse");
+    else {
+        const sequence = up
+            ? ["up", "arch", "rise", "repeatUp"]
+            : ["down", "valley", "fall", "repeatDown"];
+        const movement = rotation === 2 && notes.length < 3 ? focus : sequence[rotation];
+        // Isolate the first change before a three-note run or a return.
+        if (movement !== focus && rotation !== 3)
+            ids.push(focus);
+        ids.push(movement);
+    }
+    ids.push("la", "text");
+    const tasks = ids.map((id) => exercise(id, start, scale, row));
+    const listening = tip === "recognize"
+        ? "phrases"
+        : tip === "ear"
+            ? "pairs"
+            : rotation === 1
+                ? "pairs"
+                : rotation === 3
+                    ? "phrases"
+                    : undefined;
+    return {
+        start,
+        focus,
+        tasks,
+        verified: known.length > 0,
+        notes,
+        rotation,
+        row,
+        listening,
+    };
+}
+export function score(result) {
+    return {
+        hit: result.filter((c) => c.verdict === "Getroffen").length,
+        total: result.filter((c) => c.verdict !== "Unklar").length,
+    };
+}
+export function advice(result) {
+    const miss = result.find((c) => c.verdict !== "Getroffen" && c.verdict !== "Unklar");
+    if (!miss)
+        return result.some((c) => c.verdict === "Unklar")
+            ? "Ein Teil blieb unklar. Wiederhole die Folge in ruhiger Umgebung."
+            : "Alle Zieltöne getroffen. Merk dir, wie sich das angefühlt hat.";
+    const target = result.length === 1
+        ? "den Ton"
+        : "Ton " + (result.indexOf(miss) + 1) + " („" + miss.label + "“)";
+    switch (miss.verdict) {
+        case "Zu tief":
+            return "Sing " + target + " beim nächsten Mal etwas höher.";
+        case "Zu hoch":
+            return "Sing " + target + " beim nächsten Mal etwas tiefer.";
+        case "Kurz":
+            return "Halte " + target + " bis der Balken endet.";
+        default:
+            return "Versuche, " + target + " gleichmäßiger zu halten.";
+    }
+}
+export function summarizeLesson(start, focus, takes) {
+    const scores = takes.map(score);
+    const [la, text] = scores.slice(-2);
+    const feedback = text.total === 4 && text.hit === 4
+        ? "Mit Text hast du alle vier Töne getroffen. Bei der nächsten Runde kannst du versuchen, weniger auf die Balken zu schauen."
+        : la.total === 4 && text.total === 4 && la.hit > text.hit
+            ? "Auf „La“ hast du mehr Töne getroffen als mit Text. Sing die Stelle erst auf „La“ und dann noch einmal mit Worten. " +
+                advice(takes.at(-1))
+            : advice(takes.at(-1));
+    const key = priority(takes);
+    return {
+        day: today(),
+        start,
+        focus,
+        scores,
+        feedback: key ? priorities[key] + " " + feedback : feedback,
+        ...(key ? { priority: key } : {}),
+    };
+}
+export function withLesson(profile, lesson) {
+    return {
+        ...profile,
+        start: profile.start ?? lesson.start,
+        lessons: [...(profile.lessons ?? []), lesson].slice(-60),
+    };
+}
