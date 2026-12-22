@@ -1,0 +1,249 @@
+import { useEffect, useRef, useState } from "react";
+import { Studio } from "./audio";
+import { nameOf, direction } from "./pitch";
+import PitchLane from "./PitchLane";
+import { atTime } from "./timeline";
+import { echoClock, beat } from "./song";
+import type { Sample } from "./analysis";
+import { evaluate, type Task, type Result } from "./assessment";
+import { advice } from "./lesson";
+import "./assessment.css";
+export default function ExercisePlayer({
+  lesson,
+  task,
+  index,
+  practice,
+  finish,
+}: {
+  lesson?: { prompt: string; number: number };
+  task: Task;
+  index: number;
+  practice: boolean;
+  finish: (take?: Result, final?: boolean) => void;
+}) {
+  const [studio] = useState(() => new Studio());
+  const [trace, setTrace] = useState<Sample[]>([]);
+  const [result, setResult] = useState<Result>();
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [now, setNow] = useState<number>();
+  const run = useRef(0),
+    timer = useRef(0);
+  const { cues, song, blind } = task;
+  const end = cues.at(-1)!.start + cues.at(-1)!.duration;
+  function stop() {
+    run.current++;
+    window.clearInterval(timer.current);
+    timer.current = 0;
+    studio.stop();
+  }
+  function reset(message = "") {
+    stop();
+    setError(message);
+    setBusy(false);
+    setNow(undefined);
+    setTrace([]);
+  }
+  useEffect(() => {
+    function hidden() {
+      if (document.hidden && timer.current)
+        reset("Unterbrochen. Starte die Aufgabe erneut.");
+    }
+    document.addEventListener("visibilitychange", hidden);
+    return () => {
+      stop();
+      document.removeEventListener("visibilitychange", hidden);
+    };
+  }, []);
+  async function start() {
+    const id = ++run.current;
+    const samples: Sample[] = [];
+    let clock: (() => number) | undefined;
+    setResult(undefined);
+    setTrace([]);
+    setError("");
+    setBusy(true);
+    function fail() {
+      if (run.current === id)
+        reset("Prüfe den Mikrofonzugriff und versuche es erneut.");
+    }
+    timer.current = window.setTimeout(fail, 30000);
+    try {
+      const ok = await studio.start((note) => {
+        if (id !== run.current || !clock) return;
+        const time = clock();
+        if (time >= 0 && time < end) {
+          samples.push({ note, time });
+          setTrace([...samples]);
+        }
+      }, fail);
+      if (!ok || run.current !== id) return;
+      clock = await studio.song(cues, false, false, true);
+      if (!clock || run.current !== id) return;
+      window.clearTimeout(timer.current);
+      timer.current = window.setInterval(() => {
+        if (!clock || id !== run.current) return;
+        const t = clock();
+        if (t < end) {
+          setNow(t);
+          return;
+        }
+        stop();
+        timer.current = 0;
+        setBusy(false);
+        setNow(undefined);
+        setResult(evaluate(cues, samples));
+      }, 32);
+    } catch {
+      fail();
+    }
+  }
+  const { listening, display } = echoClock(now ?? 0, cues);
+  const active = now === undefined ? -1 : atTime(cues, display);
+  const current = cues[active];
+  const liveNote = trace.at(-1)?.note;
+  const unclear = result?.every((t) => t.verdict === "Unklar");
+  return (
+    <>
+      <small className="counts">
+        {lesson
+          ? "Nachsingen · " + lesson.number + " von 4"
+          : practice
+            ? "Übung"
+            : song
+              ? "Testlied · Zeile " + (index - 3) + " von 4"
+              : "Melodie " + (index + 1) + " von 4"}
+      </small>
+      <h1>{task.title}</h1>
+      {!busy && !result && (
+        <p>
+          {lesson ? (
+            <>{lesson.prompt} Nach drei Klicks bist du dran.</>
+          ) : (
+            <>
+              Hör zuerst dem Klavier zu. Nach drei Klicks singst du allein.{" "}
+              {song
+                ? "Pro Wort 1,2 Sekunden, am Ende 2,4 Sekunden."
+                : "Halte jedes „Ma“ 1,2 Sekunden."}{" "}
+              {blind
+                ? "Diesmal ohne Tonbalken. Die Auflösung folgt danach."
+                : ""}
+            </>
+          )}
+        </p>
+      )}
+      <div className="words">
+        {cues.map((c, i) => (
+          <b key={i} aria-current={i === active}>
+            {c.label}
+          </b>
+        ))}
+      </div>
+      {busy && (
+        <strong role="status">
+          {now === undefined
+            ? "Mikrofon wird vorbereitet …"
+            : listening
+              ? "Erst zuhören"
+              : now < 0
+                ? "Einsatz in " + Math.ceil(-now / beat)
+                : "Jetzt singen"}
+        </strong>
+      )}
+      {current && !listening && now !== undefined && (
+        <small>
+          {current.label} · noch{" "}
+          {(Math.ceil((current.start + current.duration - display) / 100) / 10)
+            .toFixed(1)
+            .replace(".", ",")}{" "}
+          s
+          {!blind && (
+            <>
+              <br />
+              Ziel {nameOf(current.note)} ·{" "}
+              {liveNote === undefined
+                ? "Noch kein klarer Ton"
+                : "Du " +
+                  nameOf(liveNote) +
+                  " · " +
+                  direction(liveNote - current.note)}
+            </>
+          )}
+        </small>
+      )}
+      {(!blind || result) && (
+        <PitchLane
+          cues={cues}
+          samples={trace}
+          live={now !== undefined}
+          songReview={!!result}
+          songTime={result ? undefined : display}
+        />
+      )}
+      {error && <p role="alert">{error}</p>}
+      {result && (
+        <>
+          <div className="marks">
+            {result.map((r, i) => (
+              <div key={i}>
+                <b>
+                  {r.label} · {nameOf(r.note)}
+                </b>
+                <small>{r.verdict}</small>
+              </div>
+            ))}
+          </div>
+          {lesson && !unclear && <p role="status">{advice(result)}</p>}
+          {unclear && (
+            <p>
+              Keine verlässliche Tonhöhe. Prüfe das Mikrofon oder sing etwas
+              näher am Gerät.
+            </p>
+          )}
+        </>
+      )}
+      {busy ? (
+        <button onClick={() => reset()}>Versuch stoppen</button>
+      ) : (
+        <>
+          {lesson && result && !unclear && (
+            <button className="start" onClick={() => finish(result)}>
+              {lesson.number === 4 ? "Training abschließen" : "Weiter"}
+            </button>
+          )}
+          {(!result || unclear || practice || lesson) && (
+            <button
+              className={lesson && result && !unclear ? "" : "start"}
+              onClick={start}
+            >
+              {result ? "Erneut versuchen" : "Vorspielen und nachsingen"}
+            </button>
+          )}
+          {!lesson && (
+            <>
+              <button
+                className={result && !unclear ? "start" : "plain"}
+                onClick={() => finish(result)}
+              >
+                {practice
+                  ? "Zur Auswertung"
+                  : !result || unclear
+                    ? "Aufgabe auslassen"
+                    : index === 7
+                      ? "Zur Auswertung"
+                      : index === 3
+                        ? "Weiter zum Testlied"
+                        : "Weiter"}
+              </button>
+              {!practice && !(index === 7 && result && !unclear) && (
+                <button className="plain" onClick={() => finish(result, true)}>
+                  Hier beenden und auswerten
+                </button>
+              )}
+            </>
+          )}
+        </>
+      )}
+    </>
+  );
+}

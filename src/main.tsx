@@ -25,7 +25,9 @@ import { sequence } from "./timeline";
 import Song from "./SongMode";
 import Assessment from "./Placement";
 import Guide from "./Guide";
-import ProfilePage, { profileKey, readProfile } from "./Profile";
+import ProfilePage from "./Profile";
+import { readProfile, writeProfile } from "./profileStorage";
+import { Today, Training } from "./Training";
 import {
   measure,
   today,
@@ -80,15 +82,18 @@ function Artwork() {
 type Point = { time: number; note?: number };
 
 function App() {
-  const [guide, setGuide] = useState(() => {
-    try {
-      return (
-        !localStorage.getItem("target") && !localStorage.getItem("introSkipped")
-      );
-    } catch {
-      return true;
-    }
-  });
+  const [guide, setGuide] = useState(false);
+  const [screen, setScreen] = useState<"home" | "lesson" | "tools">("home");
+  function navigate(screen: "home" | "lesson" | "tools" | "guide" | "song") {
+    stop();
+    setError("");
+    setPending(undefined);
+    setNotice("");
+    if (screen === "guide") setGuide(true);
+    else if (screen === "song") setSong(true);
+    else setScreen(screen);
+    window.scrollTo(0, 0);
+  }
   const [song, setSong] = useState(false);
   const [profile, setProfile] = useState(readProfile);
   const [assessment, setAssessment] = useState<{
@@ -99,14 +104,9 @@ function App() {
   const [pending, setPending] = useState<Reading>();
   const [notice, setNotice] = useState("");
   function saveProfile(value: Profile) {
-    try {
-      if (value.start) localStorage.setItem(profileKey, JSON.stringify(value));
-      else localStorage.removeItem(profileKey);
-      setProfile(value);
-      return true;
-    } catch {
-      return false;
-    }
+    if (!writeProfile(value)) return false;
+    setProfile(value);
+    return true;
   }
   function recordTraining(rating: Rating) {
     if (!pending) return;
@@ -258,27 +258,47 @@ function App() {
             <ShieldCheck size={17} />
             Audio bleibt lokal
           </small>
-          {!assessment && !guide && !showProfile && !song && (
-            <button
-              className="profileLink"
-              disabled={playing || waiting}
-              onClick={() => {
-                stop();
-                setError("");
-                setPending(undefined);
-                setNotice("");
-                setShowProfile(true);
-              }}
-            >
-              Stimmprofil
-            </button>
-          )}
-          {!song && !assessment && (
-            <button onClick={() => help.current?.showModal()}>
-              <CircleHelp size={18} />
-              Hilfe
-            </button>
-          )}
+          {screen === "tools" &&
+            !assessment &&
+            !guide &&
+            !showProfile &&
+            !song && (
+              <button
+                className="homeLink"
+                disabled={playing || waiting}
+                onClick={() => navigate("home")}
+              >
+                Heute
+              </button>
+            )}
+          {screen !== "lesson" &&
+            !assessment &&
+            !guide &&
+            !showProfile &&
+            !song && (
+              <button
+                className="profileLink"
+                disabled={playing || waiting}
+                onClick={() => {
+                  stop();
+                  setError("");
+                  setPending(undefined);
+                  setNotice("");
+                  setShowProfile(true);
+                }}
+              >
+                Stimmprofil
+              </button>
+            )}
+          {!song &&
+            !assessment &&
+            screen !== "lesson" &&
+            (screen !== "tools" || guide || showProfile) && (
+              <button onClick={() => help.current?.showModal()}>
+                <CircleHelp size={18} />
+                Hilfe
+              </button>
+            )}
         </nav>
       </header>
       {assessment ? (
@@ -298,6 +318,11 @@ function App() {
         <Song profile={profile} target={target} back={() => setSong(false)} />
       ) : guide ? (
         <Guide
+          direct={() => {
+            setShowProfile(false);
+            setGuide(false);
+            navigate("tools");
+          }}
           existing={!!profile.start}
           initial={profile.start ?? target}
           finish={(note, single) => {
@@ -307,15 +332,12 @@ function App() {
               return;
             }
             if (note !== undefined) {
+              setScreen("tools");
               change(note);
               if (!saveProfile({ ...profile, start: note }))
                 setNotice(
                   "Startton konnte nicht dauerhaft gespeichert werden.",
                 );
-            } else {
-              try {
-                localStorage.setItem("introSkipped", "1");
-              } catch {}
             }
 
             setGuide(false);
@@ -323,20 +345,40 @@ function App() {
         />
       ) : showProfile ? (
         <ProfilePage
+          home={screen === "home"}
           profile={profile}
           target={target}
           save={saveProfile}
           back={(n) => {
-            if (n !== undefined) change(n);
+            if (n !== undefined) {
+              setScreen("tools");
+              change(n);
+            }
 
             setShowProfile(false);
           }}
           redo={() => setGuide(true)}
         />
+      ) : screen === "home" ? (
+        <Today profile={profile} open={navigate}>
+          <Artwork />
+        </Today>
+      ) : screen === "lesson" ? (
+        <Training
+          profile={profile}
+          save={saveProfile}
+          exit={() => navigate("home")}
+        />
       ) : (
         <main>
           <section>
             <Artwork />
+            <button
+              className="toolHelp"
+              onClick={() => help.current?.showModal()}
+            >
+              <CircleHelp size={16} /> Hilfe
+            </button>
             <label>GESANGSÜBUNG</label>
             <h1>Ton treffen</h1>
             <p>Hör dir den Zielton an und sing ihn nach.</p>
@@ -517,6 +559,20 @@ function App() {
             <p>
               Bei Anstrengung bitte aufhören. Du entscheidest am Ende, ob die
               Ergebnisse gespeichert werden.
+            </p>
+          </>
+        ) : screen === "home" ? (
+          <>
+            <h2>Dein tägliches Training</h2>
+            <p>
+              Beginne mit „Training starten“. Summe frei und bestätige, dass
+              sich der Ton gut anfühlt. Dann hörst du zuerst dem Klavier zu und
+              singst nach drei Klicks allein.
+            </p>
+            <p>
+              Die farbigen Balken zeigen Tonhöhe und Dauer. Grün bedeutet
+              getroffen. Deine abgeschlossenen Stunden findest du im
+              Stimmprofil. Sie bleiben in diesem Browser.
             </p>
           </>
         ) : (

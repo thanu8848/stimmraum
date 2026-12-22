@@ -1,0 +1,191 @@
+.today {
+  padding: clamp(24px, 5vh, 52px) 0;
+}
+.today h1 {
+  margin: 8px 0 26px;
+  font-size: clamp(30px, 5vw, 43px);
+  letter-spacing: -1.6px;
+}
+.daily {
+  display: grid;
+  grid-template-columns: 1.28fr 1fr;
+}
+.invitation {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  padding: clamp(26px, 4vw, 48px) clamp(24px, 4vw, 46px) 142px;
+  background:
+    radial-gradient(ellipse at 92% 93%, #ffe4d7, transparent 42%),
+    linear-gradient(140deg, #f8f6ff, #e6deff);
+}
+.duration {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #6045a9;
+  font-weight: 600;
+}
+.invitation h2 {
+  font-size: clamp(30px, 4vw, 40px);
+  margin: 24px 0 14px;
+  letter-spacing: -1.5px;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+.invitation p {
+  font-size: 17px;
+  color: #554e70;
+}
+.invitation .art {
+  z-index: -1;
+  top: auto;
+  bottom: -6px;
+  transform: none;
+  width: 100%;
+  height: 145px;
+}
+.invitation .start {
+  margin-top: 24px;
+  width: auto;
+  padding: 0 25px;
+  min-height: 50px;
+}
+.agenda {
+  padding: 36px 12%;
+}
+.today h3 {
+  margin: 0;
+  font-size: 20px;
+  letter-spacing: -0.6px;
+}
+.agenda ol {
+  list-style: none;
+  padding: 0;
+  margin: 22px 0 0;
+  display: grid;
+  gap: 24px;
+}
+.agenda li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+.agenda li span {
+  width: 44px;
+  height: 44px;
+  border-radius: 15px;
+  background: #f2efff;
+  color: var(--purple);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.agenda li:nth-child(4) span {
+  color: #bd572d;
+  background: #fff0e8;
+}
+.agenda li:not(:last-child):after {
+  content: "";
+  position: absolute;
+  top: calc(50% + 24px);
+  left: 21px;
+  height: 20px;
+  border-left: 2px dotted #ded7f2;
+}
+.agenda small {
+  margin-top: 4px;
+  font-size: 14px;
+}
+.extras,
+.recap {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.extras {
+  margin: 28px 0;
+}
+.extras button {
+  font-size: 14px;
+  padding: 13px 15px;
+}
+.extras svg,
+.recap svg {
+  color: var(--purple);
+  width: 18px;
+  height: 18px;
+}
+.recap {
+  padding: 20px 24px;
+  margin-top: 20px;
+  align-items: flex-start;
+}
+.recap div {
+  flex: 1;
+}
+.recap p,
+.guide .historyLine p {
+  font-size: 15px;
+  margin-top: 6px;
+}
+.historyLine {
+  text-align: left;
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+}
+.tone {
+  font-size: 42px;
+  color: var(--purple);
+}
+.lesson .guideTop label {
+  letter-spacing: 1.2px;
+}
+.toolHelp {
+  margin: 0 0 10px;
+  padding: 6px 12px;
+  font-size: 14px;
+}
+@media (max-width: 740px) {
+  .daily {
+    grid-template-columns: 1fr;
+  }
+  .invitation {
+    padding: 24px 22px 94px;
+  }
+  .invitation h2 {
+    margin: 16px 0 10px;
+  }
+  .invitation .art {
+    height: 94px;
+  }
+  .invitation .start {
+    width: 100%;
+    margin-top: 20px;
+  }
+  .invitation p {
+    font-size: 16px;
+  }
+  .agenda {
+    padding: 24px;
+  }
+  .agenda ol {
+    gap: 16px;
+  }
+  .agenda li:not(:last-child):after {
+    height: 12px;
+  }
+  .extras {
+    gap: 8px;
+  }
+  .extras h3 {
+    width: 100%;
+    margin-bottom: 6px;
+  }
+  .extras button {
+    padding: 12px;
+  }
+}

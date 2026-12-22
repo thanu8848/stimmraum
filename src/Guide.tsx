@@ -30,10 +30,12 @@ const titles = {
 export default function Guide({
   initial,
   existing,
+  direct,
   finish,
 }: {
   initial: number;
   existing?: boolean;
+  direct: () => void;
   finish: (note?: number, single?: import("./assessment").Single) => void;
 }) {
   const [step, setStep] = useState<Step>("intro");
@@ -242,7 +244,7 @@ export default function Guide({
     <main className="guide">
       <div className="guideTop">
         <label>1/5 · STARTTON</label>
-        <button onClick={() => finish()}>
+        <button onClick={() => (intro ? direct() : finish())}>
           {intro ? "Direkt üben" : "Abbrechen"}
         </button>
       </div>

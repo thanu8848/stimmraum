@@ -7,27 +7,13 @@ import { ReportView } from "./Placement";
 import RangeGuide from "./RangeGuide";
 import "./profile.css";
 
-export const profileKey = "stimmraum.profile.v1";
-export function readProfile(): Profile {
-  try {
-    const data = JSON.parse(localStorage.getItem(profileKey) ?? "null");
-    if (
-      data &&
-      Array.isArray(data.history) &&
-      Number.isInteger(data.start) &&
-      data.start >= 36 &&
-      data.start <= 84
-    )
-      return data;
-  } catch {}
-  return { history: [] };
-}
 type Props = {
   profile: Profile;
   target: number;
   save: (p: Profile) => boolean;
   back: (note?: number) => void;
   redo: () => void;
+  home: boolean;
 };
 export default function ProfilePage({
   profile,
@@ -35,6 +21,7 @@ export default function ProfilePage({
   save,
   back,
   redo,
+  home,
 }: Props) {
   const [round, setRound] = useState<"range" | "phrase" | undefined>();
   const [confirm, setConfirm] = useState(false);
@@ -70,7 +57,9 @@ export default function ProfilePage({
     <main className="guide profile">
       <div className="guideTop">
         <label>MEINE STIMME</label>
-        <button onClick={() => back()}>Zur Übung</button>
+        <button onClick={() => back()}>
+          {home ? "Zur Startseite" : "Zur Übung"}
+        </button>
       </div>
       <article>
         <h1>Mein Stimmprofil</h1>
@@ -110,6 +99,26 @@ export default function ProfilePage({
               Stimmbereich erkunden <ArrowRight size={18} />
             </button>
             <Scale start={start} history={history} />
+            {!!profile.lessons?.length && (
+              <details className="pastReport">
+                <summary>
+                  Trainingsverlauf · {profile.lessons.length} Einheiten
+                </summary>
+                {profile.lessons
+                  .slice()
+                  .reverse()
+                  .map((l, i) => (
+                    <div className="historyLine" key={i}>
+                      <strong>
+                        {l.day.split("-").reverse().join(".")} ·{" "}
+                        {nameOf(l.start)} ·{" "}
+                        {l.focus === "up" ? "Aufwärts" : "Abwärts"}
+                      </strong>
+                      <p>{l.feedback}</p>
+                    </div>
+                  ))}
+              </details>
+            )}
             {profile.report && (
               <details className="pastReport">
                 <summary>Letzte Einstufung · {profile.report.date}</summary>
@@ -158,8 +167,9 @@ export default function ProfilePage({
           (confirm ? (
             <>
               <p>
-                Startton, Einstufung und alle Bereichsmessungen auf diesem Gerät
-                löschen? Der Übungston bleibt erhalten.
+                Startton, Einstufung, Trainingsverlauf und alle
+                Bereichsmessungen auf diesem Gerät löschen? Der Übungston bleibt
+                erhalten.
               </p>
               <div className="buttons">
                 <button onClick={() => setConfirm(false)}>Behalten</button>

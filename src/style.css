@@ -23,7 +23,7 @@ header {
 }
 nav,
 nav strong,
-b,
+nav b,
 button,
 .controls,
 .select,
@@ -52,7 +52,7 @@ nav strong {
   gap: 11px;
   margin-right: auto;
 }
-b {
+nav b {
   background: linear-gradient(130deg, #9665ff, #6039da);
   color: white;
   justify-content: center;

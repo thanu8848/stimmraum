@@ -1,17 +1,23 @@
 # Stimmraum
 
-Ein lokaler Gesangscoach für Menschen, die beim Nachsingen Orientierung brauchen. Phase 1 widmet sich einer Frage: Wie muss ich meine Stimme verändern, um den gehörten Ton zu treffen?
+Ein lokaler Gesangscoach für Menschen, die beim Nachsingen Orientierung brauchen.
 
-## Produkt und Lernweg
+## Persönliche Gesangsstunde · Phase 3A
 
-Ein Treffer allein verrät wenig darüber, ob jemand Tonhöhen unterscheiden kann. Deshalb zunächst einen angenehmen Zielton wählen, anhören und auf einem Vokal nachsingen. Eine spätere Hörübung fragt unabhängig vom Mikrofon, welcher von zwei Tönen höher klingt. Erst mehrere verwertbare Versuche ergeben einen Trainingshinweis. Bei wenig Signal bleibt die Leistung offen. Ein komfortabler Bereich braucht die Rückmeldung der singenden Person. Ein gemessener Extremton genügt dafür nicht.
+**Training starten** führt durch fünf Abschnitte. Summe drei Sekunden frei und bestätige, dass sich der Ton angenehm anfühlt. Danach folgen ein einzelner Klavierton, zwei Töne, eine Melodie auf „La“ und dieselbe Passage aus „Hell wird der Tag“ mit Text. Nach jeder Klavierdemonstration zählen drei Klicks ein. Du kannst jeden Versuch wiederholen. Am Ende siehst du die Treffer der letzten Versuche und einen Übungshinweis. Unter **Frei üben** bleiben Song-Modus, Einzelton und ausführliche Einstufung erreichbar.
+
+- `src/lesson.ts` plant anhand von Startton, Bereich, Einstufung und letzter Stunde. Liegt der gespeicherte Startton höchstens einen Halbton neben dem heutigen Summen, bleibt er der Ausgangston. Ohne bestätigten Bereich werden höchstens die direkten Nachbartöne ausprobiert. Als anstrengend markierte Töne werden ausgespart. Ein einzelner bestätigter Ton ergibt zunächst eine einstimmige Rhythmusübung.
+- Nach mindestens drei Treffern bei vier auswertbaren Tönen sowohl auf „La“ als auch mit Text wechselt die Richtung der nächsten Einheit. Sonst bleibt der Schwerpunkt erhalten. Das ist eine erste Trainingsregel. Unklare Signale werden nicht als Fehler gezählt.
+- `src/Training.tsx` führt durch die Stunde. `src/ExercisePlayer.tsx` teilt Klavier, Zeitsteuerung und Rückmeldung mit der Einstufung.
+- `src/profileStorage.ts` speichert unter `stimmraum.profile.v1` optional die letzten 60 abgeschlossenen Stunden mit Datum, Tagesstartton, Richtung, vier Trefferstatistiken und Hinweis. Ein Abbruch speichert keine Stunde. **Profil löschen** entfernt auch den Verlauf. Browserdaten sind geräte- und herkunftsgebunden. Lokale Entwicklung und GitHub Pages haben getrennte Profile.
+- `APP_URL=http://127.0.0.1:5173/ node tests/training-browser.mjs` testet die Stunde in Chrome mit simuliertem Mikrofon bei laufendem Vite-Server.
 
 ## Technik und Aufbau
 
 - React und TypeScript mit Vite für die Oberfläche in src/main.tsx. SVG zeigt wenige hundert Messpunkte in skalierbaren Koordinaten. Canvas lohnt sich bei deutlich längeren Verläufen.
 - src/audio.ts verwaltet Mikrofon, Analysefenster und den weich ein- und ausgeblendeten Web-Audio-Oszillator. Für einen Ton reicht das aus. Bei mehrstimmigen Begleitungen oder komplexen Zeitrastern Tone.js neu prüfen.
 - src/pitch.ts kapselt Pitchy, Signalfilter und musikalische Umrechnung unabhängig von React. tests prüft diese Schicht mit erzeugten Signalen.
-- Das bestätigte Stimmprofil, der Übungston und der Hinweis zum übersprungenen Einstieg bleiben im lokalen Browserspeicher. Messpunkte leben kurz im Arbeitsspeicher. Der optionale Hörvergleich hält nur die aktuelle Aufnahme im Arbeitsspeicher. Kein Backend. IndexedDB erst für Trainingshistorien, Synchronisierung nur bei späterem Bedarf.
+- Das bestätigte Stimmprofil, der Übungston und die Trainingsergebnisse bleiben im lokalen Browserspeicher. Messpunkte leben kurz im Arbeitsspeicher. Der optionale Hörvergleich hält nur die aktuelle Aufnahme im Arbeitsspeicher. Kein Backend und keine Synchronisierung.
 
 ## Datenmodell
 
@@ -63,7 +69,7 @@ Die Chrome-Tests `tests/assessment-browser.mjs` und `tests/placement-browser.mjs
 
 ### Phase 2A · Persönlicher Startton
 
-Beim ersten Öffnen erscheint die Stimmanalyse. Wer schon einen Zielton gespeichert oder den Einstieg übersprungen hat, erreicht sie unter der Tonübung über **Stimmanalyse starten**. **Direkt üben** und **Abbrechen** lassen den bisherigen Ton unverändert. Der Browser merkt sich, dass der Einstieg übersprungen wurde.
+Die ausführliche Einstufung erreichst du unter **Stimmanalyse starten**. **Direkt üben** öffnet die Einzeltonübung. **Abbrechen** lässt den bisherigen Ton unverändert.
 
 Der Einstieg enthält drei Übungen mit fünf regulären Durchgängen und bei Bedarf einem Zusatzversuch.
 

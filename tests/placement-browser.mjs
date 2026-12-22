@@ -24,6 +24,7 @@ try {
   const click = (name) => page.getByRole("button", { name }).click();
   const profile = () =>
     page.evaluate(() => localStorage.getItem("stimmraum.profile.v1"));
+  await click("Stimmanalyse starten");
   await click("Los geht");
   await page.evaluate(() => (window.deny = true));
   await click("Mikrofon starten");

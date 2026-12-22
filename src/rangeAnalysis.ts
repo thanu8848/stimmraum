@@ -21,6 +21,7 @@ export type Observation = Reading & {
   stage: Stage;
 };
 export type Profile = {
+  lessons?: import("./lesson").LessonResult[];
   report?: import("./assessment").Report;
   start?: number;
   history: Observation[];
