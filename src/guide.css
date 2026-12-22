@@ -133,3 +133,29 @@
     padding: 6px;
   }
 }
+.guide .stepBack {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 auto 6px 0;
+  background: transparent;
+  border: none;
+  color: var(--purple);
+  padding: 6px 10px 6px 0;
+  font-size: 15px;
+}
+.stepBack::before {
+  content: "←";
+  font-size: 19px;
+}
+.soundCheck {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+.soundCheck summary {
+  cursor: pointer;
+  color: var(--purple);
+  font-size: 14px;
+  padding: 5px;
+}

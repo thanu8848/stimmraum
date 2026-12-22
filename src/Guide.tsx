@@ -106,6 +106,29 @@ export default function Guide({
     [studio],
   );
 
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [step]);
+  function back() {
+    if (result) return go(options.length ? "word" : "hum");
+    if (step === "word") {
+      setScores((old) => ({ open: old.open }));
+      setOther(undefined);
+      previous.current = undefined;
+      return go("open");
+    }
+    if (mode === "rate") return go("hum");
+    if (attempts.length) {
+      setAttempts((old) => old.slice(0, -1));
+      setScores({});
+      setOther(undefined);
+      previous.current = undefined;
+      setOptions([]);
+      return go("hum");
+    }
+    go("intro");
+  }
+
   function go(next: Step) {
     reset();
     setStep(next);
@@ -120,7 +143,8 @@ export default function Guide({
     try {
       if (!hum) {
         setMode("playing");
-        await studio.play(choice);
+        if (result) await studio.play(choice);
+        else await studio.playSequence(sequence([choice, choice], parts, 1500));
         if (id !== run.current) return;
         if (result) {
           reset();
@@ -254,6 +278,11 @@ export default function Guide({
             : "Abbrechen"}
         </button>
       </div>
+      {!intro && (
+        <button className="stepBack" onClick={back}>
+          Zurück
+        </button>
+      )}
       <div className="steps" aria-hidden="true">
         {[1, 2, 3, 4, 5].map((i) => (
           <i
@@ -303,6 +332,7 @@ export default function Guide({
                 du nach Gehör triffst. Daraus planen wir deine erste Stunde.
               </small>
             )}
+            <Preview key="intro" note={initial} label="Klavierton testen" />
             <div className="journey">
               {[
                 ["3 × Mmm", "Frei summen"],
@@ -328,7 +358,12 @@ export default function Guide({
               </button>
             )}
             {existing && (
-              <button onClick={() => finish(initial, { hit: 0, total: 0 })}>
+              <button
+                onClick={() => {
+                  go("result");
+                  finish(initial, { hit: 0, total: 0 });
+                }}
+              >
                 Mit gespeichertem Startton weiter
               </button>
             )}
@@ -430,6 +465,7 @@ export default function Guide({
         ) : mode === "rate" ? (
           <>
             <p>Wie hat sich dieser Ton angefühlt?</p>
+            <Preview note={pitch} label="Meinen Ton am Klavier hören" />
             <strong>
               {nameOf(pitch)} · {Math.round(hz(pitch))} Hz
             </strong>
@@ -462,6 +498,20 @@ export default function Guide({
               </div>
             )}
             {mode !== "review" && <p>{prompt}</p>}
+            {!busy && (
+              <Preview
+                key={step + choice}
+                duration={hum ? 3000 : 1500}
+                note={hum ? initial : choice}
+                label={hum ? "Beispiel anhören" : "Zielton anhören"}
+              />
+            )}
+            {hum && !busy && (
+              <small>
+                Das Beispiel zeigt nur die Dauer. Wähle selbst eine bequeme
+                Tonhöhe.
+              </small>
+            )}
             {!hum && (
               <small>
                 Übungston · {nameOf(choice)} · {Math.round(hz(choice))} Hz
@@ -565,10 +615,62 @@ export default function Guide({
           </>
         )}
         {message && <p role="alert">{message}</p>}
-        {hum && message && (
-          <button onClick={() => go("result")}>Ton selbst wählen</button>
+        {hum && !busy && mode !== "rate" && (
+          <button onClick={() => go("result")}>
+            {message
+              ? "Ton selbst wählen"
+              : "Weiter ohne Summen · Ton selbst wählen"}
+          </button>
         )}
       </article>
     </main>
+  );
+}
+
+function Preview({
+  note,
+  label,
+  duration = 1600,
+}: {
+  note: number;
+  label: string;
+  duration?: number;
+}) {
+  const [studio] = useState(() => new Studio());
+  const [playing, setPlaying] = useState(false);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => () => studio.stop(), [studio]);
+  async function play() {
+    setPlaying(true);
+    setFailed(false);
+    try {
+      await studio.playSequence([{ note, start: 0, duration, label: "" }]);
+    } catch {
+      setFailed(true);
+    } finally {
+      studio.stop();
+      setPlaying(false);
+    }
+  }
+  return (
+    <div className="soundCheck">
+      <button className="hear" onClick={play} disabled={playing}>
+        <Volume2 size={17} />
+        {playing ? "Hör zu …" : label}
+      </button>
+      {failed && (
+        <small role="alert">
+          Wiedergabe unterbrochen. Tippe erneut auf den Ton.
+        </small>
+      )}
+      <details>
+        <summary>Kein Ton?</summary>
+        <small>
+          Erhöhe während der Tonprobe die Medienlautstärke. Prüfe den Stummmodus
+          und ob Bluetooth-Kopfhörer verbunden sind. Tippe dann erneut auf die
+          Tonprobe.
+        </small>
+      </details>
+    </div>
   );
 }

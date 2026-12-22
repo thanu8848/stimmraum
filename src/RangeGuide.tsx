@@ -32,8 +32,12 @@ export default function RangeGuide({
   history,
   finish,
   skip,
+  back,
+  previous,
   neighbor,
 }: {
+  back?: () => void;
+  previous?: Observation[];
   skip?: () => void;
   neighbor?: number;
   start: number;
@@ -49,8 +53,10 @@ export default function RangeGuide({
   });
   const [together, setTogether] = useState(false);
   const [demoStart, setDemoStart] = useState<number>();
-  const [rows, setRows] = useState<Observation[]>([]);
-  const [mode, setMode] = useState<Mode>(neighbor ? "ready" : "intro");
+  const [rows, setRows] = useState<Observation[]>(previous ?? []);
+  const [mode, setMode] = useState<Mode>(
+    previous?.length ? "end" : neighbor ? "ready" : "intro",
+  );
   const [retry, setRetry] = useState(false);
   const [message, setMessage] = useState("");
   const [trace, setTrace] = useState<Sample[]>([]);
@@ -284,6 +290,13 @@ export default function RangeGuide({
           {rows.length ? "Verwerfen" : "Abbrechen"}
         </button>
       </div>
+      {back && (
+        <button className="stepBack" onClick={back}>
+          {rows.length
+            ? "Zurück zum Startton · Runde verwerfen"
+            : "Zurück zum Startton"}
+        </button>
+      )}
       <article>
         {mode === "intro" ? (
           <>
@@ -332,6 +345,17 @@ export default function RangeGuide({
             {rows.length > 0 && (
               <>
                 <small>Vorschau mit deinen bisherigen Messungen</small>
+                {previous === rows &&
+                  !rows.some((o) => o.rating === "Anstrengend") && (
+                    <button
+                      onClick={() => {
+                        setRows([]);
+                        setMode("intro");
+                      }}
+                    >
+                      Bereich neu messen
+                    </button>
+                  )}
                 <Scale start={start} history={[...history, ...rows]} />
                 <button
                   className="start"

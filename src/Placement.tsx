@@ -7,6 +7,7 @@ import { Scale } from "./Scale";
 import ExercisePlayer from "./ExercisePlayer";
 import type { Profile, Observation } from "./rangeAnalysis";
 import {
+  questions,
   exercises,
   report,
   titles,
@@ -101,17 +102,20 @@ export default function Assessment({
   single,
   save,
   exit,
+  back,
 }: {
   profile: Profile;
   start: number;
   single: Single;
   save: (p: Profile, train?: boolean) => boolean;
   exit: () => void;
+  back: () => void;
 }) {
   const [stage, setStage] = useState<"range" | "ear" | "sing" | "report">(
     "range",
   );
   const [rows, setRows] = useState<Observation[]>([]);
+  const [quiz] = useState(questions);
   const [answers, setAnswers] = useState<(boolean | undefined)[]>([]);
   const [takes, setTakes] = useState<(Result | undefined)[]>([]);
   const [practice, train] = useState<number>();
@@ -146,8 +150,13 @@ export default function Assessment({
     return (
       <RangeGuide
         start={start}
+        previous={rows}
+        back={back}
         history={profile.history}
-        skip={() => setStage("ear")}
+        skip={() => {
+          setRows([]);
+          setStage("ear");
+        }}
         finish={(data) => {
           if (data) {
             setRows(data);
@@ -190,6 +199,19 @@ export default function Assessment({
               : "Abbrechen"}
         </button>
       </div>
+      {!practicing && !ear && (
+        <button
+          className="stepBack"
+          onClick={() => {
+            if (takes.length) {
+              setTakes(takes.slice(0, -1));
+              setStage("sing");
+            } else setStage("ear");
+          }}
+        >
+          {takes.length ? "Zurück zur letzten Aufgabe" : "Zurück zum Gehörtest"}
+        </button>
+      )}
       <article>
         {done ? (
           <>
@@ -235,6 +257,15 @@ export default function Assessment({
           </>
         ) : ear ? (
           <Ear
+            resume={practicing ? undefined : { quiz, answers }}
+            back={
+              practicing
+                ? undefined
+                : () => {
+                    setAnswers([]);
+                    setStage("range");
+                  }
+            }
             practice={practice}
             finish={(a) => {
               if (practicing) return train(undefined);

@@ -6,6 +6,10 @@ Ein lokaler Gesangscoach für Menschen, die beim Nachsingen Orientierung brauche
 
 **Stimme kennenlernen** führt beim Einstieg durch Startton, Stimmbereich, Gehörtest, vier Tonfolgen und ein kurzes Testlied. Gib beim Summen und im Bereichstest an, wie sich das Singen anfühlt. Die App misst die Tonhöhe. **Training starten** bleibt als direkter Einstieg verfügbar. Ein vorhandenes Profil lässt sich über **Frei üben → Stimmanalyse starten** neu einstufen.
 
+Mit **Klavierton testen** prüfst du vor dem ersten Mikrofonzugriff die Wiedergabe. **Beispiel anhören** zeigt die Dauer beim freien Summen. Deine eigene bequeme Tonhöhe bestimmst du selbst. **Meinen Ton am Klavier hören** spielt anschließend die gemessene Tonhöhe nach. Für „Mmm–Aa“ und „Ma–ma“ hörst du zwei Anschläge im Abstand von 1,5 Sekunden. Unter **Kein Ton?** findest du Hinweise zur Audioausgabe.
+
+**Zurück** ermöglicht das Wiederholen eines Schrittes. Beim Zurückgehen zur vorigen Aufgabe wird deren Versuch neu gewertet. **Abbrechen** verlässt die Einstufung ohne Speichern. Der Test `tests/soundcheck-browser.mjs` prüft das erzeugte Audiosignal vor dem Lautsprecherausgang und die Navigation mit simuliertem Mikrofon. Die hörbare Wiedergabe am iPhone ist zusätzlich am Gerät zu prüfen.
+
 **Übungstöne anhören** spielt die vorgeschlagene Lage auf dem Klavier vor. **Speichern und Training starten** übernimmt die Einstufung lokal. Hast du deinen Startton gerade im Bereichstest als leicht bestätigt, kannst du ihn direkt übernehmen oder noch einmal summen. Die übrigen Tagesstunden beginnen mit einem kurzen Check. Bei Abbruch vor dem Speichern bleibt dein bisheriges Profil erhalten.
 
 - Die Übungslage orientiert sich an benachbarten leichten Tönen rund um deinen Startton. Vorrang haben heutige Messungen. Danach zählen wiederholt leichte Töne oder die letzte zusammenhängende Messung. Ohne Bereich sind Vorschläge vorläufig. Bei einem bestätigten Ton übst du zunächst Rhythmus, bei zwei Tönen kleine Wechsel. Im Stimmprofil kannst du weitere Töne prüfen.

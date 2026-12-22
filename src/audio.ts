@@ -1,9 +1,18 @@
 /// <reference types="vite/client" />
-import { pianoTrack } from "./piano";
+import { pianoKey, pianoTrack } from "./piano";
 import type { SongCue } from "./song";
 import type { Cue } from "./timeline";
 import { createAnalyzer } from "./pitchTracker";
-import { hz } from "./pitch.ts";
+// Safari exposes this optional hint for routing Web Audio on mobile.
+function outputMode(type: "playback" | "auto") {
+  const session = (navigator as Navigator & { audioSession?: { type: string } })
+    .audioSession;
+  try {
+    if (session && session.type !== type) session.type = type;
+  } catch {
+    /* Older browsers use their default audio routing. */
+  }
+}
 
 export class Studio {
   private context?: AudioContext;
@@ -52,7 +61,22 @@ export class Studio {
 
   private async ready() {
     const ctx = (this.context ??= new AudioContext());
-    await ctx.resume();
+    let timeout: number | undefined;
+    try {
+      await Promise.race([
+        ctx.resume(),
+        new Promise<never>((_, reject) => {
+          timeout = window.setTimeout(
+            () => reject(new Error("Audio timeout")),
+            3500,
+          );
+        }),
+      ]);
+      if (ctx !== this.context || ctx.state !== "running")
+        throw new Error("Audio interrupted");
+    } finally {
+      window.clearTimeout(timeout);
+    }
     return ctx;
   }
 
@@ -61,29 +85,24 @@ export class Studio {
   }
 
   async playSequence(cues: Cue[], onStart?: (at: number) => void) {
+    if (!this.stream) outputMode("playback");
     const ctx = await this.ready();
-    const base = ctx.currentTime;
+    const base = ctx.currentTime + 0.06;
     let end = 0;
     for (const cue of cues) {
       if (cue.note === undefined) continue;
       const t = base + cue.start / 1000;
-      const stop = t + cue.duration / 1000;
-      const tone = ctx.createOscillator(),
-        gain = ctx.createGain();
-      tone.frequency.value = hz(cue.note);
-      gain.gain
-        .setValueAtTime(0, t)
-        .linearRampToValueAtTime(0.14, t + 0.04)
-        .setValueAtTime(0.14, stop - (cues.length === 1 ? 0.3 : 0.12))
-        .linearRampToValueAtTime(0, stop);
-      tone.connect(gain).connect(ctx.destination);
-      tone.start(t);
-      tone.stop(stop);
+      pianoKey(ctx, t, cue.note, cue.duration / 1000, 0.22);
       end = Math.max(end, cue.start + cue.duration);
     }
     this.mutedUntil = base + (end + 400) / 1000;
     onStart?.(performance.now());
     await new Promise((resolve) => window.setTimeout(resolve, end + 400));
+    if (
+      ctx === this.context &&
+      (ctx.state !== "running" || ctx.currentTime < base + end / 1000)
+    )
+      throw new Error("Playback interrupted");
   }
 
   async song(
@@ -148,6 +167,7 @@ export class Studio {
   ) {
     const id = ++this.request;
     if (!navigator.mediaDevices?.getUserMedia) throw new Error("insecure");
+    outputMode("auto");
     const ctx = await this.ready();
     if (id !== this.request) return false;
     const stream = await navigator.mediaDevices.getUserMedia({
@@ -205,6 +225,7 @@ export class Studio {
     this.take = undefined;
     this.input = undefined;
     this.mutedUntil = 0;
+    if (this.context) outputMode("auto");
     void this.context?.close();
     this.context = undefined;
   }

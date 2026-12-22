@@ -5,20 +5,31 @@ export default function Ear({
   lesson,
   practice,
   finish,
+  back,
+  resume,
 }: {
+  back?: () => void;
+  resume?: {
+    quiz: ReturnType<typeof questions>;
+    answers: (boolean | undefined)[];
+  };
   lesson?: "pairs" | "phrases";
   practice?: number;
   finish: (a: (boolean | undefined)[]) => void;
 }) {
   const [quiz] = useState(() =>
-    lesson
-      ? questions().slice(
-          lesson === "pairs" ? 0 : 6,
-          lesson === "pairs" ? 2 : 8,
-        )
-      : questions().slice(practice === -2 ? 6 : 0, practice === -1 ? 6 : 10),
+    resume
+      ? resume.quiz
+      : lesson
+        ? questions().slice(
+            lesson === "pairs" ? 0 : 6,
+            lesson === "pairs" ? 2 : 8,
+          )
+        : questions().slice(practice === -2 ? 6 : 0, practice === -1 ? 6 : 10),
   );
-  const [answers, setAnswers] = useState<(boolean | undefined)[]>([]);
+  const [answers, setAnswers] = useState<(boolean | undefined)[]>(
+    () => resume?.answers.slice(0, -1) ?? [],
+  );
   const [studio] = useState(() => new Studio());
   const [playing, setPlaying] = useState(false);
   const [heard, setHeard] = useState(false);
@@ -75,6 +86,25 @@ export default function Ear({
   }
   return (
     <>
+      {back && (
+        <button
+          className="stepBack"
+          onClick={() => {
+            if (!answers.length) return back();
+            run.current++;
+            studio.stop();
+            setPlaying(false);
+            setAnswers(answers.slice(0, -1));
+            choose("");
+            setHeard(false);
+            setError(false);
+          }}
+        >
+          {answers.length
+            ? "Zurück zur vorigen Höraufgabe"
+            : "Zurück zum Stimmbereich"}
+        </button>
+      )}
       <small className="counts">
         Höraufgabe {answers.length + 1} von {quiz.length} · Ohne Mikrofon
       </small>

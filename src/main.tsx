@@ -325,15 +325,23 @@ function App() {
             )}
         </nav>
       </header>
-      {assessment ? (
+      {assessment && (
         <Assessment
           {...assessment}
           profile={profile}
-          exit={() => setAssessment(undefined)}
+          back={() => {
+            setAssessment(undefined);
+            window.scrollTo(0, 0);
+          }}
+          exit={() => {
+            setGuide(false);
+            setAssessment(undefined);
+          }}
           save={(value, train) => {
             if (!saveProfile(value)) return false;
             change(value.start!);
             setAssessment(undefined);
+            setGuide(false);
             setShowProfile(!train);
             if (train) {
               navigate("lesson");
@@ -348,48 +356,52 @@ function App() {
             return true;
           }}
         />
+      )}
+      {guide ? (
+        <div hidden={!!assessment}>
+          <Guide
+            direct={() => {
+              setShowProfile(false);
+              setGuide(false);
+              navigate(guide === "first" ? "lesson" : "tools");
+            }}
+            onboarding={guide === "first"}
+            existing={!!profile.start}
+            initial={profile.start ?? target}
+            finish={(note, single) => {
+              if (note !== undefined && single) {
+                setAssessment({ start: note, single });
+                return;
+              }
+              if (note !== undefined) {
+                setShowProfile(false);
+                setScreen("tools");
+                change(note);
+                if (
+                  !saveProfile({
+                    ...profile,
+                    start: note,
+                    report:
+                      profile.report?.start === note
+                        ? profile.report
+                        : undefined,
+                  })
+                )
+                  setNotice(
+                    "Startton konnte nicht dauerhaft gespeichert werden.",
+                  );
+              }
+
+              setGuide(false);
+            }}
+          />
+        </div>
       ) : song ? (
         <Song
           coached={song === "coach"}
           profile={profile}
           target={target}
           back={() => setSong(false)}
-        />
-      ) : guide ? (
-        <Guide
-          direct={() => {
-            setShowProfile(false);
-            setGuide(false);
-            navigate(guide === "first" ? "lesson" : "tools");
-          }}
-          onboarding={guide === "first"}
-          existing={!!profile.start}
-          initial={profile.start ?? target}
-          finish={(note, single) => {
-            if (note !== undefined && single) {
-              setAssessment({ start: note, single });
-              setGuide(false);
-              return;
-            }
-            if (note !== undefined) {
-              setShowProfile(false);
-              setScreen("tools");
-              change(note);
-              if (
-                !saveProfile({
-                  ...profile,
-                  start: note,
-                  report:
-                    profile.report?.start === note ? profile.report : undefined,
-                })
-              )
-                setNotice(
-                  "Startton konnte nicht dauerhaft gespeichert werden.",
-                );
-            }
-
-            setGuide(false);
-          }}
         />
       ) : showProfile ? (
         <ProfilePage
