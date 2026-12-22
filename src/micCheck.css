@@ -1,0 +1,85 @@
+.micCheck article {
+  grid-template-columns: minmax(0, 1fr);
+}
+.micIcon {
+  padding: 18px;
+  border-radius: 22px;
+  background: #f2efff;
+  color: var(--purple);
+}
+.micCue {
+  font-size: clamp(23px, 5vw, 32px);
+  color: var(--purple);
+}
+.micCheck .recordOption {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+  letter-spacing: normal;
+  color: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.recordOption input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--purple);
+}
+.checkList,
+.signal {
+  width: min(100%, 500px);
+  text-align: left;
+}
+.checkList > div,
+.micRead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 15px;
+}
+.checkList > div {
+  border-bottom: 1px solid var(--border);
+  padding: 10px 0;
+}
+.checkList small.retry {
+  color: #96420d;
+}
+.guide .checkList button {
+  margin: 0;
+  padding: 8px 12px;
+}
+.signal svg {
+  width: 100%;
+  display: block;
+  background: linear-gradient(#f6f3ff, #f1f5ff);
+  border-radius: 14px;
+  margin: 15px 0;
+}
+.soundLevel {
+  background: #eeebf7;
+  height: 10px;
+  border-radius: 10px;
+  margin-top: 8px;
+  overflow: hidden;
+}
+.soundLevel div {
+  height: 100%;
+  background: #148466;
+}
+.micCheck a {
+  color: var(--purple);
+  padding: 8px;
+}
+.micCheck summary {
+  cursor: pointer;
+  color: var(--purple);
+  font-weight: 600;
+  text-align: center;
+  padding: 6px;
+}
+.micCheck details small {
+  margin-top: 5px;
+}

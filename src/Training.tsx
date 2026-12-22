@@ -6,6 +6,7 @@ import {
   Clock3,
   Headphones,
   Mic,
+  MicVocal,
   Music2,
   Piano,
   Sparkles,
@@ -32,7 +33,7 @@ export function Today({
 }: {
   profile: Profile;
   children: ReactNode;
-  open: (page: "lesson" | "tools" | "song" | "guide") => void;
+  open: (page: "lesson" | "tools" | "song" | "guide" | "check") => void;
 }) {
   const last = profile.lessons?.at(-1);
   const done = last?.day === today();
@@ -142,6 +143,10 @@ export function Today({
         <button onClick={() => open("guide")}>
           <Headphones />
           Stimmanalyse starten
+        </button>
+        <button onClick={() => open("check")}>
+          <MicVocal />
+          Mikrofon testen
         </button>
       </div>
     </main>

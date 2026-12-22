@@ -18,6 +18,7 @@ import {
   ArrowDown,
 } from "lucide-react";
 import { cents, direction, hz, nameOf, tolerance } from "./pitch";
+import MicCheck from "./MicCheck";
 import { Studio } from "./audio";
 import "./style.css";
 import PitchLane from "./PitchLane";
@@ -83,8 +84,12 @@ type Point = import("./analysis").Sample;
 
 function App() {
   const [guide, setGuide] = useState(false);
-  const [screen, setScreen] = useState<"home" | "lesson" | "tools">("home");
-  function navigate(screen: "home" | "lesson" | "tools" | "guide" | "song") {
+  const [screen, setScreen] = useState<"home" | "lesson" | "check" | "tools">(
+    "home",
+  );
+  function navigate(
+    screen: "home" | "lesson" | "check" | "tools" | "guide" | "song",
+  ) {
     stop();
     setError("");
     setPending(undefined);
@@ -274,6 +279,7 @@ function App() {
               </button>
             )}
           {screen !== "lesson" &&
+            screen !== "check" &&
             !assessment &&
             !guide &&
             !showProfile &&
@@ -295,6 +301,7 @@ function App() {
           {!song &&
             !assessment &&
             screen !== "lesson" &&
+            screen !== "check" &&
             (screen !== "tools" || guide || showProfile) && (
               <button onClick={() => help.current?.showModal()}>
                 <CircleHelp size={18} />
@@ -365,6 +372,8 @@ function App() {
         <Today profile={profile} open={navigate}>
           <Artwork />
         </Today>
+      ) : screen === "check" ? (
+        <MicCheck go={navigate} />
       ) : screen === "lesson" ? (
         <Training
           profile={profile}

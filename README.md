@@ -14,6 +14,18 @@ Ein lokaler Gesangscoach für Menschen, die beim Nachsingen Orientierung brauche
 - `src/profileStorage.ts` speichert unter `stimmraum.profile.v1` optional die letzten 60 abgeschlossenen Stunden mit Datum, Tagesstartton, Richtung, Übungsfolge, Liedzeile, vier oder fünf Gesangsergebnissen, optionalem Hörergebnis und Hinweis. Ein Abbruch speichert keine Stunde. **Profil löschen** entfernt auch den Verlauf. Browserdaten sind geräte- und herkunftsgebunden. Lokale Entwicklung und GitHub Pages haben getrennte Profile.
 - `APP_URL=http://127.0.0.1:5173/ node tests/training-browser.mjs` testet die Stunde in Chrome mit simuliertem Mikrofon bei laufendem Vite-Server. Mit `LESSON=second` prüft derselbe Test die längere Folgeeinheit.
 
+## Persönlicher Mikrofontest · Phase 3B.3
+
+**Frei üben → Mikrofon testen** prüft in etwa zwei Minuten, ob ein Signal ankommt und die App einer freien Stimme folgen kann. Für einen Vergleich mit einem Klavierton wähle **Ton treffen**. Der Mikrofontest erfordert weder Notennamen noch die Einschätzung der eigenen Treffsicherheit.
+
+Nach jeweils zwei Sekunden Vorlauf misst die App Stille, Summen, ein langes A, drei Ma-Zeitfenster, einen steigenden und einen fallenden Ton sowie eine frei gesungene Zeile. Der grüne Pegel zeigt die Signalstärke. Blau zeigt erkannte Tonhöhen, Grau unsichere Schätzungen. Der Verlauf wird pro Aufgabe skaliert. Du kannst im Ergebnis auf **Ansehen** gehen und einzelne Schritte wiederholen.
+
+Die Hinweise in `src/micAnalysis.ts` beruhen auf Signalpegel, übersteuerten Messpunkten, Anteil klarer Tonwerte, Lücken und Tonbewegung. Die App kann eine echte Pause nicht sicher von einem Erkennungsaussetzer unterscheiden. Bei „Ma“ prüft sie nur, ob in jedem Zeitfenster ein Ton erkennbar ist. Für die absolute Genauigkeit braucht es eine unabhängige Referenz.
+
+Der Test schreibt nichts in den Browserspeicher oder ins Stimmprofil. Nur nach aktivierter Aufnahme hält er pro Schritt eine WAV-Datei im Arbeitsspeicher bereit, sofern AudioWorklet verfügbar ist. Der Download ist freiwillig. Beim Wiederholen ersetzt der abgeschlossene Versuch den bisherigen. Beim Verlassen verfallen die Testdaten. Bereits heruntergeladene Dateien bleiben auf dem Gerät.
+
+`APP_URL=http://127.0.0.1:5173/ node tests/mic-browser.mjs /pfad/zum/vocadito-ordner` prüft bei laufendem Vite-Server in Chrome alle sieben Schritte, den Abbruch, die Mikrofonfreigabe und den optionalen Export. Ohne Datensatzpfad verwendet der Test nur generierte Signale.
+
 ## Technik und Aufbau
 
 - React und TypeScript mit Vite für die Oberfläche in src/main.tsx. SVG zeigt wenige hundert Messpunkte in skalierbaren Koordinaten. Canvas lohnt sich bei deutlich längeren Verläufen.

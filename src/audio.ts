@@ -112,8 +112,24 @@ export class Studio {
     });
   }
 
+  async checkClock(ms: number, record: boolean) {
+    const ctx = this.context;
+    if (!ctx) return;
+    if (record) {
+      try {
+        await this.prepareTake(ctx);
+      } catch {
+        this.cancelTake?.();
+      }
+    }
+    if (ctx !== this.context) return;
+    const entry = ctx.currentTime + 2;
+    if (record) this.capture?.port.postMessage({ entry, seconds: ms / 1000 });
+    return () => Math.round((ctx.currentTime - entry) * 1000);
+  }
+
   async start(
-    update: (note?: number, preview?: number) => void,
+    update: (note?: number, preview?: number, samples?: Float32Array) => void,
     ended: () => void,
   ) {
     const id = ++this.request;
@@ -158,7 +174,7 @@ export class Studio {
       }
       analyser.getFloatTimeDomainData(samples);
       const { note, preview } = track(samples);
-      update(note, preview);
+      update(note, preview, samples);
     }, 40);
     return true;
   }

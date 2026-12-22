@@ -4,6 +4,10 @@
 
 Prüfe getrennt, wie zuverlässig die App die Stimme hört, wie gut die Anweisungen funktionieren und ob der nächste Versuch leichter fällt. Ein verfehlter Zielton allein belegt keinen Messfehler.
 
+## Ohne Vorkenntnisse starten
+
+Öffne **Frei üben → Mikrofon testen** und folge den sieben Schritten. Achte auf zwei Dinge. Bewegt sich der Pegel, wenn du singst? Folgt die blaue Linie deiner Stimme? Du brauchst keinen bestimmten Ton zu treffen. Über **Ansehen** kannst du auffällige Schritte einzeln wiederholen. Zum Vergleich mit einem vorgespielten Zielton kannst du danach zu **Ton treffen** wechseln.
+
 ## Ein kurzer Durchgang pro Gerät
 
 1. Starte in einem ruhigen Raum mit kabelgebundenen Kopfhörern oder mit dem eingebauten Lautsprecher in moderater Lautstärke. Notiere Gerät, Browser und Audioausgabe. Behalte den Abstand zum Mikrofon möglichst bei.
