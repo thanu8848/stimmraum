@@ -158,6 +158,8 @@ Die Schwellen sind Startwerte. Pitchy analysiert einzelne periodische Signale vo
 
 ### Tonerkennung mit annotiertem Gesang testen
 
+[Phase 3B.1 · Vergleich von Pitchy, YIN, pYIN und CREPE Tiny](docs/tonerkennung-vergleich.md) mit Messergebnissen und Anleitung zur Reproduktion.
+
 [Kurzanleitung zum Praxistest mit echten Stimmen](docs/praxistest.md)
 
 Der optionale lokale Test verwendet [vocadito v3 von Bittner, Pasalo, Bosch, Meseguer Brocal und Rubinstein](https://zenodo.org/records/5578807) (CC BY 4.0). Das Archiv separat entpacken und FFmpeg bereitstellen. Die WAV-Dateien werden lokal für die Analyse in Mono bei 48 kHz gewandelt. Das Repository enthält keine Aufnahmen.
