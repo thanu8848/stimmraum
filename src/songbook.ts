@@ -1,5 +1,5 @@
 import { fitSong, melody, lines } from "./song.ts";
-import type { Profile } from "./rangeAnalysis.ts";
+import { latestLesson, type Profile } from "./rangeAnalysis.ts";
 
 type Row = { text: string; notes: number[]; lengths: number[] };
 function row(text: string, notes: number[], lengths: number[] = []): Row {
@@ -160,6 +160,56 @@ export const songbook = [
       ),
     ],
   ),
+  arrange("Hänschen klein", "Volksweise · Franz Wiedemann · Anfang", [
+    row(
+      "Häns- chen klein ging al- lein",
+      [7, 4, 4, 5, 2, 2],
+      [1, 1, 2, 1, 1, 2],
+    ),
+    row(
+      "in die wei- te Welt hi- nein",
+      [0, 2, 4, 5, 7, 7, 7],
+      [1, 1, 1, 1, 1, 1, 2],
+    ),
+    row("Stock und Hut steht ihm gut", [7, 4, 4, 5, 2, 2], [1, 1, 2, 1, 1, 2]),
+    row("ist gar wohl- ge- mut", [0, 4, 7, 7, 0], [2, 2, 1, 1, 2]),
+  ]),
+  arrange(
+    "Mary Had a Little Lamb",
+    "Traditionelle Melodie · Sarah J. Hale · erste Strophe",
+    [
+      row(
+        "Ma- ry had a lit- tle lamb",
+        [4, 2, 0, 2, 4, 4, 4],
+        [1, 1, 1, 1, 1, 1, 2],
+      ),
+      row(
+        "lit- tle lamb lit- tle lamb",
+        [2, 2, 2, 4, 7, 7],
+        [1, 1, 2, 1, 1, 2],
+      ),
+      row("Ma- ry had a lit- tle lamb its", [4, 2, 0, 2, 4, 4, 4, 4]),
+      row("fleece was white as snow", [2, 2, 4, 2, 0], [1, 1, 1, 1, 3]),
+    ],
+  ),
+  arrange("Jingle Bells", "James Lord Pierpont · Refrain, Schluss", [
+    row(
+      "Jin- gle bells jin- gle bells",
+      [4, 4, 4, 4, 4, 4],
+      [1, 1, 2, 1, 1, 2],
+    ),
+    row("jin- gle all the way", [4, 7, 0, 2, 4], [1, 1, 1, 1, 3]),
+    row(
+      "Oh what fun it is to ride",
+      [5, 5, 5, 5, 5, 4, 4],
+      [1, 1, 1, 1, 1, 1, 2],
+    ),
+    row(
+      "in a one horse o- pen sleigh",
+      [4, 4, 7, 7, 5, 2, 0],
+      [1, 1, 1, 1, 1, 1, 2],
+    ),
+  ]),
 ];
 export type Piece = (typeof songbook)[number];
 export function notesFor(piece: Piece, key: number, line?: number) {
@@ -189,8 +239,8 @@ const goals = {
   down: "Folge der Melodie in kleinen Schritten nach unten.",
 };
 function goalFor(profile: Profile): keyof typeof goals {
-  const last = profile.lessons?.at(-1);
-  if (last && (!profile.report || last.day >= profile.report.date)) {
+  const last = latestLesson(profile);
+  if (last) {
     const p = last.priority;
     if (p === "low" || p === "high" || p === "steady" || p === "duration")
       return p;

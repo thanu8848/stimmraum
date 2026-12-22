@@ -2,6 +2,19 @@
 
 Ein lokaler Gesangscoach für Menschen, die beim Nachsingen Orientierung brauchen.
 
+## Persönliche Ersteinstufung · Phase 3F
+
+**Stimme kennenlernen** führt beim Einstieg durch Startton, Stimmbereich, Gehörtest, vier Tonfolgen und ein kurzes Testlied. Gib beim Summen und im Bereichstest an, wie sich das Singen anfühlt. Die App misst die Tonhöhe. **Training starten** bleibt als direkter Einstieg verfügbar. Ein vorhandenes Profil lässt sich über **Frei üben → Stimmanalyse starten** neu einstufen.
+
+**Übungstöne anhören** spielt die vorgeschlagene Lage auf dem Klavier vor. **Speichern und Training starten** übernimmt die Einstufung lokal. Hast du deinen Startton gerade im Bereichstest als leicht bestätigt, kannst du ihn direkt übernehmen oder noch einmal summen. Die übrigen Tagesstunden beginnen mit einem kurzen Check. Bei Abbruch vor dem Speichern bleibt dein bisheriges Profil erhalten.
+
+- Die Übungslage orientiert sich an benachbarten leichten Tönen rund um deinen Startton. Vorrang haben heutige Messungen. Danach zählen wiederholt leichte Töne oder die letzte zusammenhängende Messung. Ohne Bereich sind Vorschläge vorläufig. Bei einem bestätigten Ton übst du zunächst Rhythmus, bei zwei Tönen kleine Wechsel. Im Stimmprofil kannst du weitere Töne prüfen.
+- Der Coach zeigt die Treffer pro Zielton aus der Einstufung oder der letzten Stunde. Für **wiederholt getroffen** braucht er mindestens drei verwertbare Beobachtungen, Treffer in zwei Aufgaben und mindestens 80 % Treffer. Zu kurze und unklare Signale bleiben in dieser Übersicht offen.
+- Ein leichter Ton in höchstens zwei Halbtönen Abstand zum Startton wird gezielt geübt, wenn die Trefferquote bei mindestens drei Beobachtungen unter 75 % liegt und er in mindestens zwei Aufgaben verfehlt wurde. Die aktuellere Auswertung hat auch bei mehreren Durchgängen am selben Tag Vorrang. Die Schwellen dienen der Übungsauswahl. Ein Stimmfach lässt sich daraus nicht bestimmen.
+- Das Profil speichert Ergebnisse und Zähler im lokalen Browserspeicher. Tonkurven und Audio werden dafür nicht gespeichert. Ältere Profile bleiben nutzbar. **Einstufung wiederholen** startet nach einem Teilergebnis einen neuen Durchlauf.
+
+`npm test` prüft die Trainingsregeln. `APP_URL=http://127.0.0.1:5173/ node tests/onboarding-browser.mjs` prüft bei laufendem Entwicklungsserver in Chrome den Einstieg mit einem simulierten Mikrofon bis zur ersten Aufgabe und das erneute Öffnen des Profils.
+
 ## Automatisch üben · Phase 3E
 
 Tippe nach dem Aufwärmen in der Tagesstunde auf **Automatisch üben**. Die Serie führt ab der gewählten Gesangsaufgabe durch die restliche Stunde. Einzelversuche und die Einstufung bleiben separat verfügbar. In einer Zusatzübung gilt die Serie nur für diese Aufgabe. Im Song-Modus kannst du eine Zeile oder das ganze Stück wählen. Ganze Stücke übst du in Abschnitten von bis zu zwei Zeilen. Die Tonart bleibt innerhalb der Serie gleich.
@@ -41,6 +54,9 @@ Die neuen einstimmigen Übefassungen in `src/songbook.ts` nutzen gemeinfreie Vor
 - **Frère Jacques** · einstimmige Fassung des französischen Kanons. [Herkunft beim Liederprojekt](https://liederprojekt.org/lied30297-Bruder_Jakob.html)
 - **O Tannenbaum** · erste Strophe der Volksweise in der Fassung mit „treu“. [Herkunft beim Liederprojekt](https://liederprojekt.org/lied31670-O_Tannenbaum.html)
 - **Auld Lang Syne** · schottische Melodie, erste Strophe nach Robert Burns. [Zur Überlieferung bei der Library of Congress](https://blogs.loc.gov/folklife/2013/12/auld-acquaintance-for-the-new-year-burnss-auld-lang-syne/)
+- **Hänschen klein** · Anfang der Volksweise mit Text von Franz Wiedemann. [Herkunft beim Liederprojekt](https://www.liederprojekt.org/lied30300-Haenschen_klein_ging_allein.html)
+- **Mary Had a Little Lamb** · erste Strophe mit traditioneller Melodie und Text von Sarah Josepha Hale. [Schulliederbuch von 1834 bei der Library of Congress](https://wwws.loc.gov/rr/rarebook/digitalcoll/digitalcoll-children.html)
+- **Jingle Bells** · Schluss des Refrains nach James Pierpont. [Zur Geschichte bei der Library of Congress](https://blogs.loc.gov/music/2010/12/jingle-bells/)
 
 Bei neuen Liedern sind Melodie, Text und gegebenenfalls Bearbeitung und Aufnahme getrennt zu prüfen. Eigenes Nachspielen allein genügt bei geschützten Vorlagen nicht für eine Veröffentlichung. Siehe [§ 19a UrhG](https://www.gesetze-im-internet.de/urhg/__19a.html) und [§ 64 UrhG](https://www.gesetze-im-internet.de/urhg/__64.html).
 
@@ -61,7 +77,7 @@ Mit `COACH=1 APP_URL=http://127.0.0.1:5173/ node tests/training-browser.mjs` tes
 - `src/exerciseLibrary.ts` liefert die gemeinsamen Tonfolgen und Liedpassagen für Training und Einstufung. Vier Varianten wechseln zwischen Halten, Öffnen, erneutem Einsatz und gleichmäßigem Singen. Dazu kommen kleine Schritte, Rückkehr zum ersten Ton, Dreitonfolgen oder ein Wechsel nach zwei gleichen Tönen. Die vier Zeilen des Lieds wechseln passend zur Richtung. Bei nur einem bestätigten Ton liegt der Schwerpunkt auf dem Puls.
 - `src/session.ts` hält den Ablauf nach dem Summen fest. Nur bestätigte Versuche führen weiter. Hörantworten werden getrennt gezählt. Der nächste Plan entsteht nach dem Abschluss. Die letzte Einstufung kann Tonpaare, Melodievergleich oder einen Halteton priorisieren.
 - `src/lesson.ts` plant anhand von Startton, Bereich, Einstufung und letzter Stunde. Liegt der gespeicherte Startton höchstens einen Halbton neben dem heutigen Summen, bleibt er der Ausgangston. Ohne bestätigten Bereich werden höchstens die direkten Nachbartöne ausprobiert. Als anstrengend markierte Töne werden ausgespart. Ein einzelner bestätigter Ton ergibt zunächst eine einstimmige Rhythmusübung.
-- Nach mindestens drei Treffern bei vier auswertbaren Tönen sowohl auf „La“ als auch mit Text wechselt die Richtung der nächsten Einheit. Sonst bleibt der Schwerpunkt erhalten. Das ist eine erste Trainingsregel. Unklare Signale werden nicht als Fehler gezählt.
+- Ohne gezielte Tonempfehlung wechselt nach mindestens drei Treffern bei vier auswertbaren Tönen sowohl auf „La“ als auch mit Text die Richtung der nächsten Einheit. Sonst bleibt der Schwerpunkt erhalten. Das ist eine erste Trainingsregel. Unklare Signale werden nicht als Fehler gezählt.
 - `src/Training.tsx` führt durch die Stunde. `src/ExercisePlayer.tsx` teilt Klavier, Zeitsteuerung und Rückmeldung mit der Einstufung.
 - `src/profileStorage.ts` speichert unter `stimmraum.profile.v1` optional die letzten 60 abgeschlossenen Stunden mit Datum, Tagesstartton, Richtung, Übungsfolge, Liedzeile, vier oder fünf Gesangsergebnissen, optionalem Hörergebnis und Hinweis. Ein Abbruch speichert keine Stunde. **Profil löschen** entfernt auch den Verlauf. Browserdaten sind geräte- und herkunftsgebunden. Lokale Entwicklung und GitHub Pages haben getrennte Profile.
 - `APP_URL=http://127.0.0.1:5173/ node tests/training-browser.mjs` testet die Stunde in Chrome mit simuliertem Mikrofon bei laufendem Vite-Server. Mit `LESSON=second` prüft derselbe Test die längere Folgeeinheit.
@@ -127,7 +143,7 @@ Nach Startton und Stimmbereich folgen drei weitere Stationen. Mit einem gespeich
 - Vier Klavierfolgen prüfst du auf „Ma“ in deiner Lage. Nach drei Klicks singst du allein. Die Auswertung trennt das Treffen des Zieltons vom Abstand zwischen zwei stabilen Tönen. Eine über die ganze Folge verschobene Melodie kann also richtige Abstände haben.
 - Das Testlied „Hell wird der Tag“ besteht aus vier Zeilen. Die letzte hörst du ohne Tonbalken und siehst deine Tonkurve erst danach. Die App bewertet die Tonhöhe in festen Zeitfenstern. Sie erkennt weder die Aussprache noch die Ursache einer Abweichung.
 
-Bei drei oder mehr bestätigten Nachbartönen passt die App die Aufgaben bei Bedarf an den engeren Bereich an. Ohne ausreichende Messung bleibt die Lage vorläufig. Nach „Anstrengend“ in dieser Runde folgt nur noch der Hörtest.
+Bei weniger als drei bestätigten Tönen werden die Aufgaben auf den Rhythmus oder einen einzelnen Tonwechsel begrenzt, sofern ein Bereich gemessen wurde. Ohne ausreichende Messung bleibt die Lage vorläufig. Nach „Anstrengend“ in dieser Runde folgt nur noch der Hörtest.
 
 Die Auswertung in `src/assessment.ts` lässt unklare Signale und ausgelassene Aufgaben offen. Empfehlungen erfordern mindestens drei verwertbare Beobachtungen, Fehler in mindestens zwei Aufgaben und eine Trefferquote unter 75 %. Ab 80 % mit mindestens drei Beobachtungen wird eine Stärke angezeigt. Diese Schwellen sind Übungshilfen. Die letzte Zeile ist eine einzelne Beobachtung. **Jetzt üben** verändert die Wertung nicht. **Im Stimmprofil speichern** übernimmt Startton, Bereichsmessungen und die letzte Auswertung lokal. Tonkurven und Audio der Einstufung werden nicht dauerhaft gespeichert.
 

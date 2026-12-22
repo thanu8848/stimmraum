@@ -197,3 +197,24 @@
   color: var(--purple);
   border-color: #d6c9ff;
 }
+.invitation .skipPlacement {
+  display: flex;
+  width: auto;
+  font-size: 15px;
+  color: #513b86;
+  border: none;
+  background: transparent;
+  margin: 12px 0 0;
+  min-height: 40px;
+  padding: 6px 0;
+}
+.dailyNotes {
+  margin-top: 14px;
+  color: #50349a;
+  font-weight: 600;
+}
+@media (max-width: 740px) {
+  .invitation .skipPlacement {
+    margin: 8px auto 0;
+  }
+}

@@ -1,11 +1,21 @@
 import { priority, priorities, type Priority } from "./coach.ts";
-import { connected, summarize, today, type Profile } from "./rangeAnalysis.ts";
+import {
+  practiceRange,
+  latestLesson,
+  today,
+  type Profile,
+} from "./rangeAnalysis.ts";
 import {
   exercise,
   type ExerciseId,
   type Direction,
 } from "./exerciseLibrary.ts";
-import type { Result, Counts } from "./assessment.ts";
+import {
+  noteEvidence,
+  type NoteEvidence,
+  type Result,
+  type Counts,
+} from "./assessment.ts";
 
 export type Focus = Direction;
 export type LessonResult = {
@@ -13,6 +23,7 @@ export type LessonResult = {
   start: number;
   focus: Focus;
   scores: Counts[];
+  byNote?: NoteEvidence[];
   feedback: string;
   priority?: Priority;
   rotation?: number;
@@ -33,8 +44,8 @@ export const focusTitle = {
 };
 
 export function focusFor(profile: Profile): Focus {
-  const last = profile.lessons?.at(-1);
-  if (last && (!profile.report || last.day >= profile.report.date)) {
+  const last = latestLesson(profile);
+  if (last) {
     const [la, text] = last.scores.slice(-2);
     if (la.total === 4 && text.total === 4 && la.hit >= 3 && text.hit >= 3)
       return last.focus === "up" ? "down" : "up";
@@ -48,18 +59,48 @@ export function focusFor(profile: Profile): Focus {
 }
 
 export function lessonPlan(profile: Profile, start: number) {
-  const focus = focusFor(profile);
-  const { training, repeated, blocked } = summarize(profile.history, start);
-  const stable = connected(start, repeated);
-  const known = training.length ? training : stable;
+  const {
+    notes: known,
+    source,
+    blocked,
+  } = practiceRange(profile.history, start);
+  const recent = latestLesson(profile);
+  const latest = recent ?? profile.report;
+  const challenge =
+    latest?.start === start
+      ? latest.byNote
+          ?.filter(
+            (r) =>
+              r.total >= 3 &&
+              r.missedTasks >= 2 &&
+              r.hit / r.total < 0.75 &&
+              known.includes(r.note) &&
+              Math.abs(start - r.note) <= 2,
+          )
+          .sort((a, b) => a.hit / a.total - b.hit / b.total)[0]?.note
+      : undefined;
   if (blocked.has(start)) return;
+  const focus =
+    challenge !== undefined && challenge !== start
+      ? challenge > start
+        ? "up"
+        : "down"
+      : focusFor(profile);
   // Prefer measured neighbours. Without a range, try one semitone on each side.
   const nearby = known.length
     ? known
     : [start - 1, start, start + 1].filter(
         (n) => n >= 36 && n <= 84 && !blocked.has(n),
       );
-  const i = Math.max(0, Math.min(nearby.length - 3, nearby.indexOf(start) - 1));
+  // A weak but comfortable target can be practised next to the start.
+  const shift =
+    challenge !== undefined && Math.abs(challenge - start) === 2
+      ? Math.sign(challenge - start)
+      : 0;
+  const i = Math.max(
+    0,
+    Math.min(nearby.length - 3, nearby.indexOf(start) - 1 + shift),
+  );
   const notes = nearby.slice(i, i + 3);
   const low = notes[0],
     high = notes.at(-1)!;
@@ -75,12 +116,9 @@ export function lessonPlan(profile: Profile, start: number) {
   const row = previousRow === firstRow ? firstRow + 2 : firstRow;
   const scale = [low, mid, high];
   const up = focus === "up";
-  const tip = profile.report?.tips[0]?.skill;
+  const tip = recent ? undefined : profile.report?.tips[0]?.skill;
   const prep: ExerciseId[] = ["hold", "open", "repeat", "steady"];
-  const emphasis =
-    last && (!profile.report || last.day >= profile.report.date)
-      ? last.priority
-      : undefined;
+  const emphasis = recent?.priority;
   const warm =
     emphasis === "steady"
       ? "steady"
@@ -88,9 +126,11 @@ export function lessonPlan(profile: Profile, start: number) {
         ? "hold"
         : emphasis === "high" || emphasis === "low"
           ? "open"
-          : tip === "steady" && rotation === 0
-            ? "steady"
-            : prep[rotation];
+          : tip === "single"
+            ? "repeat"
+            : tip === "steady"
+              ? "steady"
+              : prep[rotation];
   const ids: ExerciseId[] = [warm];
   if (notes.length === 1) ids.push("pulse");
   else {
@@ -100,8 +140,12 @@ export function lessonPlan(profile: Profile, start: number) {
     const movement =
       rotation === 2 && notes.length < 3 ? focus : sequence[rotation];
     // Isolate the first change before a three-note run or a return.
-    if (movement !== focus && rotation !== 3) ids.push(focus);
-    ids.push(movement);
+    if (challenge !== undefined && challenge !== start && notes.length === 3) {
+      ids.push(challenge > start ? "rise" : "fall");
+    } else {
+      if (movement !== focus && rotation !== 3) ids.push(focus);
+      ids.push(movement);
+    }
   }
   ids.push("la", "text");
   const tasks = ids.map((id) => exercise(id, start, scale, row));
@@ -120,6 +164,8 @@ export function lessonPlan(profile: Profile, start: number) {
     focus,
     tasks,
     verified: known.length > 0,
+    source: known.length ? source : "Vorläufig nach Startton",
+    challenge,
     notes,
     rotation,
     row,
@@ -176,6 +222,7 @@ export function summarizeLesson(
     start,
     focus,
     scores,
+    byNote: noteEvidence(takes),
     feedback: key ? priorities[key] + " " + feedback : feedback,
     ...(key ? { priority: key } : {}),
   };
@@ -183,6 +230,7 @@ export function summarizeLesson(
 export function withLesson(profile: Profile, lesson: LessonResult): Profile {
   return {
     ...profile,
+    ...(profile.assessmentLatest ? { assessmentLatest: false } : {}),
     start: profile.start ?? lesson.start,
     lessons: [...(profile.lessons ?? []), lesson].slice(-60),
   };

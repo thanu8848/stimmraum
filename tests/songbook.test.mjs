@@ -83,7 +83,13 @@ test("Coach recommends a real transition, repeat or held ending for each priorit
     { ...p, report: { date: today(), tips: [{ skill: "jumps" }] } },
     60,
   );
-  assert.equal(jumps.piece, songbook[3]);
+  const jumpLine = lineFor(jumps);
+  assert.ok(
+    jumpLine.some(
+      (c, i) => i > 0 && Math.abs(c.note - jumpLine[i - 1].note) === 7,
+    ),
+  );
+  assert.ok(jumps.distance <= 4);
 });
 test("A narrow measured range can fit a line even when a whole song would not fit", () => {
   const profile = {

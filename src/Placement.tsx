@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import Ear from "./Ear";
 import { nameOf } from "./pitch";
 import RangeGuide from "./RangeGuide";
+import VoicePlan from "./VoicePlan";
 import { Scale } from "./Scale";
 import ExercisePlayer from "./ExercisePlayer";
 import type { Profile, Observation } from "./rangeAnalysis";
@@ -104,7 +105,7 @@ export default function Assessment({
   profile: Profile;
   start: number;
   single: Single;
-  save: (p: Profile) => boolean;
+  save: (p: Profile, train?: boolean) => boolean;
   exit: () => void;
 }) {
   const [stage, setStage] = useState<"range" | "ear" | "sing" | "report">(
@@ -123,6 +124,21 @@ export default function Assessment({
   const rest = blocked || rows.some((r) => r.rating === "Anstrengend");
   const index = practice ?? takes.length;
   const value = report(start, notes, single, answers, takes);
+  const partial =
+    !verified ||
+    notes.length < 3 ||
+    !single.total ||
+    answers.filter((a) => a !== undefined).length < 10 ||
+    takes.filter((t) => t?.some((c) => c.verdict !== "Unklar")).length < 8 ||
+    !value.counts.melody.total ||
+    !(value.counts.song.total + value.counts.blind.total);
+  const updated = {
+    ...profile,
+    start,
+    history,
+    report: { ...value, partial },
+    assessmentLatest: true,
+  };
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [stage, index, practice]);
@@ -184,6 +200,13 @@ export default function Assessment({
                 ausgelassen.
               </p>
             )}
+            {partial && (
+              <small>
+                Teilergebnis · Offene Bereiche zählen nicht als Fehler. Du
+                kannst die Einstufung später erneut machen.
+              </small>
+            )}
+            {!rest && <VoicePlan profile={updated} detail />}
             <ReportView value={value} train={rest ? undefined : train} />
             {history.length > 0 && <Scale start={start} history={history} />}
             <small>
@@ -195,11 +218,17 @@ export default function Assessment({
                 Speichern fehlgeschlagen. Prüfe den Browserspeicher.
               </p>
             )}
+            {!rest && (
+              <button
+                className="start"
+                onClick={() => setError(!save(updated, true))}
+              >
+                Speichern und Training starten
+              </button>
+            )}
             <button
-              className="start"
-              onClick={() =>
-                setError(!save({ ...profile, start, history, report: value }))
-              }
+              className={rest ? "start" : ""}
+              onClick={() => setError(!save(updated))}
             >
               Im Stimmprofil speichern
             </button>
@@ -229,6 +258,7 @@ export default function Assessment({
             {!practicing && (
               <>
                 <small>
+                  {notes.length === 1 ? "Wir bleiben auf einem Ton. " : ""}
                   {span(notes)} ·{" "}
                   {verified
                     ? "In deiner gemessenen Lage"

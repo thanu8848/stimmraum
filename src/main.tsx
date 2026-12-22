@@ -30,6 +30,7 @@ import ProfilePage from "./Profile";
 import { readProfile, writeProfile } from "./profileStorage";
 import { Today, Training } from "./Training";
 import {
+  easy,
   measure,
   today,
   type Profile,
@@ -83,7 +84,8 @@ function Artwork() {
 type Point = import("./analysis").Sample;
 
 function App() {
-  const [guide, setGuide] = useState(false);
+  const [guide, setGuide] = useState<boolean | "first">(false);
+  const [freshStart, setFreshStart] = useState<number>();
   const [screen, setScreen] = useState<"home" | "lesson" | "check" | "tools">(
     "home",
   );
@@ -93,6 +95,7 @@ function App() {
       | "lesson"
       | "check"
       | "tools"
+      | "first"
       | "guide"
       | "song"
       | "coachSong",
@@ -101,7 +104,9 @@ function App() {
     setError("");
     setPending(undefined);
     setNotice("");
-    if (screen === "guide") setGuide(true);
+    setFreshStart(undefined);
+    if (screen === "first") setGuide("first");
+    else if (screen === "guide") setGuide(true);
     else if (screen === "coachSong") {
       setScreen("home");
       setSong("coach");
@@ -325,11 +330,21 @@ function App() {
           {...assessment}
           profile={profile}
           exit={() => setAssessment(undefined)}
-          save={(value) => {
+          save={(value, train) => {
             if (!saveProfile(value)) return false;
             change(value.start!);
             setAssessment(undefined);
-            setShowProfile(true);
+            setShowProfile(!train);
+            if (train) {
+              navigate("lesson");
+              const check = value.history
+                .slice(profile.history.length)
+                .reverse()
+                .find((o) => o.note === value.start);
+              if (check && easy(check) && check.day === today())
+                setFreshStart(value.start);
+            }
+            window.scrollTo(0, 0);
             return true;
           }}
         />
@@ -345,8 +360,9 @@ function App() {
           direct={() => {
             setShowProfile(false);
             setGuide(false);
-            navigate("tools");
+            navigate(guide === "first" ? "lesson" : "tools");
           }}
+          onboarding={guide === "first"}
           existing={!!profile.start}
           initial={profile.start ?? target}
           finish={(note, single) => {
@@ -356,9 +372,17 @@ function App() {
               return;
             }
             if (note !== undefined) {
+              setShowProfile(false);
               setScreen("tools");
               change(note);
-              if (!saveProfile({ ...profile, start: note }))
+              if (
+                !saveProfile({
+                  ...profile,
+                  start: note,
+                  report:
+                    profile.report?.start === note ? profile.report : undefined,
+                })
+              )
                 setNotice(
                   "Startton konnte nicht dauerhaft gespeichert werden.",
                 );
@@ -381,6 +405,10 @@ function App() {
 
             setShowProfile(false);
           }}
+          train={() => {
+            setShowProfile(false);
+            navigate("lesson");
+          }}
           redo={() => setGuide(true)}
         />
       ) : screen === "home" ? (
@@ -391,6 +419,7 @@ function App() {
         <MicCheck go={navigate} />
       ) : screen === "lesson" ? (
         <Training
+          freshStart={freshStart}
           openSong={() => navigate("coachSong")}
           profile={profile}
           save={saveProfile}
@@ -593,9 +622,10 @@ function App() {
           <>
             <h2>Dein tägliches Training</h2>
             <p>
-              Beginne mit „Training starten“. Summe frei und bestätige, dass
-              sich der Ton gut anfühlt. Dann hörst du zuerst dem Klavier zu und
-              singst nach drei Klicks allein.
+              Beginne mit der persönlichen Einstufung oder starte direkt ins
+              Training. Summe frei und bestätige, dass sich der Ton gut anfühlt.
+              Dann hörst du zuerst dem Klavier zu und singst nach drei Klicks
+              allein.
             </p>
             <p>
               Die farbigen Balken zeigen Tonhöhe und Dauer. Grün bedeutet

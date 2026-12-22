@@ -29,11 +29,13 @@ const titles = {
 
 export default function Guide({
   initial,
+  onboarding,
   existing,
   direct,
   finish,
 }: {
   initial: number;
+  onboarding?: boolean;
   existing?: boolean;
   direct: () => void;
   finish: (note?: number, single?: import("./assessment").Single) => void;
@@ -245,7 +247,11 @@ export default function Guide({
       <div className="guideTop">
         <label>1/5 · STARTTON</label>
         <button onClick={() => (intro ? direct() : finish())}>
-          {intro ? "Direkt üben" : "Abbrechen"}
+          {intro
+            ? onboarding
+              ? "Direkt zum Training"
+              : "Direkt üben"
+            : "Abbrechen"}
         </button>
       </div>
       <div className="steps" aria-hidden="true">
@@ -291,6 +297,12 @@ export default function Guide({
               Du singst zuerst frei vor. Danach testen wir, wie gut du deinen
               vorgeschlagenen Ton beim Singen triffst.
             </p>
+            {onboarding && (
+              <small>
+                Wir unterscheiden, welche Töne sich leicht anfühlen und welche
+                du nach Gehör triffst. Daraus planen wir deine erste Stunde.
+              </small>
+            )}
             <div className="journey">
               {[
                 ["3 × Mmm", "Frei summen"],
@@ -310,6 +322,11 @@ export default function Guide({
             <button className="start" onClick={() => go("hum")}>
               Los geht’s <ArrowRight />
             </button>
+            {onboarding && (
+              <button className="plain" onClick={() => finish()}>
+                Zur Startseite
+              </button>
+            )}
             {existing && (
               <button onClick={() => finish(initial, { hit: 0, total: 0 })}>
                 Mit gespeichertem Startton weiter

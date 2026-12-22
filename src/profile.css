@@ -132,3 +132,42 @@ nav .profileLink {
 .guide .phrase {
   margin: 14px auto;
 }
+.voicePlan {
+  display: grid;
+  gap: 10px;
+  width: min(100%, 520px);
+  padding: 18px;
+  background: #f6f3ff;
+  color: #473773;
+  border-radius: 18px;
+  text-align: center;
+  justify-items: center;
+  grid-template-columns: minmax(0, 1fr);
+}
+.voicePlan p {
+  font-size: 15px;
+  line-height: 1.45;
+  margin: 0;
+}
+.voicePlan strong {
+  text-wrap: balance;
+  font-size: 17px;
+}
+.voicePlan button {
+  margin: 0 auto;
+}
+.toneScores {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.toneScores span {
+  background: white;
+  border-radius: 10px;
+  padding: 8px;
+  font-size: 14px;
+}
+.toneScores b {
+  display: block;
+}

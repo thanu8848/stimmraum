@@ -70,7 +70,14 @@ try {
   await click("Beenden");
   await click("Zur Startseite");
   await click("Song-Modus");
-  for (const name of ["Frère Jacques", "O Tannenbaum", "Auld Lang Syne"]) {
+  for (const name of [
+    "Frère Jacques",
+    "O Tannenbaum",
+    "Auld Lang Syne",
+    "Hänschen klein",
+    "Mary Had a Little Lamb",
+    "Jingle Bells",
+  ]) {
     await page.getByLabel("Kostenlose Lieder").selectOption(name);
     await width();
     await click("Automatisch üben");

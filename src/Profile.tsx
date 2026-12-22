@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { ArrowRight } from "lucide-react";
+import VoicePlan from "./VoicePlan";
 import { Scale } from "./Scale";
 import { nameOf, hz } from "./pitch";
-import { summarize, type Profile } from "./rangeAnalysis";
+import { summarize, today, type Profile } from "./rangeAnalysis";
 import { ReportView } from "./Placement";
 import RangeGuide from "./RangeGuide";
 import "./profile.css";
@@ -13,6 +14,7 @@ type Props = {
   save: (p: Profile) => boolean;
   back: (note?: number) => void;
   redo: () => void;
+  train: () => void;
   home: boolean;
 };
 export default function ProfilePage({
@@ -21,6 +23,7 @@ export default function ProfilePage({
   save,
   back,
   redo,
+  train,
   home,
 }: Props) {
   const [round, setRound] = useState<"range" | "phrase" | undefined>();
@@ -98,6 +101,18 @@ export default function ProfilePage({
             >
               Stimmbereich erkunden <ArrowRight size={18} />
             </button>
+            <VoicePlan profile={profile} detail />
+            {profile.report &&
+              !history.some(
+                (o) => o.rating === "Anstrengend" && o.day === today(),
+              ) && <button onClick={train}>Zum Tagestraining</button>}
+            {(!profile.report || profile.report.partial) && (
+              <button onClick={redo}>
+                {profile.report
+                  ? "Einstufung wiederholen"
+                  : "Persönliche Einstufung starten"}
+              </button>
+            )}
             <Scale start={start} history={history} />
             {!!profile.lessons?.length && (
               <details className="pastReport">
@@ -112,7 +127,11 @@ export default function ProfilePage({
                       <strong>
                         {l.day.split("-").reverse().join(".")} ·{" "}
                         {nameOf(l.start)} ·{" "}
-                        {l.focus === "up" ? "Aufwärts" : "Abwärts"}
+                        {l.exercises?.includes("pulse")
+                          ? "Auf einem Ton"
+                          : l.focus === "up"
+                            ? "Aufwärts"
+                            : "Abwärts"}
                       </strong>
                       <p>{l.feedback}</p>
                     </div>

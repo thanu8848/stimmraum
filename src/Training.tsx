@@ -20,6 +20,7 @@ import { type Result } from "./assessment";
 import { focusFor, focusTitle, phases, lessonPlan, withLesson } from "./lesson";
 import { begin, current, accept, heard, type Session } from "./session";
 import Ear from "./Ear";
+import VoicePlan from "./VoicePlan";
 import { recommend } from "./songbook";
 import { lines } from "./song";
 import ExercisePlayer from "./ExercisePlayer";
@@ -36,17 +37,33 @@ export function Today({
   profile: Profile;
   children: ReactNode;
   open: (
-    page: "coachSong" | "lesson" | "tools" | "song" | "guide" | "check",
+    page:
+      | "first"
+      | "coachSong"
+      | "lesson"
+      | "tools"
+      | "song"
+      | "guide"
+      | "check",
   ) => void;
 }) {
   const last = profile.lessons?.at(-1);
+  const first = !profile.report && !last;
   const songTip = last && recommend(profile, last.start);
   const done = last?.day === today();
   const preview = lessonPlan(profile, profile.start ?? 60);
   const focus = preview?.focus ?? focusFor(profile);
   const short = preview?.notes.length === 1;
-  const agenda = [...phases];
-  if (preview?.listening) agenda[1] = "Hören und nachsingen";
+  const agenda = first
+    ? [
+        "Deinen Startton finden",
+        "Stimmbereich erkunden",
+        "Töne unterscheiden",
+        "Melodien nachsingen",
+        "Ein Testlied singen",
+      ]
+    : [...phases];
+  if (!first && preview?.listening) agenda[1] = "Hören und nachsingen";
   return (
     <main className="today">
       <div className="dayTitle">
@@ -59,41 +76,66 @@ export function Today({
             })
             .toUpperCase()}
         </label>
-        <h1>{done ? "Heute schon gesungen" : "Dein Training für heute"}</h1>
+        <h1>
+          {first
+            ? "Deine erste Gesangsstunde"
+            : done
+              ? "Heute schon gesungen"
+              : "Dein Training für heute"}
+        </h1>
       </div>
       <article className="daily">
         <div className="invitation">
           <div className="duration">
             <Clock3 size={17} />
-            {preview?.listening || preview?.tasks.length === 5
-              ? "Ca. 4–6 Minuten"
-              : "Ca. 3–5 Minuten"}{" "}
+            {first
+              ? "Einstufung"
+              : preview?.listening || preview?.tasks.length === 5
+                ? "Ca. 4–6 Minuten"
+                : "Ca. 3–5 Minuten"}{" "}
             <span>·</span> 5 Abschnitte
           </div>
           <h2>
-            {!profile.start
-              ? "Von deinem ersten Ton zur Liedzeile"
-              : short
-                ? "Gleichmäßig singen"
-                : focusTitle[focus]}
+            {first
+              ? "Welche Töne liegen dir?"
+              : !profile.start
+                ? "Von deinem ersten Ton zur Liedzeile"
+                : short
+                  ? "Gleichmäßig singen"
+                  : focusTitle[focus]}
           </h2>
           <p>
-            {!profile.start
-              ? "Wir finden beim Summen deine angenehme Tonhöhe. Danach singst du mit dem Klavier und probierst deine erste Liedzeile."
-              : short
-                ? "Halte deine Tonhöhe auf verschiedenen Silben und probiere die Liedzeile im Rhythmus."
-                : "Wir beginnen in deiner Lage und üben kleine Schritte nach " +
-                  (focus === "up" ? "oben" : "unten") +
-                  ". Danach singst du die Melodie mit Text."}
+            {first
+              ? "Summe und sing ein paar Töne nach. Du sagst mir, was sich leicht anfühlt. Ich zeige dir, welche Töne du sicher triffst, und plane deine Übungen."
+              : !profile.start
+                ? "Wir finden beim Summen deine angenehme Tonhöhe. Danach singst du mit dem Klavier und probierst deine erste Liedzeile."
+                : short
+                  ? "Halte deine Tonhöhe auf verschiedenen Silben und probiere die Liedzeile im Rhythmus."
+                  : "Wir beginnen in deiner Lage und üben kleine Schritte nach " +
+                    (focus === "up" ? "oben" : "unten") +
+                    ". Danach singst du die Melodie mit Text."}
           </p>
-          <button className="start" onClick={() => open("lesson")}>
+          {first && (
+            <button className="start" onClick={() => open("first")}>
+              Stimme kennenlernen <ArrowRight size={19} />
+            </button>
+          )}
+          {!first && preview && profile.start && (
+            <small className="dailyNotes">
+              {preview.source} · {preview.notes.map(nameOf).join(" · ")}
+            </small>
+          )}
+          <button
+            className={first ? "skipPlacement" : "start"}
+            onClick={() => open("lesson")}
+          >
             {done ? "Noch einmal trainieren" : "Training starten"}{" "}
             <ArrowRight size={19} />
           </button>
           {children}
         </div>
         <div className="agenda">
-          <h3>Dein Ablauf</h3>
+          <h3>{first ? "So lernen wir deine Stimme kennen" : "Dein Ablauf"}</h3>
           <ol>
             {agenda.map((p, i) => {
               const Icon = icons[i];
@@ -106,15 +148,23 @@ export function Today({
                     <strong>{p}</strong>
                     <small>
                       {
-                        [
-                          "Frei summen",
-                          preview?.listening
-                            ? "2 Höraufgaben und Klaviertöne"
-                            : (preview?.tasks[1].title ?? "Deine Töne"),
-                          "Ohne Liedtext",
-                          "„" + lines[preview?.row ?? 0].join(" ") + "“",
-                          "Was du weiter üben kannst",
-                        ][i]
+                        (first
+                          ? [
+                              "3 × summen, dann auf Vokalen singen",
+                              "Was fühlt sich leicht an?",
+                              "10 kurze Höraufgaben",
+                              "4 Folgen auf „Ma“",
+                              "4 Zeilen und dein Stimmprofil",
+                            ]
+                          : [
+                              "Frei summen",
+                              preview?.listening
+                                ? "2 Höraufgaben und Klaviertöne"
+                                : (preview?.tasks[1].title ?? "Deine Töne"),
+                              "Ohne Liedtext",
+                              "„" + lines[preview?.row ?? 0].join(" ") + "“",
+                              "Was du weiter üben kannst",
+                            ])[i]
                       }
                     </small>
                   </div>
@@ -124,6 +174,21 @@ export function Today({
           </ol>
         </div>
       </article>
+      {last && !profile.report && (
+        <article className="recap">
+          <Headphones />
+          <div>
+            <strong>Dein Startton steht fest</strong>
+            <p>
+              Ergänze deine Einstufung, damit wir deine Übungslage und
+              Treffsicherheit genauer einschätzen können.
+            </p>
+            <button className="songFollow" onClick={() => open("first")}>
+              Stimme kennenlernen
+            </button>
+          </div>
+        </article>
+      )}
       {last && (
         <article className="recap">
           <Check />
@@ -164,11 +229,13 @@ export function Today({
 }
 
 function Warmup({
+  freshStart,
   profile,
   next,
   pause,
 }: {
   profile: Profile;
+  freshStart?: number;
   next: (start: number) => void;
   pause: () => void;
 }) {
@@ -178,7 +245,7 @@ function Warmup({
   const [busy, setBusy] = useState(false);
   const [trace, setTrace] = useState<Sample[]>([]);
   const [error, setError] = useState("");
-  const [note, setNote] = useState<number>();
+  const [note, setNote] = useState<number | undefined>(freshStart);
   const [ready, setReady] = useState(false);
   function stop() {
     run.current++;
@@ -273,6 +340,7 @@ function Warmup({
       {note ? (
         <>
           <strong className="tone">{nameOf(note)}</strong>
+          <VoicePlan profile={profile} start={note} />
           <p>
             Das ist der Ausgangston für heute.{" "}
             {lessonPlan(profile, note)?.notes.length === 1
@@ -301,7 +369,7 @@ function Warmup({
               : "Jetzt summen"}
         </strong>
       )}
-      {(busy || note) && (
+      {(busy || (note && trace.length > 0)) && (
         <PitchLane
           live={busy}
           samples={trace}
@@ -336,12 +404,14 @@ function Warmup({
 }
 
 export function Training({
+  freshStart,
   profile,
   exit,
   openSong,
   save,
 }: {
   profile: Profile;
+  freshStart?: number;
   exit: () => void;
   openSong: () => void;
   save: (p: Profile) => boolean;
@@ -405,6 +475,11 @@ export function Training({
           <>
             <h1>Deine Stunde ist geschafft</h1>
             <p>{summary.feedback}</p>
+            <VoicePlan
+              profile={saved ? profile : withLesson(profile, summary)}
+              start={summary.start}
+              summary
+            />
             <div className="report">
               {summary.listening && (
                 <div className="scoreLine">
@@ -486,15 +561,11 @@ export function Training({
                 series.start(plan.tasks.slice(step.number - 1), finishMany)
               }
             />
-            <small>
-              {plan.verified
-                ? "In deiner gemessenen Lage"
-                : "Vorläufige Lage nach deinem Summen"}{" "}
-              · Bei Anstrengung bitte aufhören.
-            </small>
+            <small>{plan.source} · Bei Anstrengung bitte aufhören.</small>
           </>
         ) : (
           <Warmup
+            freshStart={freshStart}
             profile={profile}
             next={(n) => setSession(begin(profile, n))}
             pause={() => setPaused(true)}

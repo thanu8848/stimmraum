@@ -150,6 +150,8 @@ try {
     second ? [2, 2, 3, 4, 4] : [1, 2, 4, 4],
   );
   assert.ok(JSON.stringify(record).length < 1000);
+  assert.equal(record.lessons.at(-1).byNote.length, 3);
+  await page.getByText("Beim Nachsingen · Letzte Stunde").waitFor();
   await page
     .getByRole("button", { name: /Zeile [0-9]+ mit Klavier üben/ })
     .click();

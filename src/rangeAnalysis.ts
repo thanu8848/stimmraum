@@ -21,6 +21,7 @@ export type Observation = Reading & {
   stage: Stage;
 };
 export type Profile = {
+  assessmentLatest?: boolean;
   lessons?: import("./lesson").LessonResult[];
   report?: import("./assessment").Report;
   start?: number;
@@ -174,4 +175,45 @@ export function orientation(notes: number[], start: number) {
   return references.filter((r) =>
     notes.every((n) => n >= r.low && n <= r.high),
   );
+}
+
+// A previous comfortable run is a starting point, never a measurement for today.
+// Do not fill gaps by pooling isolated observations across dates.
+export function practiceRange(
+  history: Observation[],
+  start: number,
+  day = today(),
+) {
+  const { training, repeated, blocked } = summarize(history, start, day);
+  const lastDay = history
+    .slice()
+    .reverse()
+    .find((o) => o.note === start)?.day;
+  const previous = new Set<number>();
+  for (const o of history) {
+    if (o.day === lastDay && easy(o) && !blocked.has(o.note))
+      previous.add(o.note);
+    if (!easy(o) && lastDay && o.day >= lastDay) previous.delete(o.note);
+    if (o.day === day && !easy(o)) repeated.delete(o.note);
+  }
+  if (training.length)
+    return { notes: training, source: "Heute leicht", blocked };
+  const known = connected(start, repeated);
+  if (known.length)
+    return { notes: known, source: "Wiederholt leicht", blocked };
+  return {
+    notes: connected(start, previous),
+    source: "Zuletzt leicht",
+    blocked,
+  };
+}
+
+export function latestLesson(profile: Profile) {
+  const last = profile.lessons?.at(-1);
+  if (
+    last &&
+    !profile.assessmentLatest &&
+    (!profile.report || last.day >= profile.report.date)
+  )
+    return last;
 }

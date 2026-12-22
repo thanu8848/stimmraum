@@ -31,15 +31,22 @@ export function exercises(profile: Profile, start: number) {
   // Preserve the song intervals whenever possible. A narrow, known range gets
   // a smaller three-note pattern rather than asking for unconfirmed extremes.
   const notes = [base, base + 2, base + 4];
-  if (safe.length >= 3 && !notes.every((n) => safe.includes(n))) {
+  if (safe.length === 1) notes.fill(start);
+  else if (safe.length === 2) notes.splice(0, 3, safe[0], start, safe[1]);
+  else if (safe.length >= 3 && !notes.every((n) => safe.includes(n))) {
     const i = Math.max(0, Math.min(safe.length - 3, safe.indexOf(start) - 1));
     notes.splice(0, 3, ...safe.slice(i, i + 3));
   }
   const tasks: Task[] = (["rise", "fall", "jumpUp", "jumpDown"] as const).map(
     (pattern, i) => ({
-      title: ["Aufwärts", "Abwärts", "Sprung nach oben", "Sprung nach unten"][
-        i
-      ],
+      title:
+        safe.length === 1
+          ? "Auf einer Höhe bleiben"
+          : safe.length === 2
+            ? "Zwischen zwei Tönen wechseln"
+            : ["Aufwärts", "Abwärts", "Sprung nach oben", "Sprung nach unten"][
+                i
+              ],
       song: false,
       blind: false,
       cues: phrase(notes, pattern, "Ma", i),
@@ -54,7 +61,7 @@ export function exercises(profile: Profile, start: number) {
     });
   return {
     tasks,
-    notes,
+    notes: [...new Set(notes)],
     blocked: blocked.has(start) || notes.some((n) => blocked.has(n)),
     verified: notes.every((n) => safe.includes(n)),
   };
@@ -111,7 +118,47 @@ export const titles: Record<Skill, string> = {
   song: "Testlied mit Tonbalken",
   blind: "Letzte Zeile ohne Tonbalken",
 };
+export type NoteEvidence = Counts & {
+  note: number;
+  missedTasks: number;
+  successfulTasks: number;
+};
+export function noteEvidence(takes: (Result | undefined)[]): NoteEvidence[] {
+  const rows = new Map<number, NoteEvidence>();
+  for (const take of takes) {
+    const missed = new Set<number>(),
+      successful = new Set<number>();
+    for (const c of take ?? []) {
+      if (c.verdict === "Unklar" || c.verdict === "Kurz") continue;
+      const row = rows.get(c.note) ?? {
+        note: c.note,
+        hit: 0,
+        total: 0,
+        missedTasks: 0,
+        successfulTasks: 0,
+      };
+      row.total++;
+      if (c.verdict === "Getroffen") {
+        row.hit++;
+        if (!successful.has(c.note)) row.successfulTasks++;
+        successful.add(c.note);
+      } else if (!missed.has(c.note)) {
+        row.missedTasks++;
+        missed.add(c.note);
+      }
+      rows.set(c.note, row);
+    }
+  }
+  return [...rows.values()].sort((a, b) => a.note - b.note);
+}
+export function reliable(row: NoteEvidence) {
+  return (
+    row.total >= 3 && row.successfulTasks >= 2 && row.hit / row.total >= 0.8
+  );
+}
 export type Report = {
+  partial?: boolean;
+  byNote?: NoteEvidence[];
   date: string;
   start: number;
   counts: Record<Skill, Counts>;
@@ -162,6 +209,7 @@ export function report(
       t.actual === undefined ? [] : [t.actual - t.note],
     );
     if (
+      notes.length > 1 &&
       i < 4 &&
       offsets.length === take.length &&
       offsets.length >= 3 &&
@@ -246,7 +294,7 @@ export function report(
     "melody",
     shifted >= 2
       ? "Die Abstände passen mehrfach, der Anfangston ist verschoben. Hör zuerst nur auf den Einstieg und sing die Folge dann nach."
-      : "Übe die drei Zieltöne langsam auf „Ma“. Vergleiche nach jedem Versuch deine Linie mit den Balken.",
+      : "Sing die Folge langsam auf „Ma“. Vergleiche nach jedem Versuch deine Linie mit den Balken.",
     0,
   );
   const word = failedWords.find((w) => w.index !== 7);
@@ -277,9 +325,19 @@ export function report(
       counts[k].total >= 3 &&
       counts[k].hit / counts[k].total >= 0.8,
   );
-  return { date: today(), start, counts, tips, strong, shifted, notes };
+  return {
+    date: today(),
+    start,
+    counts,
+    tips,
+    strong,
+    shifted,
+    notes,
+    byNote: noteEvidence(takes),
+  };
 }
 export function span(notes: number[]) {
+  if (notes.length === 1) return nameOf(notes[0]);
   return notes.length
     ? nameOf(notes[0]) + " – " + nameOf(notes.at(-1)!)
     : "Offen";

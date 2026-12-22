@@ -1,4 +1,4 @@
-import { connected, summarize, type Profile } from "./rangeAnalysis.ts";
+import { practiceRange, type Profile } from "./rangeAnalysis.ts";
 import { tolerance } from "./pitch.ts";
 import type { Sample } from "./analysis.ts";
 
@@ -40,10 +40,11 @@ export function fitSong(
   score: SongCue[] = melody(0),
 ) {
   const start = profile.start ?? fallback;
-  const { training, repeated, blocked } = summarize(profile.history, start);
-  const stable = connected(start, repeated);
-  const safe =
-    training.length >= 2 ? training : stable.length >= 2 ? stable : training;
+  const {
+    notes: safe,
+    source,
+    blocked,
+  } = practiceRange(profile.history, start);
   const minKey = 36 - Math.min(...score.map((c) => c.note)),
     maxKey = 84 - Math.max(...score.map((c) => c.note));
   let base = minKey,
@@ -73,14 +74,11 @@ export function fitSong(
     maxKey,
     safe,
     blocked,
-    source:
-      safe === stable
-        ? "Wiederholt angenehm"
-        : safe.length >= 2
-          ? "Heute angenehm"
-          : profile.start
-            ? "Persönlicher Startton"
-            : "Übungston",
+    source: safe.length
+      ? source
+      : profile.start
+        ? "Persönlicher Startton"
+        : "Übungston",
   };
 }
 
