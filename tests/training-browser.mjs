@@ -108,8 +108,26 @@ try {
     await page
       .getByText("Nachsingen · " + (i + 1) + " von " + tasks.length)
       .waitFor();
-    await page.evaluate((n) => (window.notes = n), notes);
-    await click("Vorspielen und nachsingen");
+    if (i === 0 && process.env.COACH === "1" && !second) {
+      await page.evaluate(() => (window.notes = [54]));
+      await click("Vorspielen und nachsingen");
+      await page.getByText(/Setz beim nächsten Mal etwas höher/).waitFor();
+      await width();
+      await click("Stelle gezielt üben");
+      await page.getByText("Den Zielton finden", { exact: true }).waitFor();
+      await click("Zurück zum Versuch");
+      await click("Stelle gezielt üben");
+      await page.evaluate(() => (window.notes = [55, 55]));
+      await click("Vorspielen und nachsingen");
+      await page.getByText(/Alle Zieltöne getroffen/).waitFor();
+      assert.deepEqual(await profile(), initial);
+      await width();
+      await page.evaluate(() => (window.notes = [55]));
+      await click("Original erneut singen");
+    } else {
+      await page.evaluate((n) => (window.notes = n), notes);
+      await click("Vorspielen und nachsingen");
+    }
     await page.getByText("Erst zuhören", { exact: true }).waitFor();
     await page.getByText("Jetzt singen", { exact: true }).waitFor();
     if (i === 2)

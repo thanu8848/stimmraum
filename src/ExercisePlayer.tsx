@@ -6,21 +6,25 @@ import { atTime } from "./timeline";
 import { echoClock, beat } from "./song";
 import type { Sample } from "./analysis";
 import { evaluate, type Task, type Result } from "./assessment";
+import { suggest, type Drill } from "./coach";
 import { advice } from "./lesson";
 import "./assessment.css";
 export default function ExercisePlayer({
   lesson,
+  back,
   task,
   index,
   practice,
   finish,
 }: {
-  lesson?: { prompt: string; number: number; total: number };
+  back?: (retry: boolean) => void;
+  lesson?: { la?: Result; prompt: string; number: number; total: number };
   task: Task;
   index: number;
   practice: boolean;
   finish: (take?: Result, final?: boolean) => void;
 }) {
+  const [drill, setDrill] = useState<Drill>();
   const [studio] = useState(() => new Studio());
   const [trace, setTrace] = useState<Sample[]>([]);
   const [result, setResult] = useState<Result>();
@@ -98,6 +102,22 @@ export default function ExercisePlayer({
       fail();
     }
   }
+  const offer =
+    lesson && result && !back ? suggest(result, trace, lesson.la) : undefined;
+  if (drill && lesson)
+    return (
+      <ExercisePlayer
+        task={drill}
+        index={index}
+        practice={false}
+        finish={finish}
+        lesson={{ ...lesson, prompt: drill.prompt }}
+        back={(retry) => {
+          setDrill(undefined);
+          if (retry) void start();
+        }}
+      />
+    );
   const { listening, display } = echoClock(now ?? 0, cues);
   const active = now === undefined ? -1 : atTime(cues, display);
   const current = cues[active];
@@ -107,7 +127,10 @@ export default function ExercisePlayer({
     <>
       <small className="counts">
         {lesson
-          ? "Nachsingen · " + lesson.number + " von " + lesson.total
+          ? (back ? "Zusatzübung · " : "Nachsingen · ") +
+            lesson.number +
+            " von " +
+            lesson.total
           : practice
             ? "Übung"
             : song
@@ -195,7 +218,22 @@ export default function ExercisePlayer({
               </div>
             ))}
           </div>
-          {lesson && !unclear && <p role="status">{advice(result)}</p>}
+          {offer ? (
+            <div className="report">
+              <div className="tip">
+                <strong>Dein Coach · {offer.title}</strong>
+                <p role="status">{offer.reason}</p>
+                <button className="start" onClick={() => setDrill(offer)}>
+                  Stelle gezielt üben
+                </button>
+                <small>
+                  Kurze Zusatzübung mit Klavier. Sie zählt nicht zum Ergebnis.
+                </small>
+              </div>
+            </div>
+          ) : (
+            lesson && !unclear && <p role="status">{advice(result)}</p>
+          )}
           {unclear && (
             <p>
               Keine verlässliche Tonhöhe. Prüfe das Mikrofon oder sing etwas
@@ -208,8 +246,21 @@ export default function ExercisePlayer({
         <button onClick={() => reset()}>Versuch stoppen</button>
       ) : (
         <>
-          {lesson && result && !unclear && (
-            <button className="start" onClick={() => finish(result)}>
+          {back && result && !unclear && (
+            <button className="start" onClick={() => back(true)}>
+              Original erneut singen
+            </button>
+          )}
+          {back && (
+            <button className="plain" onClick={() => back(false)}>
+              Zurück zum Versuch
+            </button>
+          )}
+          {lesson && !back && result && !unclear && (
+            <button
+              className={offer ? "" : "start"}
+              onClick={() => finish(result)}
+            >
               {lesson.number === lesson.total
                 ? "Training abschließen"
                 : "Weiter"}

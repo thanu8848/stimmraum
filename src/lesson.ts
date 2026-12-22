@@ -1,3 +1,4 @@
+import { priority, priorities, type Priority } from "./coach.ts";
 import { connected, summarize, today, type Profile } from "./rangeAnalysis.ts";
 import {
   exercise,
@@ -13,6 +14,7 @@ export type LessonResult = {
   focus: Focus;
   scores: Counts[];
   feedback: string;
+  priority?: Priority;
   rotation?: number;
   row?: number;
   exercises?: ExerciseId[];
@@ -75,7 +77,20 @@ export function lessonPlan(profile: Profile, start: number) {
   const up = focus === "up";
   const tip = profile.report?.tips[0]?.skill;
   const prep: ExerciseId[] = ["hold", "open", "repeat", "steady"];
-  const warm = tip === "steady" && rotation === 0 ? "steady" : prep[rotation];
+  const emphasis =
+    last && (!profile.report || last.day >= profile.report.date)
+      ? last.priority
+      : undefined;
+  const warm =
+    emphasis === "steady"
+      ? "steady"
+      : emphasis === "duration"
+        ? "hold"
+        : emphasis === "high" || emphasis === "low"
+          ? "open"
+          : tip === "steady" && rotation === 0
+            ? "steady"
+            : prep[rotation];
   const ids: ExerciseId[] = [warm];
   if (notes.length === 1) ids.push("pulse");
   else {
@@ -155,7 +170,15 @@ export function summarizeLesson(
         ? "Auf „La“ hast du mehr Töne getroffen als mit Text. Sing die Stelle erst auf „La“ und dann noch einmal mit Worten. " +
           advice(takes.at(-1)!)
         : advice(takes.at(-1)!);
-  return { day: today(), start, focus, scores, feedback };
+  const key = priority(takes);
+  return {
+    day: today(),
+    start,
+    focus,
+    scores,
+    feedback: key ? priorities[key] + " " + feedback : feedback,
+    ...(key ? { priority: key } : {}),
+  };
 }
 export function withLesson(profile: Profile, lesson: LessonResult): Profile {
   return {

@@ -448,6 +448,7 @@ export function Training({
               index={step.number - 1}
               lesson={{
                 prompt: step.task.prompt,
+                la: step.task.id === "text" ? session?.takes.at(-1) : undefined,
                 number: step.number,
                 total: step.total,
               }}

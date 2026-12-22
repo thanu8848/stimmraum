@@ -2,7 +2,15 @@
 
 Ein lokaler Gesangscoach für Menschen, die beim Nachsingen Orientierung brauchen.
 
-## Persönliche Gesangsstunde · Phase 3B
+## Persönliche Gesangsstunde · Phase 3C
+
+Nach dem Nachsingen bietet **Stelle gezielt üben** bei einer erkannten Schwierigkeit eine kurze Zusatzübung an. Du kannst direkt weitergehen, zum letzten Versuch zurückkehren oder nach der Zusatzübung das Original erneut singen. Das Klavier spielt die Stelle in deiner bisherigen Lage vor. Für das Ergebnis zählt nur der bestätigte Versuch der Hauptaufgabe.
+
+Der lokale Coach in `src/coach.ts` wählt die erste auswertbare verfehlte Stelle. Er vergleicht bei langen Tönen zwei Zeitfenster, prüft den Übergang vom vorherigen Ton und vergleicht die Textstelle mit derselben Stelle auf „La“. Ein kurzes Signal kann auch am Mikrofon liegen. Unklare Töne lösen keine Korrektur aus. Die Messung erlaubt keine Diagnose von Atemtechnik oder anderen körperlichen Ursachen.
+
+Ein eindeutiger Schwerpunkt aus mindestens zwei verschiedenen Aufgaben wird in der abgeschlossenen Stunde gespeichert und beeinflusst die erste Klavierübung der Folgestunde. Bei Gleichstand bleibt die normale Rotation erhalten. Es werden keine Audiodaten für den Coach gespeichert.
+
+Mit `COACH=1 APP_URL=http://127.0.0.1:5173/ node tests/training-browser.mjs` testest du bei laufendem Vite-Server einen absichtlich zu tiefen Ton, die Zusatzübung und die Rückkehr zur Hauptaufgabe.
 
 **Training starten** führt durch fünf Abschnitte. Summe drei Sekunden frei und bestätige, dass sich der Ton angenehm anfühlt. Je nach Einheit folgen zwei kurze Höraufgaben, Klaviertöne und Tonfolgen. Anschließend singst du eine Melodie auf „La“ und dieselbe Passage aus „Hell wird der Tag“ mit Text. Nach jeder Klavierdemonstration zählen drei Klicks ein. Du kannst jeden Versuch wiederholen. Am Ende siehst du die Treffer der letzten Versuche und einen Übungshinweis. Unter **Frei üben** bleiben Song-Modus, Einzelton und ausführliche Einstufung erreichbar.
 
