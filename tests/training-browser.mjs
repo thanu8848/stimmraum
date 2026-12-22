@@ -1,5 +1,6 @@
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
+const second = process.env.LESSON === "second";
 const browser = await chromium.launch({ channel: "chrome" });
 try {
   const page = await browser.newPage({
@@ -11,8 +12,29 @@ try {
     errors.push(e.message);
     console.log(e.stack);
   });
-  await page.addInitScript(() => {
+  await page.addInitScript((second) => {
+    if (second && !localStorage.getItem("stimmraum.profile.v1"))
+      localStorage.setItem(
+        "stimmraum.profile.v1",
+        JSON.stringify({
+          start: 55,
+          history: [],
+          lessons: [
+            {
+              start: 55,
+              day: "2020-01-01",
+              focus: "up",
+              feedback: "Übung",
+              rotation: 0,
+              row: 0,
+              scores: [1, 2, 4, 4].map((total) => ({ total, hit: total })),
+            },
+          ],
+        }),
+      );
+    window.requests = 0;
     navigator.mediaDevices.getUserMedia = async () => {
+      window.requests++;
       if (window.deny) throw Error();
       const ctx = new AudioContext(),
         out = ctx.createMediaStreamDestination(),
@@ -26,12 +48,18 @@ try {
         for (const [i, n] of window.notes.entries())
           osc.frequency.setValueAtTime(
             440 * 2 ** ((n - 69) / 12),
-            ctx.currentTime + (window.notes.length === 4 ? 9.7 : 6.1) + 1.2 * i,
+            ctx.currentTime +
+              (window.notes.length === 4
+                ? 9.7
+                : window.notes.length === 3
+                  ? 7.3
+                  : 6.1) +
+              1.2 * i,
           );
       }
       return out.stream;
     };
-  });
+  }, second);
   await page.goto(process.env.APP_URL ?? "http://127.0.0.1:5187/");
   const click = (name) =>
     page.getByRole("button", { name, exact: true }).click();
@@ -45,6 +73,7 @@ try {
     page.evaluate(() =>
       JSON.parse(localStorage.getItem("stimmraum.profile.v1")),
     );
+  const initial = await profile();
   await page.screenshot({ path: "/tmp/stimm-home.png", fullPage: true });
   await page.setViewportSize({ width: 360, height: 800 });
   await page.screenshot({ path: "/tmp/stimm-mobile.png", fullPage: true });
@@ -53,7 +82,7 @@ try {
   await click("Heute pausieren");
 
   await click("Zur Startseite");
-  assert.equal(await profile(), null);
+  assert.deepEqual(await profile(), initial);
   await click("Training starten");
   await page.evaluate(() => (window.deny = true));
   await click("Summen starten");
@@ -63,8 +92,22 @@ try {
   await page.getByText("G3", { exact: true }).first().waitFor();
   await click("Fühlt sich gut an");
   await width();
-  const phrase = [54, 55, 55, 56];
-  for (const [i, notes] of [[55], [54, 55], phrase, phrase].entries()) {
+  if (second) {
+    const before = await page.evaluate(() => window.requests);
+    await click("Anhören");
+    await click("Gleich");
+    await click("Nächste Aufgabe");
+    await click("Aufgabe auslassen");
+    assert.equal(await page.evaluate(() => window.requests), before);
+  }
+  const phrase = second ? [56, 55, 55, 54] : [54, 55, 55, 56];
+  const tasks = second
+    ? [[55, 55], [56, 55], [56, 55, 56], phrase, phrase]
+    : [[55], [54, 55], phrase, phrase];
+  for (const [i, notes] of tasks.entries()) {
+    await page
+      .getByText("Nachsingen · " + (i + 1) + " von " + tasks.length)
+      .waitFor();
     await page.evaluate((n) => (window.notes = n), notes);
     await click("Vorspielen und nachsingen");
     await page.getByText("Erst zuhören", { exact: true }).waitFor();
@@ -74,22 +117,25 @@ try {
     await width();
     await page.locator(".marks").waitFor();
     assert.equal(await page.evaluate(() => window.track.readyState), "ended");
-    assert.equal(await profile(), null);
+    assert.deepEqual(await profile(), initial);
     await width();
-    await click(i === 3 ? "Training abschließen" : "Weiter");
+    await click(i === tasks.length - 1 ? "Training abschließen" : "Weiter");
     console.log("Training step", i + 1);
   }
   await page.getByText(/Im Stimmprofil auf diesem Gerät/).waitFor();
   const record = await profile();
   assert.equal(record.start, 55);
-  assert.equal(record.lessons.length, 1);
+  assert.equal(record.lessons.length, second ? 2 : 1);
+  if (second) assert.equal(record.lessons.at(-1).listening.total, 1);
   assert.deepEqual(
-    record.lessons[0].scores.map((s) => s.hit),
-    [1, 2, 4, 4],
+    record.lessons.at(-1).scores.map((s) => s.hit),
+    second ? [2, 2, 3, 4, 4] : [1, 2, 4, 4],
   );
   assert.ok(JSON.stringify(record).length < 1000);
   await page.reload();
-  await page.getByText("Sicher nach unten singen").waitFor();
+  await page
+    .getByText(second ? "Sicher nach oben singen" : "Sicher nach unten singen")
+    .waitFor();
   await click("Stimmprofil");
   await page.getByText(/Trainingsverlauf/).click();
   await width();

@@ -1,4 +1,6 @@
-import { fitSong, melody, songResult, type SongCue } from "./song.ts";
+import { phrase, line, type Task } from "./exerciseLibrary.ts";
+export type { Task } from "./exerciseLibrary.ts";
+import { fitSong, songResult, type SongCue } from "./song.ts";
 import { today, type Profile } from "./rangeAnalysis.ts";
 import type { Sample } from "./analysis.ts";
 import { nameOf, tolerance } from "./pitch.ts";
@@ -33,33 +35,22 @@ export function exercises(profile: Profile, start: number) {
     const i = Math.max(0, Math.min(safe.length - 3, safe.indexOf(start) - 1));
     notes.splice(0, 3, ...safe.slice(i, i + 3));
   }
-  const patterns = [
-    [0, 1, 2],
-    [2, 1, 0],
-    [0, 2, 0],
-    [2, 0, 2],
-  ];
-  const tasks = patterns.map((pattern, i) => ({
-    title: ["Aufwärts", "Abwärts", "Sprung nach oben", "Sprung nach unten"][i],
-    song: false,
-    blind: false,
-    cues: pattern.map((n, j) => ({
-      note: notes[n],
-      label: "Ma",
-      start: j * 1200,
-      duration: 1200,
-      row: i,
-    })),
-  }));
+  const tasks: Task[] = (["rise", "fall", "jumpUp", "jumpDown"] as const).map(
+    (pattern, i) => ({
+      title: ["Aufwärts", "Abwärts", "Sprung nach oben", "Sprung nach unten"][
+        i
+      ],
+      song: false,
+      blind: false,
+      cues: phrase(notes, pattern, "Ma", i),
+    }),
+  );
   for (let i = 0; i < 4; i++)
     tasks.push({
       title: "Hell wird der Tag",
       song: true,
       blind: i === 3,
-      cues: melody(base, i).map((c) => ({
-        ...c,
-        note: notes[(c.note - base) / 2],
-      })),
+      cues: line(notes, i),
     });
   return {
     tasks,
@@ -68,7 +59,6 @@ export function exercises(profile: Profile, start: number) {
     verified: notes.every((n) => safe.includes(n)),
   };
 }
-export type Task = ReturnType<typeof exercises>["tasks"][number];
 
 export function evaluate(cues: SongCue[], trace: Sample[]) {
   return songResult(cues, trace).map((c) => {

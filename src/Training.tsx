@@ -16,15 +16,10 @@ import { estimate, type Sample } from "./analysis";
 import { nameOf } from "./pitch";
 import { today, type Profile } from "./rangeAnalysis";
 import { type Result } from "./assessment";
-import {
-  focusFor,
-  focusTitle,
-  phases,
-  lessonPlan,
-  summarizeLesson,
-  withLesson,
-  type LessonResult,
-} from "./lesson";
+import { focusFor, focusTitle, phases, lessonPlan, withLesson } from "./lesson";
+import { begin, current, accept, heard, type Session } from "./session";
+import Ear from "./Ear";
+import { lines } from "./song";
 import ExercisePlayer from "./ExercisePlayer";
 import PitchLane from "./PitchLane";
 import "./training.css";
@@ -41,7 +36,11 @@ export function Today({
 }) {
   const last = profile.lessons?.at(-1);
   const done = last?.day === today();
-  const focus = focusFor(profile);
+  const preview = lessonPlan(profile, profile.start ?? 60);
+  const focus = preview?.focus ?? focusFor(profile);
+  const short = preview?.notes.length === 1;
+  const agenda = [...phases];
+  if (preview?.listening) agenda[1] = "Hören und nachsingen";
   return (
     <main className="today">
       <div className="dayTitle">
@@ -60,19 +59,26 @@ export function Today({
         <div className="invitation">
           <div className="duration">
             <Clock3 size={17} />
-            Ca. 3–5 Minuten <span>·</span> 5 Abschnitte
+            {preview?.listening || preview?.tasks.length === 5
+              ? "Ca. 4–6 Minuten"
+              : "Ca. 3–5 Minuten"}{" "}
+            <span>·</span> 5 Abschnitte
           </div>
           <h2>
             {!profile.start
               ? "Von deinem ersten Ton zur Liedzeile"
-              : focusTitle[focus]}
+              : short
+                ? "Gleichmäßig singen"
+                : focusTitle[focus]}
           </h2>
           <p>
             {!profile.start
               ? "Wir finden beim Summen deine angenehme Tonhöhe. Danach singst du mit dem Klavier und probierst deine erste Liedzeile."
-              : "Wir beginnen in deiner Lage und üben kleine Schritte nach " +
-                (focus === "up" ? "oben" : "unten") +
-                ". Danach singst du die Melodie mit Text."}
+              : short
+                ? "Halte deine Tonhöhe auf verschiedenen Silben und probiere die Liedzeile im Rhythmus."
+                : "Wir beginnen in deiner Lage und üben kleine Schritte nach " +
+                  (focus === "up" ? "oben" : "unten") +
+                  ". Danach singst du die Melodie mit Text."}
           </p>
           <button className="start" onClick={() => open("lesson")}>
             {done ? "Noch einmal trainieren" : "Training starten"}{" "}
@@ -83,7 +89,7 @@ export function Today({
         <div className="agenda">
           <h3>Dein Ablauf</h3>
           <ol>
-            {phases.map((p, i) => {
+            {agenda.map((p, i) => {
               const Icon = icons[i];
               return (
                 <li key={p}>
@@ -96,9 +102,11 @@ export function Today({
                       {
                         [
                           "Frei summen",
-                          "Ein Ton und ein Tonwechsel",
+                          preview?.listening
+                            ? "2 Höraufgaben und Klaviertöne"
+                            : (preview?.tasks[1].title ?? "Deine Töne"),
                           "Ohne Liedtext",
-                          "„Hell wird der Tag“",
+                          "„" + lines[preview?.row ?? 0].join(" ") + "“",
                           "Was du weiter üben kannst",
                         ][i]
                       }
@@ -321,32 +329,34 @@ export function Training({
   exit: () => void;
   save: (p: Profile) => boolean;
 }) {
-  const [start, setStart] = useState<number>();
-  const [takes, setTakes] = useState<Result[]>([]);
-  const [summary, setSummary] = useState<LessonResult>();
+  const [session, setSession] = useState<Session>();
   const [saved, setSaved] = useState(false);
   const [paused, setPaused] = useState(false);
-  const plan = start ? lessonPlan(profile, start) : undefined;
-  const task = plan?.tasks[takes.length];
-  const phase = summary ? 4 : (task?.phase ?? 0);
+  const step = session && current(session);
+  const plan = session?.plan;
+  const summary = session?.summary;
+  const phase = step?.phase ?? 0;
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [takes.length, start, paused]);
+  }, [session, paused]);
   function finish(take?: Result) {
-    if (!take || !plan || !start) return;
-    const all = [...takes, take];
-    setTakes(all);
-    if (all.length === plan.tasks.length) {
-      const value = summarizeLesson(start, plan.focus, all);
-      setSummary(value);
-      setSaved(save(withLesson(profile, value)));
-    }
+    if (!session || !take) return;
+    const next = accept(session, take);
+    setSession(next);
+    if (next.summary) setSaved(save(withLesson(profile, next.summary)));
   }
   return (
     <main className="guide assessment lesson">
       <div className="guideTop">
         <label>
-          {paused ? "PAUSE" : phase + 1 + "/5 · " + phases[phase].toUpperCase()}
+          {paused
+            ? "PAUSE"
+            : phase +
+              1 +
+              "/5 · " +
+              (phase === 1 && plan?.listening
+                ? "HÖREN UND NACHSINGEN"
+                : phases[phase].toUpperCase())}
         </label>
         {!summary && !paused && (
           <button onClick={() => setPaused(true)}>Beenden</button>
@@ -376,18 +386,19 @@ export function Training({
             <h1>Deine Stunde ist geschafft</h1>
             <p>{summary.feedback}</p>
             <div className="report">
+              {summary.listening && (
+                <div className="scoreLine">
+                  <span>Höraufgaben</span>
+                  <b>
+                    {summary.listening.total
+                      ? summary.listening.hit + " / " + summary.listening.total
+                      : "Offen"}
+                  </b>
+                </div>
+              )}
               {summary.scores.map((s, i) => (
                 <div className="scoreLine" key={i}>
-                  <span>
-                    {
-                      [
-                        "Startton",
-                        "Tonwechsel",
-                        "Melodie auf „La“",
-                        "Mit Text",
-                      ][i]
-                    }
-                  </span>
+                  <span>{plan?.tasks[i].title}</span>
                   <b>
                     {s.hit} / {s.total}
                   </b>
@@ -419,13 +430,22 @@ export function Training({
               Zur Startseite
             </button>
           </>
-        ) : task && plan ? (
+        ) : step?.kind === "listen" && session ? (
+          <Ear
+            lesson={step.mode}
+            finish={(answers) => setSession(heard(session, answers))}
+          />
+        ) : step?.kind === "sing" && plan ? (
           <>
             <ExercisePlayer
-              key={takes.length}
-              task={task}
-              index={takes.length}
-              lesson={{ prompt: task.prompt, number: takes.length + 1 }}
+              key={step.number}
+              task={step.task}
+              index={step.number - 1}
+              lesson={{
+                prompt: step.task.prompt,
+                number: step.number,
+                total: step.total,
+              }}
               practice={false}
               finish={finish}
             />
@@ -439,7 +459,7 @@ export function Training({
         ) : (
           <Warmup
             profile={profile}
-            next={setStart}
+            next={(n) => setSession(begin(profile, n))}
             pause={() => setPaused(true)}
           />
         )}

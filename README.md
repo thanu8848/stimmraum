@@ -2,15 +2,17 @@
 
 Ein lokaler Gesangscoach für Menschen, die beim Nachsingen Orientierung brauchen.
 
-## Persönliche Gesangsstunde · Phase 3A
+## Persönliche Gesangsstunde · Phase 3B
 
-**Training starten** führt durch fünf Abschnitte. Summe drei Sekunden frei und bestätige, dass sich der Ton angenehm anfühlt. Danach folgen ein einzelner Klavierton, zwei Töne, eine Melodie auf „La“ und dieselbe Passage aus „Hell wird der Tag“ mit Text. Nach jeder Klavierdemonstration zählen drei Klicks ein. Du kannst jeden Versuch wiederholen. Am Ende siehst du die Treffer der letzten Versuche und einen Übungshinweis. Unter **Frei üben** bleiben Song-Modus, Einzelton und ausführliche Einstufung erreichbar.
+**Training starten** führt durch fünf Abschnitte. Summe drei Sekunden frei und bestätige, dass sich der Ton angenehm anfühlt. Je nach Einheit folgen zwei kurze Höraufgaben, Klaviertöne und Tonfolgen. Anschließend singst du eine Melodie auf „La“ und dieselbe Passage aus „Hell wird der Tag“ mit Text. Nach jeder Klavierdemonstration zählen drei Klicks ein. Du kannst jeden Versuch wiederholen. Am Ende siehst du die Treffer der letzten Versuche und einen Übungshinweis. Unter **Frei üben** bleiben Song-Modus, Einzelton und ausführliche Einstufung erreichbar.
 
+- `src/exerciseLibrary.ts` liefert die gemeinsamen Tonfolgen und Liedpassagen für Training und Einstufung. Vier Varianten wechseln zwischen Halten, Öffnen, erneutem Einsatz und gleichmäßigem Singen. Dazu kommen kleine Schritte, Rückkehr zum ersten Ton, Dreitonfolgen oder ein Wechsel nach zwei gleichen Tönen. Die vier Zeilen des Lieds wechseln passend zur Richtung. Bei nur einem bestätigten Ton liegt der Schwerpunkt auf dem Puls.
+- `src/session.ts` hält den Ablauf nach dem Summen fest. Nur bestätigte Versuche führen weiter. Hörantworten werden getrennt gezählt. Der nächste Plan entsteht nach dem Abschluss. Die letzte Einstufung kann Tonpaare, Melodievergleich oder einen Halteton priorisieren.
 - `src/lesson.ts` plant anhand von Startton, Bereich, Einstufung und letzter Stunde. Liegt der gespeicherte Startton höchstens einen Halbton neben dem heutigen Summen, bleibt er der Ausgangston. Ohne bestätigten Bereich werden höchstens die direkten Nachbartöne ausprobiert. Als anstrengend markierte Töne werden ausgespart. Ein einzelner bestätigter Ton ergibt zunächst eine einstimmige Rhythmusübung.
 - Nach mindestens drei Treffern bei vier auswertbaren Tönen sowohl auf „La“ als auch mit Text wechselt die Richtung der nächsten Einheit. Sonst bleibt der Schwerpunkt erhalten. Das ist eine erste Trainingsregel. Unklare Signale werden nicht als Fehler gezählt.
 - `src/Training.tsx` führt durch die Stunde. `src/ExercisePlayer.tsx` teilt Klavier, Zeitsteuerung und Rückmeldung mit der Einstufung.
-- `src/profileStorage.ts` speichert unter `stimmraum.profile.v1` optional die letzten 60 abgeschlossenen Stunden mit Datum, Tagesstartton, Richtung, vier Trefferstatistiken und Hinweis. Ein Abbruch speichert keine Stunde. **Profil löschen** entfernt auch den Verlauf. Browserdaten sind geräte- und herkunftsgebunden. Lokale Entwicklung und GitHub Pages haben getrennte Profile.
-- `APP_URL=http://127.0.0.1:5173/ node tests/training-browser.mjs` testet die Stunde in Chrome mit simuliertem Mikrofon bei laufendem Vite-Server.
+- `src/profileStorage.ts` speichert unter `stimmraum.profile.v1` optional die letzten 60 abgeschlossenen Stunden mit Datum, Tagesstartton, Richtung, Übungsfolge, Liedzeile, vier oder fünf Gesangsergebnissen, optionalem Hörergebnis und Hinweis. Ein Abbruch speichert keine Stunde. **Profil löschen** entfernt auch den Verlauf. Browserdaten sind geräte- und herkunftsgebunden. Lokale Entwicklung und GitHub Pages haben getrennte Profile.
+- `APP_URL=http://127.0.0.1:5173/ node tests/training-browser.mjs` testet die Stunde in Chrome mit simuliertem Mikrofon bei laufendem Vite-Server. Mit `LESSON=second` prüft derselbe Test die längere Folgeeinheit.
 
 ## Technik und Aufbau
 
@@ -156,10 +158,14 @@ Die Schwellen sind Startwerte. Pitchy analysiert einzelne periodische Signale vo
 
 ### Tonerkennung mit annotiertem Gesang testen
 
+[Kurzanleitung zum Praxistest mit echten Stimmen](docs/praxistest.md)
+
 Der optionale lokale Test verwendet [vocadito v3 von Bittner, Pasalo, Bosch, Meseguer Brocal und Rubinstein](https://zenodo.org/records/5578807) (CC BY 4.0). Das Archiv separat entpacken und FFmpeg bereitstellen. Die WAV-Dateien werden lokal für die Analyse in Mono bei 48 kHz gewandelt. Das Repository enthält keine Aufnahmen.
 
 ```sh
 node --experimental-strip-types tests/vocadito.mjs /pfad/zum/entpackten/ordner odd
+node --experimental-strip-types tests/vocadito.mjs /pfad/zum/entpackten/ordner all
+APP_URL=http://127.0.0.1:5173/ node tests/voices-browser.mjs /pfad/zum/entpackten/ordner
 ```
 
 Der Ordner muss Audio und Annotations enthalten. Die 20 geraden IDs dienten zum Einstellen der Parameter, die 20 ungeraden zur getrennten Prüfung. In Anlehnung an [mir_eval](https://mir-eval.readthedocs.io/latest/api/melody.html) werden korrekte Tonhöhe, ausgelassene Messpunkte und Fehlalarme getrennt ausgewertet. Für den Vorher-Nachher-Vergleich gilt jeweils der gleiche Zeitstempel am Ende des Audiopuffers ohne nachträgliche Latenzkorrektur. Die zusätzliche Ausgabe „center“ berücksichtigt die Mitte des kurzen Analysefensters. Die Angaben beziehen sich auf Zeitpunkte im Abstand von 40 ms, nicht auf vollständig gesungene Noten.

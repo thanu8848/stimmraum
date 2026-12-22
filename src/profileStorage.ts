@@ -25,7 +25,19 @@ export function readProfile(): Profile {
                   typeof l.feedback === "string" &&
                   (l.focus === "up" || l.focus === "down") &&
                   Array.isArray(l.scores) &&
-                  l.scores.length === 4 &&
+                  (l.scores.length === 4 || l.scores.length === 5) &&
+                  (l.rotation === undefined ||
+                    (Number.isInteger(l.rotation) &&
+                      l.rotation >= 0 &&
+                      l.rotation < 4)) &&
+                  (l.row === undefined ||
+                    (Number.isInteger(l.row) && l.row >= 0 && l.row < 4)) &&
+                  (l.listening === undefined ||
+                    (Number.isInteger(l.listening?.hit) &&
+                      Number.isInteger(l.listening?.total) &&
+                      l.listening.hit >= 0 &&
+                      l.listening.total >= l.listening.hit &&
+                      l.listening.total <= 2)) &&
                   l.scores.every(
                     (s) =>
                       Number.isInteger(s?.hit) &&

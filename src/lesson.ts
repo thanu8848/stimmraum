@@ -1,14 +1,22 @@
 import { connected, summarize, today, type Profile } from "./rangeAnalysis.ts";
-import { beat, melody } from "./song.ts";
-import type { Task, Result, Counts } from "./assessment.ts";
+import {
+  exercise,
+  type ExerciseId,
+  type Direction,
+} from "./exerciseLibrary.ts";
+import type { Result, Counts } from "./assessment.ts";
 
-export type Focus = "up" | "down";
+export type Focus = Direction;
 export type LessonResult = {
   day: string;
   start: number;
   focus: Focus;
   scores: Counts[];
   feedback: string;
+  rotation?: number;
+  row?: number;
+  exercises?: ExerciseId[];
+  listening?: Counts;
 };
 export const phases = [
   "Stimme aufwärmen",
@@ -25,7 +33,7 @@ export const focusTitle = {
 export function focusFor(profile: Profile): Focus {
   const last = profile.lessons?.at(-1);
   if (last && (!profile.report || last.day >= profile.report.date)) {
-    const [, , la, text] = last.scores;
+    const [la, text] = last.scores.slice(-2);
     if (la.total === 4 && text.total === 4 && la.hit >= 3 && text.hit >= 3)
       return last.focus === "up" ? "down" : "up";
     return last.focus;
@@ -54,70 +62,56 @@ export function lessonPlan(profile: Profile, start: number) {
   const low = notes[0],
     high = notes.at(-1)!;
   const mid = notes.length === 2 && focus === "down" ? low : (notes[1] ?? low);
-  const row = focus === "up" ? 0 : 1;
-  const song = melody(60, row).map((c) => ({
-    ...c,
-    note: [low, mid, high][(c.note - 60) / 2],
-  }));
-  const single = {
-    start: 0,
-    duration: beat * 2,
-    label: "Ma",
-    note: start,
+  const last = profile.lessons?.at(-1);
+  // Persist rotation independently of the 60-entry history limit.
+  const rotation = last?.rotation === undefined ? 0 : (last.rotation + 1) % 4;
+  const previousRow = profile.lessons
+    ?.slice()
+    .reverse()
+    .find((l) => l.focus === focus && l.row !== undefined)?.row;
+  const firstRow = focus === "up" ? 0 : 1;
+  const row = previousRow === firstRow ? firstRow + 2 : firstRow;
+  const scale = [low, mid, high];
+  const up = focus === "up";
+  const tip = profile.report?.tips[0]?.skill;
+  const prep: ExerciseId[] = ["hold", "open", "repeat", "steady"];
+  const warm = tip === "steady" && rotation === 0 ? "steady" : prep[rotation];
+  const ids: ExerciseId[] = [warm];
+  if (notes.length === 1) ids.push("pulse");
+  else {
+    const sequence: ExerciseId[] = up
+      ? ["up", "arch", "rise", "repeatUp"]
+      : ["down", "valley", "fall", "repeatDown"];
+    const movement =
+      rotation === 2 && notes.length < 3 ? focus : sequence[rotation];
+    // Isolate the first change before a three-note run or a return.
+    if (movement !== focus && rotation !== 3) ids.push(focus);
+    ids.push(movement);
+  }
+  ids.push("la", "text");
+  const tasks = ids.map((id) => exercise(id, start, scale, row));
+  const listening: "pairs" | "phrases" | undefined =
+    tip === "recognize"
+      ? "phrases"
+      : tip === "ear"
+        ? "pairs"
+        : rotation === 1
+          ? "pairs"
+          : rotation === 3
+            ? "phrases"
+            : undefined;
+  return {
+    start,
+    focus,
+    tasks,
+    verified: known.length > 0,
+    notes,
+    rotation,
     row,
+    listening,
   };
-  const step = focus === "up" ? [low, mid] : [high, mid];
-  const tasks: (Task & { phase: number; prompt: string })[] = [
-    {
-      phase: 1,
-      title: "Finde den Klavierton",
-      prompt:
-        "Hör den Ton an. Sing dann ein weiches „Ma“ und halte es 2,4 Sekunden.",
-      cues: [single],
-      song: false,
-      blind: false,
-    },
-    {
-      phase: 1,
-      title:
-        notes.length === 1
-          ? "Bleib auf einer Höhe"
-          : focus === "up"
-            ? "Ein kleiner Schritt nach oben"
-            : "Ein kleiner Schritt nach unten",
-      prompt:
-        "Sing zweimal „Ma“, je 1,2 Sekunden. Lass den zweiten Ton so leicht klingen wie den ersten.",
-      cues: step.map((note, j) => ({
-        ...single,
-        note,
-        start: beat * j,
-        duration: beat,
-      })),
-      song: false,
-      blind: false,
-    },
-    {
-      phase: 2,
-      title: "Erst die Melodie",
-      prompt:
-        "Sing die Liedzeile auf „La“. Halte das letzte „La“ doppelt so lange wie die anderen.",
-      song: true,
-      blind: false,
-      cues: song.map((c) => ({ ...c, label: "La" })),
-    },
-    {
-      phase: 3,
-      title: "Hell wird der Tag",
-      prompt:
-        "Jetzt dieselbe Melodie mit Text. Sing jedes Wort 1,2 Sekunden und das letzte 2,4 Sekunden.",
-      song: true,
-      blind: false,
-      cues: song,
-    },
-  ];
-  return { focus, tasks, verified: known.length > 0, notes };
 }
-
+export type Plan = NonNullable<ReturnType<typeof lessonPlan>>;
 export function score(result: Result): Counts {
   return {
     hit: result.filter((c) => c.verdict === "Getroffen").length,
@@ -153,14 +147,14 @@ export function summarizeLesson(
   takes: Result[],
 ): LessonResult {
   const scores = takes.map(score);
-  const [, , la, text] = scores;
+  const [la, text] = scores.slice(-2);
   const feedback =
     text.total === 4 && text.hit === 4
       ? "Mit Text hast du alle vier Töne getroffen. Bei der nächsten Runde kannst du versuchen, weniger auf die Balken zu schauen."
       : la.total === 4 && text.total === 4 && la.hit > text.hit
         ? "Auf „La“ hast du mehr Töne getroffen als mit Text. Sing die Stelle erst auf „La“ und dann noch einmal mit Worten. " +
-          advice(takes[3])
-        : advice(takes[3]);
+          advice(takes.at(-1)!)
+        : advice(takes.at(-1)!);
   return { day: today(), start, focus, scores, feedback };
 }
 export function withLesson(profile: Profile, lesson: LessonResult): Profile {

@@ -15,7 +15,7 @@ export default function ExercisePlayer({
   practice,
   finish,
 }: {
-  lesson?: { prompt: string; number: number };
+  lesson?: { prompt: string; number: number; total: number };
   task: Task;
   index: number;
   practice: boolean;
@@ -107,7 +107,7 @@ export default function ExercisePlayer({
     <>
       <small className="counts">
         {lesson
-          ? "Nachsingen · " + lesson.number + " von 4"
+          ? "Nachsingen · " + lesson.number + " von " + lesson.total
           : practice
             ? "Übung"
             : song
@@ -208,7 +208,9 @@ export default function ExercisePlayer({
         <>
           {lesson && result && !unclear && (
             <button className="start" onClick={() => finish(result)}>
-              {lesson.number === 4 ? "Training abschließen" : "Weiter"}
+              {lesson.number === lesson.total
+                ? "Training abschließen"
+                : "Weiter"}
             </button>
           )}
           {(!result || unclear || practice || lesson) && (
