@@ -36,6 +36,29 @@ const wonder = row(
 );
 const lake = row("schwim- men auf dem See", [9, 9, 9, 9, 7], [1, 1, 1, 1, 4]);
 
+const jacques = row("Frè- re Jac- ques", [0, 2, 4, 0], [2, 2, 2, 2]);
+const sleep = row("Dor- mez vous", [4, 5, 7], [2, 2, 4]);
+const bells = row(
+  "Son- nez les ma- ti- nes",
+  [7, 9, 7, 5, 4, 0],
+  [1, 1, 1, 1, 2, 2],
+);
+const ding = row("Ding dang dong", [0, -5, 0], [2, 2, 4]);
+const tree = row(
+  "O Tan- nen- baum o Tan- nen- baum",
+  [-5, 0, 0, 0, 2, 4, 4, 4],
+  [1, 2, 1, 2, 1, 2, 1, 2],
+);
+const leaves = row(
+  "wie treu sind dei- ne Blät- ter",
+  [4, 2, 4, 5, -1, 2, 0],
+  [1, 1, 1, 2, 2, 2, 3],
+);
+const old = row(
+  "Should auld ac- quain- tance be for- got",
+  [-5, 0, 0, 0, 4, 2, 0, 2],
+  [1, 2, 1, 1, 1, 2, 1, 2],
+);
 export const songbook = [
   {
     title: lines[0].join(" "),
@@ -81,6 +104,60 @@ export const songbook = [
       ),
       star,
       wonder,
+    ],
+  ),
+  arrange("Frère Jacques", "Französischer Kanon · einstimmig", [
+    jacques,
+    jacques,
+    sleep,
+    sleep,
+    bells,
+    bells,
+    ding,
+    ding,
+  ]),
+  arrange(
+    "O Tannenbaum",
+    "Volksweise · A. Zarnack und E. Anschütz · erste Strophe",
+    [
+      tree,
+      leaves,
+      tree,
+      leaves,
+      row(
+        "Du grünst nicht nur zur Som- mer- zeit",
+        [-5, 7, 7, 4, 9, 7, 7, 5],
+        [1, 2, 1, 2, 1, 2, 1, 2],
+      ),
+      row(
+        "nein auch im Win- ter wenn es schneit",
+        [5, 5, 5, 2, 7, 5, 5, 4],
+        [1, 2, 1, 2, 1, 2, 1, 2],
+      ),
+      tree,
+      leaves,
+    ],
+  ),
+  arrange(
+    "Auld Lang Syne",
+    "Schottische Volksweise · Robert Burns · erste Strophe",
+    [
+      old,
+      row(
+        "and nev- er brought to mind",
+        [4, 0, 0, 4, 7, 9],
+        [1, 2, 1, 1, 1, 3],
+      ),
+      row(
+        "Should auld ac- quain- tance be for- got",
+        [9, 7, 4, 4, 0, 2, 0, 2],
+        [1, 2, 1, 1, 1, 2, 1, 2],
+      ),
+      row(
+        "and days of auld lang syne",
+        [4, 0, -3, -3, -5, 0],
+        [1, 2, 1, 1, 1, 3],
+      ),
     ],
   ),
 ];

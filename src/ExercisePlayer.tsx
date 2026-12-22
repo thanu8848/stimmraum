@@ -9,14 +9,17 @@ import { evaluate, type Task, type Result } from "./assessment";
 import { suggest, type Drill } from "./coach";
 import { advice } from "./lesson";
 import "./assessment.css";
+import { useSeries } from "./PracticeSeries";
 export default function ExercisePlayer({
   lesson,
+  automatic,
   back,
   task,
   index,
   practice,
   finish,
 }: {
+  automatic?: () => void;
   back?: (retry: boolean) => void;
   lesson?: { la?: Result; prompt: string; number: number; total: number };
   task: Task;
@@ -24,6 +27,7 @@ export default function ExercisePlayer({
   practice: boolean;
   finish: (take?: Result, final?: boolean) => void;
 }) {
+  const series = useSeries(true);
   const [drill, setDrill] = useState<Drill>();
   const [studio] = useState(() => new Studio());
   const [trace, setTrace] = useState<Sample[]>([]);
@@ -104,6 +108,7 @@ export default function ExercisePlayer({
   }
   const offer =
     lesson && result && !back ? suggest(result, trace, lesson.la) : undefined;
+  if (series.screen) return series.screen;
   if (drill && lesson)
     return (
       <ExercisePlayer
@@ -196,7 +201,7 @@ export default function ExercisePlayer({
           )}
         </small>
       )}
-      {(!blind || result) && (
+      {(!blind || result) && (!result || trace.length > 0) && (
         <PitchLane
           cues={cues}
           samples={trace}
@@ -246,6 +251,30 @@ export default function ExercisePlayer({
         <button onClick={() => reset()}>Versuch stoppen</button>
       ) : (
         <>
+          {(automatic || back) && (
+            <div className="seriesLaunch">
+              <button
+                className="start"
+                onClick={
+                  automatic ??
+                  (() =>
+                    series.start([task], (results) => {
+                      if (results.length) {
+                        setTrace([]);
+                        setResult(results[0]);
+                      }
+                    }))
+                }
+              >
+                Automatisch üben
+              </button>
+              <small>
+                {back ? "Diese Zusatzübung" : "Ab hier bis zum Ende der Stunde"}{" "}
+                · bis zu 6 Runden je Aufgabe mit 3 Sekunden Pause. Bei sicheren
+                Treffern bekommst du weniger Hilfe. Jederzeit pausierbar.
+              </small>
+            </div>
+          )}
           {back && result && !unclear && (
             <button className="start" onClick={() => back(true)}>
               Original erneut singen
@@ -268,7 +297,11 @@ export default function ExercisePlayer({
           )}
           {(!result || unclear || practice || lesson) && (
             <button
-              className={lesson && result && !unclear ? "" : "start"}
+              className={
+                lesson && (automatic || back || (result && !unclear))
+                  ? ""
+                  : "start"
+              }
               onClick={start}
             >
               {result ? "Erneut versuchen" : "Vorspielen und nachsingen"}

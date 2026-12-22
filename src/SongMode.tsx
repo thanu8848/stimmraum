@@ -13,6 +13,8 @@ import { evaluate } from "./assessment";
 import { suggest, type Drill } from "./coach";
 import ExercisePlayer from "./ExercisePlayer";
 import "./song.css";
+import { useSeries } from "./PracticeSeries";
+import { songBlocks } from "./series";
 
 type Phase = "ready" | "permission" | "warmup" | "preview" | "sing" | "result";
 export default function Song({
@@ -26,6 +28,7 @@ export default function Song({
   coached?: boolean;
   back: () => void;
 }) {
+  const series = useSeries();
   const [studio] = useState(() => new Studio());
   const [phase, setPhase] = useState<Phase>("ready");
   const [now, setNow] = useState(0);
@@ -255,6 +258,28 @@ export default function Song({
     }
   }
 
+  if (series.screen) return series.screen;
+  const launch = (
+    <div className="seriesLaunch">
+      <button
+        className="start"
+        disabled={blocked}
+        onClick={() => {
+          reset();
+          series.start(songBlocks(piece.title, cues));
+        }}
+      >
+        Automatisch üben
+      </button>
+      <small>
+        {line === undefined
+          ? "Das Lied in Abschnitten von bis zu zwei Zeilen"
+          : "Die gewählte Zeile"}{" "}
+        · bis zu 6 Runden pro Abschnitt mit immer weniger Hilfe. 3 Sekunden
+        Pause, ohne Aufnahme.
+      </small>
+    </div>
+  );
   if (drill)
     return (
       <main className="guide assessment lesson">
@@ -482,6 +507,7 @@ export default function Song({
               Die Auswertung vergleicht die Tonhöhe pro Silbe. Unklare Stellen
               zählen nicht.
             </small>
+            {launch}
             <div className="buttons">
               {echo && (
                 <>
@@ -690,6 +716,8 @@ export default function Song({
               </>
             ) : (
               <>
+                {launch}
+                <strong>Einzelversuch</strong>
                 {echo ? (
                   <p>
                     Hör dir die Zeile auf dem Klavier an. Nach drei Klicks

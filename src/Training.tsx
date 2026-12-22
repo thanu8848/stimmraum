@@ -23,6 +23,7 @@ import Ear from "./Ear";
 import { recommend } from "./songbook";
 import { lines } from "./song";
 import ExercisePlayer from "./ExercisePlayer";
+import { useSeries } from "./PracticeSeries";
 import PitchLane from "./PitchLane";
 import "./training.css";
 
@@ -345,6 +346,7 @@ export function Training({
   openSong: () => void;
   save: (p: Profile) => boolean;
 }) {
+  const series = useSeries();
   const [session, setSession] = useState<Session>();
   const [saved, setSaved] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -356,12 +358,13 @@ export function Training({
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [session, paused]);
-  function finish(take?: Result) {
-    if (!session || !take) return;
-    const next = accept(session, take);
+  function finishMany(takes: Result[]) {
+    if (!session || !takes.length) return;
+    const next = takes.reduce(accept, session);
     setSession(next);
     if (next.summary) setSaved(save(withLesson(profile, next.summary)));
   }
+  if (series.screen) return series.screen;
   return (
     <main className="guide assessment lesson">
       <div className="guideTop">
@@ -476,7 +479,12 @@ export function Training({
                 total: step.total,
               }}
               practice={false}
-              finish={finish}
+              finish={(take) => {
+                if (take) finishMany([take]);
+              }}
+              automatic={() =>
+                series.start(plan.tasks.slice(step.number - 1), finishMany)
+              }
             />
             <small>
               {plan.verified

@@ -2,6 +2,27 @@
 
 Ein lokaler Gesangscoach für Menschen, die beim Nachsingen Orientierung brauchen.
 
+## Automatisch üben · Phase 3E
+
+Tippe nach dem Aufwärmen in der Tagesstunde auf **Automatisch üben**. Die Serie führt ab der gewählten Gesangsaufgabe durch die restliche Stunde. Einzelversuche und die Einstufung bleiben separat verfügbar. In einer Zusatzübung gilt die Serie nur für diese Aufgabe. Im Song-Modus kannst du eine Zeile oder das ganze Stück wählen. Ganze Stücke übst du in Abschnitten von bis zu zwei Zeilen. Die Tonart bleibt innerhalb der Serie gleich.
+
+Kurze Folgen mit bis zu drei Tönen und höchstens vier Sekunden Dauer singst du zweimal am Stück, mit einem Schlag zum Atmen. Das Klavier spielt die Folge zuerst vor. Nach drei Klicks bist du dran. Zwischen den Runden hast du drei Sekunden für Feedback und eine Atempause.
+
+| Stufe | Was du hörst und siehst |
+|---|---|
+| 1 | Klaviervorbild, bewegliche Tonbalken und deine Live-Tonhöhe |
+| 2 | Klaviervorbild und zeitlich markierte Silben |
+| 3 | Nur der Startton vor dem Einzählen, dazu markierte Silben |
+| 4 | Drei Klicks ohne Referenzton, statischer Text und anschließende Auswertung |
+
+Bei mindestens 90 % Treffern ohne unklare Messpunkte geht es eine Stufe weiter. Nach der vierten Stufe beginnt die nächste Aufgabe wieder mit voller Hilfe. Eine klar verfehlte Runde bringt Unterstützung zurück. Nach zwei Fehlversuchen kann der Coach eine kurze Zwischenübung einschieben, wenn danach noch Platz für die ursprüngliche Folge ist. Zwei komplett unklare Runden unterbrechen die Serie. Nach spätestens sechs Runden pro Aufgabe kannst du eine Pause machen oder auf der erreichten Stufe weiterüben. Die Schwellen sind Trainingsregeln, keine musikalische Einstufung.
+
+**Pausieren** und ein Wechsel in den Hintergrund schalten das Mikrofon aus. **Fortsetzen** startet die aktuelle Runde neu. Innerhalb der Serie bleibt das Mikrofon zwischen Durchgängen aktiv. Die App wertet nur die Gesangsfenster aus und erstellt keine Audioaufnahme. Für den Hörvergleich nutze im Song-Modus einen Einzelversuch.
+
+**Serie beenden** übernimmt in der Stunde nur abgeschlossene Aufgaben. In der Pause kannst du den letzten auswertbaren Originalversuch ausdrücklich übernehmen. Bei einer doppelten Folge zählt dafür die zweite Hälfte. Zwischenübungen zählen nie als erledigte Hauptaufgabe. Das Speichern im Stimmprofil erfolgt weiterhin erst nach der letzten Aufgabe der Tagesstunde.
+
+Die Regeln stehen in `src/series.ts`, die gemeinsame Ansicht und Audiosteuerung in `src/PracticeSeries.tsx`. Die Tests `node tests/series-browser.mjs` und `node tests/series-recovery-browser.mjs` verwenden Chrome mit simuliertem Mikrofon und einen lokalen Server unter `APP_URL` (Standard `http://127.0.0.1:5187/`).
+
 ## Kostenlose Lieder · Phase 3D
 
 Öffne **Frei üben → Song-Modus → Kostenlose Lieder** oder nimm die Empfehlung am Ende der Tagesstunde an. Der Coach sucht eine Zeile passend zum letzten Trainingsschwerpunkt oder zur Einstufung. Er bevorzugt Zeilen, die vollständig in die bestätigte Lage passen. Fehlen Messwerte, erscheint ein Hinweis. Bei einem zu großen Abstand zum Startton oder als anstrengend markierten Tönen kann die Empfehlung entfallen.
@@ -17,6 +38,9 @@ Die neuen einstimmigen Übefassungen in `src/songbook.ts` nutzen gemeinfreie Vor
 - **Ode an die Freude** · Anfang des Themas aus Beethovens 9. Sinfonie, vier Zeilen nach Friedrich Schiller. [Zur Textfassung bei Ö1](https://oe1.orf.at/artikel/667301/An-die-Freude)
 - **Alle meine Entchen** · erste Strophe mit Wiederholung, Volksweise. [Herkunft beim Liederprojekt](https://www.liederprojekt.org/lied30250-Alle_meine_Entchen.html)
 - **Twinkle, Twinkle, Little Star** · erste Strophe mit Wiederholung der ersten beiden Zeilen, französische Melodie „Ah ! vous dirai-je, maman“ und Text von Jane Taylor. [Jane Taylor bei der Poetry Foundation](https://www.poetryfoundation.org/poets/jane-taylor)
+- **Frère Jacques** · einstimmige Fassung des französischen Kanons. [Herkunft beim Liederprojekt](https://liederprojekt.org/lied30297-Bruder_Jakob.html)
+- **O Tannenbaum** · erste Strophe der Volksweise in der Fassung mit „treu“. [Herkunft beim Liederprojekt](https://liederprojekt.org/lied31670-O_Tannenbaum.html)
+- **Auld Lang Syne** · schottische Melodie, erste Strophe nach Robert Burns. [Zur Überlieferung bei der Library of Congress](https://blogs.loc.gov/folklife/2013/12/auld-acquaintance-for-the-new-year-burnss-auld-lang-syne/)
 
 Bei neuen Liedern sind Melodie, Text und gegebenenfalls Bearbeitung und Aufnahme getrennt zu prüfen. Eigenes Nachspielen allein genügt bei geschützten Vorlagen nicht für eine Veröffentlichung. Siehe [§ 19a UrhG](https://www.gesetze-im-internet.de/urhg/__19a.html) und [§ 64 UrhG](https://www.gesetze-im-internet.de/urhg/__64.html).
 

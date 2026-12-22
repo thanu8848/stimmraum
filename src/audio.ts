@@ -112,6 +112,20 @@ export class Studio {
     });
   }
 
+  practice(cues: SongCue[], stage: number) {
+    const ctx = this.context;
+    if (!ctx || ctx.state !== "running") return;
+    return pianoTrack(
+      ctx,
+      cues,
+      false,
+      false,
+      stage <= 1,
+      undefined,
+      stage === 3,
+    );
+  }
+
   async checkClock(ms: number, record: boolean) {
     const ctx = this.context;
     if (!ctx) return;

@@ -31,17 +31,23 @@ export function pianoTrack(
   guide: boolean,
   echo = false,
   onEntry?: (entry: number) => void,
+  clicksOnly = false,
 ) {
   const base = ctx.currentTime + 0.06;
   const pulse = songPulse(cues);
   const example = echo && !preview;
   const entry =
-    base + (preview ? 0 : (example ? pianoLead(cues) : 4 * pulse) / 1000);
+    base +
+    (preview
+      ? 0
+      : (example ? pianoLead(cues) : (clicksOnly ? 3 : 4) * pulse) / 1000);
   onEntry?.(entry);
   if (!preview) {
-    if (!example) pianoKey(ctx, base, cues[0].note, pulse / 1000 - 0.05, 0.22);
+    if (!example && !clicksOnly)
+      pianoKey(ctx, base, cues[0].note, pulse / 1000 - 0.05, 0.22);
     for (let i = 3; i > 0; i--)
-      pianoKey(ctx, entry - (i * pulse) / 1000, 79, 0.115, 0.09);
+      if (clicksOnly) click(ctx, entry - (i * pulse) / 1000);
+      else pianoKey(ctx, entry - (i * pulse) / 1000, 79, 0.115, 0.09);
   }
   if (preview || guide || example)
     for (const c of cues) {
@@ -54,4 +60,20 @@ export function pianoTrack(
       );
     }
   return () => Math.round((ctx.currentTime - entry) * 1000);
+}
+
+// A short noise burst gives time without suggesting a pitch.
+function click(ctx: AudioContext, at: number) {
+  const sound = ctx.createBuffer(
+    1,
+    Math.ceil(ctx.sampleRate * 0.035),
+    ctx.sampleRate,
+  );
+  const wave = sound.getChannelData(0);
+  for (let i = 0; i < wave.length; i++)
+    wave[i] = (Math.random() - 0.5) * 0.24 * Math.exp((-5 * i) / wave.length);
+  const source = ctx.createBufferSource();
+  source.buffer = sound;
+  source.connect(ctx.destination);
+  source.start(at);
 }
