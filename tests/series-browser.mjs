@@ -78,6 +78,12 @@ try {
     "Hänschen klein",
     "Mary Had a Little Lamb",
     "Jingle Bells",
+    "Backe, backe Kuchen",
+    "Der Mond ist aufgegangen",
+    "Fuchs, du hast die Gans gestohlen",
+    "Kein schöner Land",
+    "Froh zu sein bedarf es wenig",
+    "Alle Vögel sind schon da",
   ]) {
     await page.getByLabel("Kostenlose Lieder").selectOption(name);
     await width();

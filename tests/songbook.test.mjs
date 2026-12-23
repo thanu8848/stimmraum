@@ -12,6 +12,34 @@ const profileWith = (priority) => ({
   lessons: [{ focus: "up", day: today(), priority }],
 });
 const lineFor = (r) => notesFor(r.piece, 0, r.line);
+// Line starts in eighth notes at 60 bpm, including pickups and rests.
+const eighths = new Map([
+  ["Backe, backe Kuchen", [0, 7, 16, 24]],
+  ["Der Mond ist aufgegangen", [0, 16, 32, 48, 64, 80]],
+  ["Fuchs, du hast die Gans gestohlen", [0, 8, 16, 24, 32, 40, 52]],
+  ["Kein schöner Land", [0, 12, 24, 30, 36, 42, 48, 54]],
+  ["Froh zu sein bedarf es wenig", [0, 6, 16, 24]],
+  ["Alle Vögel sind schon da", [0, 16, 32, 48, 64, 80]],
+]);
+test("New practice songs keep their phrasing and offer a suitable drill", () => {
+  for (const [title, starts] of eighths) {
+    const piece = songbook.find((p) => p.title === title);
+    assert.ok(piece, title);
+    assert.deepEqual(
+      piece.score
+        .filter((c, i, a) => !i || c.row !== a[i - 1].row)
+        .map((c) => c.start / 500),
+      starts,
+      title,
+    );
+    const pick = recommend(profileWith("steady"), 55, piece);
+    assert.equal(pick?.piece, piece, title);
+    assert.ok(
+      lineFor(pick).some((c, i, a) => i && c.note === a[i - 1].note),
+      title,
+    );
+  }
+});
 test("The original song still matches the daily exercise score", () => {
   for (const line of [undefined, 0, 1, 2, 3])
     assert.deepEqual(notesFor(songbook[0], 53, line), melody(53, line));
@@ -48,7 +76,12 @@ for (const piece of songbook.slice(1)) {
         assert.ok(
           cues.every(
             (c, i) =>
-              c.duration >= (piece.title === "O Tannenbaum" ? 300 : 1000) &&
+              c.duration >=
+                (piece.title === "O Tannenbaum"
+                  ? 300
+                  : eighths.has(piece.title)
+                    ? 500
+                    : 1000) &&
               (!i || c.start === cues[i - 1].start + cues[i - 1].duration),
           ),
         );

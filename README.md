@@ -83,7 +83,9 @@ Bei einem Fehler in einer einzelnen Zeile führt **Stelle gezielt üben** zur pa
 
 ### Repertoire und Herkunft
 
-Die neuen einstimmigen Übefassungen in `src/songbook.ts` nutzen gemeinfreie Vorlagen. Die meisten verwenden einen Sekundenschlag mit einer Atempause zwischen den Zeilen. „O Tannenbaum“ folgt einem eigenen Rhythmus im Dreivierteltakt. Es werden keine fremden Einspielungen, Notengrafiken oder modernen Arrangements eingebunden.
+Im Song-Modus stehen das Stimmraum-Übungslied und 15 einstimmige Übefassungen nach gemeinfreien Vorlagen zur Auswahl. Die Zeilen grenzen einzelne Übeabschnitte ab. Im ganzen Lied gehen sie je nach Rhythmus direkt ineinander über oder lassen eine Atempause. Alle Klänge entstehen in der App.
+
+Für den Einstieg mit einem kleinen Tonumfang eignet sich **Backe, backe Kuchen**. Wenn dir Tonwechsel schwerfallen, probiere **Fuchs, du hast die Gans gestohlen**. In Zeile 1 steigst du schrittweise auf und wiederholst den oberen Ton. In Zeile 2 folgt ein größerer Sprung. Mit **Froh zu sein bedarf es wenig** kannst du später den Oktavsprung zwischen Zeile 3 und 4 üben.
 
 - **Ode an die Freude** · Anfang des Themas aus Beethovens 9. Sinfonie, vier Zeilen nach Friedrich Schiller. [Zur Textfassung bei Ö1](https://oe1.orf.at/artikel/667301/An-die-Freude)
 - **Alle meine Entchen** · erste Strophe mit Wiederholung, Volksweise. [Herkunft beim Liederprojekt](https://www.liederprojekt.org/lied30250-Alle_meine_Entchen.html)
@@ -94,6 +96,12 @@ Die neuen einstimmigen Übefassungen in `src/songbook.ts` nutzen gemeinfreie Vor
 - **Hänschen klein** · Anfang der Volksweise mit Text von Franz Wiedemann. [Herkunft beim Liederprojekt](https://www.liederprojekt.org/lied30300-Haenschen_klein_ging_allein.html)
 - **Mary Had a Little Lamb** · erste Strophe mit traditioneller Melodie und Text von Sarah Josepha Hale. [Schulliederbuch von 1834 bei der Library of Congress](https://wwws.loc.gov/rr/rarebook/digitalcoll/digitalcoll-children.html)
 - **Jingle Bells** · Schluss des Refrains nach James Pierpont. [Zur Geschichte bei der Library of Congress](https://blogs.loc.gov/music/2010/12/jingle-bells/)
+- [Backe, backe Kuchen](https://www.kinder-wollen-singen.de/lieder/backe-backe-kuchen/) · Anfang der Volksweise bis zum Aufzählen der Zutaten.
+- [Der Mond ist aufgegangen](https://www.kinder-wollen-singen.de/lieder/der-mond-ist-aufgegangen/) · erste Strophe von Matthias Claudius nach der Melodie von Johann Abraham Peter Schulz.
+- [Fuchs, du hast die Gans gestohlen](https://www.kinder-wollen-singen.de/lieder/fuchs-du-hast-die-gans-gestohlen/) · erste Strophe nach Ernst Anschütz mit gedehnter Wiederholung.
+- [Kein schöner Land](https://www.kinder-wollen-singen.de/lieder/kein-schoener-land/) · erste Strophe nach Anton Wilhelm von Zuccalmaglio. Auf „fin-“ und „Lin-“ hältst du jeweils einen Ton über beide Achtel.
+- [Froh zu sein bedarf es wenig](https://www.kinder-wollen-singen.de/lieder/froh-zu-sein-bedarf-es-wenig/) · eine Stimme des Kanons von August Mühling.
+- [Alle Vögel sind schon da](https://www.kinder-wollen-singen.de/lieder/alle-voegel-sind-schon-da/) · erste Strophe nach Hoffmann von Fallersleben. Die kurzen Verzierungen sind zu einem Ton pro Silbe vereinfacht.
 
 Bei neuen Liedern sind Melodie, Text und gegebenenfalls Bearbeitung und Aufnahme getrennt zu prüfen. Eigenes Nachspielen allein genügt bei geschützten Vorlagen nicht für eine Veröffentlichung. Siehe [§ 19a UrhG](https://www.gesetze-im-internet.de/urhg/__19a.html) und [§ 64 UrhG](https://www.gesetze-im-internet.de/urhg/__64.html).
 

@@ -85,6 +85,24 @@ try {
   assert.equal(await page.locator(".cue").count(), 42);
   assert.equal(await page.locator(".currentWord").count(), 1);
   await click("Stoppen");
+  for (const [title, opening] of [
+    ["Backe, backe Kuchen", "Ba"],
+    ["Der Mond ist aufgegangen", "Der"],
+    ["Fuchs, du hast die Gans gestohlen", "Fuchs"],
+    ["Kein schöner Land", "Kein"],
+    ["Froh zu sein bedarf es wenig", "Froh"],
+    ["Alle Vögel sind schon da", "Al"],
+  ]) {
+    await select.selectOption(title);
+    await width();
+    await click("Vorspielen");
+    await page
+      .locator(".currentWord")
+      .filter({ hasText: new RegExp("^" + opening + "$") })
+      .waitFor();
+    await width();
+    await click("Stoppen");
+  }
   await select.selectOption("Ode an die Freude");
   await click("Zeile nachsingen");
   await click("Zeile 2");

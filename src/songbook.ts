@@ -6,7 +6,7 @@ function row(text: string, notes: number[], lengths: number[] = []): Row {
   return { text, notes, lengths };
 }
 // One note per syllable. A hyphen joins adjacent syllables in the lyrics.
-// Training versions use a slow pulse and a breath between lines.
+// The default breath between lines can be replaced by the written rests.
 function arrange(
   title: string,
   credit: string,
@@ -67,6 +67,20 @@ const old = row(
   [-5, 0, 0, 0, 4, 2, 0, 2],
   [1, 2, 1, 1, 1, 2, 1, 2],
 );
+const giveBack = row("gib sie wie- der her", [9, 5, 12, 9, 7], [1, 1, 1, 1, 2]);
+const hunter = row(
+  "Sonst wird dich der Jä- ger ho- len",
+  [7, 5, 5, 5, 5, 4, 4, 4],
+);
+const rifle = row("mit dem Schieß- ge- wehr", [4, 2, 2, 4, 0], [1, 1, 1, 1, 2]);
+const moonRhythm = [2, 2, 2, 2, 2, 4, 2];
+const birds = [0, 4, 7, 12, 9, 9, 7];
+const birdsRhythm = [3, 1, 2, 2, 2, 2, 4];
+const singing = [7, 7, 5, 5, 4, 4, 2];
+const land = [-5, -5, -5, 0, 4, 2, 0, 2];
+const landRhythm = [1, 1, 1, 2, 2, 1, 1, 2];
+const meeting = row("wo wir uns fin- den", [4, 0, 2, 4, 5], [1, 1, 1, 2, 1]);
+const linden = row("wohl un- tern Lin- den", [4, 2, 0, 2, 4], [1, 1, 1, 2, 1]);
 export const songbook = [
   {
     title: lines[0].join(" "),
@@ -219,6 +233,107 @@ export const songbook = [
       [1, 1, 1, 1, 1, 1, 2],
     ),
   ]),
+  arrange(
+    "Backe, backe Kuchen",
+    "Volksweise · Anfang",
+    [
+      row("Ba- cke ba- cke Ku- chen", [0, 0, 2, 2, 0, -3], [1, 1, 1, 1, 2, 1]),
+      row(
+        "der Bä- cker hat ge- ru- fen",
+        [-3, 0, 0, 2, 2, 0, -3],
+        [1, 1, 1, 1, 1, 2, 1],
+      ),
+      row("Wer will gu- ten Ku- chen ba- cken", [0, 0, 2, 2, 0, 0, -3, -3]),
+      row("der muss ha- ben sie- ben Sa- chen", [0, 0, 2, 2, 0, 0, -3, -3]),
+    ],
+    { unit: 500, rests: [0, 1, 0, 0] },
+  ),
+  arrange(
+    "Der Mond ist aufgegangen",
+    "M. Claudius · J. A. P. Schulz · 1. Strophe",
+    [
+      row("Der Mond ist auf- ge- gan- gen", [0, 2, 0, 5, 4, 2, 0], moonRhythm),
+      row(
+        "die gold- nen Stern- lein pran- gen",
+        [4, 4, 4, 9, 7, 5, 4],
+        moonRhythm,
+      ),
+      row("am Him- mel hell und klar", [4, 4, 4, 5, 4, 2], [2, 2, 2, 2, 2, 4]),
+      row(
+        "Der Wald steht schwarz und schwei- get",
+        [0, 2, 0, 5, 4, 2, 0],
+        moonRhythm,
+      ),
+      row("und aus den Wie- sen stei- get", [4, 4, 4, 9, 7, 5, 4], moonRhythm),
+      row(
+        "der wei- ße Ne- bel wun- der- bar",
+        [4, 4, 4, 5, 4, 2, 2, 0],
+        [2, 2, 2, 2, 2, 2, 2, 4],
+      ),
+    ],
+    { unit: 500, rests: [0, 0, 2, 0, 0, 0] },
+  ),
+  arrange(
+    "Fuchs, du hast die Gans gestohlen",
+    "E. Anschütz · Volksweise · 1. Strophe",
+    [
+      row("Fuchs du hast die Gans ge- stoh- len", [0, 2, 4, 5, 7, 7, 7, 7]),
+      giveBack,
+      giveBack,
+      hunter,
+      rifle,
+      row(hunter.text, hunter.notes, [2, 2, 2, 2, 1, 1, 1, 1]),
+      rifle,
+    ],
+    { unit: 500, rests: [0, 2, 2, 0, 2, 0, 2] },
+  ),
+  arrange(
+    "Kein schöner Land",
+    "A. W. von Zuccalmaglio · 1. Strophe, vereinfacht",
+    [
+      row("Kein schö- ner Land in die- ser Zeit", land, landRhythm),
+      row("als hier das uns- re weit und breit", land, landRhythm),
+      meeting,
+      linden,
+      row("zur A- bend- zeit", [2, 0, 2, 4], [1, 1, 1, 2]),
+      meeting,
+      linden,
+      row("zur A- bend- zeit", [2, 0, -1, 0], [1, 1, 1, 2]),
+    ],
+    { unit: 500, rests: [1, 1, 0, 0, 1, 0, 0, 1] },
+  ),
+  arrange(
+    "Froh zu sein bedarf es wenig",
+    "A. Mühling · Kanon, einstimmig",
+    [
+      row("Froh zu sein", [7, 5, 4], [3, 1, 2]),
+      row("be- darf es we- nig", [0, -1, 2, 0, 4], [2, 2, 2, 2, 2]),
+      row("und wer froh ist", [2, 5, 4, 7], [2, 2, 2, 2]),
+      row("ist ein Kö- nig", [-5, -1, 0, 0], [2, 2, 2, 2]),
+    ],
+    { unit: 500, rests: [0, 0, 0, 0] },
+  ),
+  arrange(
+    "Alle Vögel sind schon da",
+    "Hoffmann von Fallersleben · Volksweise · 1. Strophe, vereinfacht",
+    [
+      row("Al- le Vö- gel sind schon da", birds, birdsRhythm),
+      row("al- le Vö- gel al- le", [5, 7, 4, 0, 2, 0], [3, 1, 2, 2, 4, 2]),
+      row("Welch ein Sin- gen Mu- si- ziern", singing, [2, 2, 2, 2, 2, 2, 4]),
+      row(
+        "Pfei- fen Zwit- schern Ti- re- lirn",
+        singing,
+        [2, 2, 2, 2, 2, 2, 4],
+      ),
+      row("Früh- ling will nun ein- mar- schiern", birds, birdsRhythm),
+      row(
+        "kommt mit Sang und Schal- le",
+        [5, 7, 4, 0, 2, 0],
+        [3, 1, 2, 2, 4, 2],
+      ),
+    ],
+    { unit: 500, rests: [0, 2, 0, 0, 0, 2] },
+  ),
 ];
 export type Piece = (typeof songbook)[number];
 export function notesFor(piece: Piece, key: number, line?: number) {
