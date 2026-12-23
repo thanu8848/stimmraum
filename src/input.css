@@ -1,0 +1,73 @@
+.inputMeter {
+  width: min(100%, 410px);
+  min-width: 0;
+  justify-self: center;
+  display: grid;
+  gap: 7px;
+  text-align: left;
+}
+.inputMeter > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.inputMeter [role="meter"] {
+  height: 10px;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #eae5f8;
+}
+.inputMeter i {
+  display: block;
+  height: 100%;
+  border-radius: 20px;
+  transition: width 0.1s;
+}
+.inputMeter small {
+  overflow-wrap: anywhere;
+  color: #635c7b;
+}
+.guide .inputSetup {
+  color: var(--purple);
+  background: #f6f3ff;
+  font-size: 15px;
+}
+.inputDialog {
+  width: min(92vw, 420px);
+  max-height: 88dvh;
+  padding: clamp(16px, 4vw, 25px);
+}
+.inputDialog > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  text-align: center;
+}
+.inputDialog h2,
+.inputDialog p {
+  margin: 0;
+}
+.inputDialog select {
+  width: 100%;
+  min-height: 44px;
+  font: inherit;
+  font-size: 16px;
+  border: 1px solid #d4caee;
+  border-radius: 12px;
+  padding: 8px;
+  background: white;
+  color: inherit;
+}
+.inputDialog strong {
+  color: #5532af;
+}
+.inputDialog small {
+  font-size: 14px;
+  line-height: 1.45;
+  color: #655f79;
+}
+.inputDialog button {
+  float: none;
+}

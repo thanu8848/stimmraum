@@ -131,7 +131,7 @@ export function inspect(index: number, frames: Frame[], floor = 0) {
   if (loud < 0.006 && ratio < 0.18)
     return result(
       "Kaum Signal",
-      "Prüfe, ob das richtige Mikrofon aktiv ist. Geh etwas näher heran und sing in normaler Lautstärke.",
+      "Prüfe unter „Mikrofon einstellen“ den Eingang und den Pegel aus normalem Abstand.",
     );
   if (floor > 0 && loud < floor * 2)
     return result(

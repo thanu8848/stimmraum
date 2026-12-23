@@ -3,6 +3,29 @@ import { pianoKey, pianoTrack } from "./piano";
 import type { SongCue } from "./song";
 import type { Cue } from "./timeline";
 import { createAnalyzer } from "./pitchTracker";
+import { level } from "./micAnalysis";
+import {
+  standard,
+  quietMs,
+  roomLevel,
+  type InputFrame,
+  type Sensitivity,
+} from "./inputLevel";
+
+// Deliberately page-local. A different microphone must not inherit a headset's level.
+let selectedInput = "";
+const levels = new Map<string, Sensitivity>();
+export function inputChoice() {
+  return selectedInput;
+}
+export function chooseInput(id: string) {
+  selectedInput = id;
+}
+export function resetInput() {
+  levels.clear();
+  selectedInput = "";
+}
+
 // Safari exposes this optional hint for routing Web Audio on mobile.
 function outputMode(type: "playback" | "auto") {
   const session = (navigator as Navigator & { audioSession?: { type: string } })
@@ -15,6 +38,17 @@ function outputMode(type: "playback" | "auto") {
 }
 
 export class Studio {
+  private inputKey = "";
+  inputLabel = "";
+  frame: InputFrame | undefined;
+  quiet: number[] = [];
+  measuringRoom = false;
+  sensitivity = standard;
+  applySensitivity(setting: Sensitivity) {
+    if (this.inputKey) levels.set(this.inputKey, setting);
+    this.sensitivity = setting;
+    return !!this.inputKey;
+  }
   private context?: AudioContext;
   private stream?: MediaStream;
   private input?: MediaStreamAudioSourceNode;
@@ -164,14 +198,21 @@ export class Studio {
   async start(
     update: (note?: number, preview?: number, samples?: Float32Array) => void,
     ended: () => void,
+    mode: "sing" | "speech" | "check" = "sing",
   ) {
     const id = ++this.request;
+    this.measuringRoom = mode !== "sing";
+    this.quiet = [];
+    this.inputLabel = "";
+    this.frame = undefined;
     if (!navigator.mediaDevices?.getUserMedia) throw new Error("insecure");
     outputMode("auto");
     const ctx = await this.ready();
     if (id !== this.request) return false;
+    const requested = selectedInput;
     const stream = await navigator.mediaDevices.getUserMedia({
       audio: {
+        ...(requested ? { deviceId: { exact: requested } } : {}),
         echoCancellation: false,
         noiseSuppression: false,
         autoGainControl: false,
@@ -191,28 +232,58 @@ export class Studio {
     this.input = input;
     input.connect(analyser);
     const samples = new Float32Array(analyser.fftSize);
-    const track = createAnalyzer(samples.length, ctx.sampleRate);
+    const track = createAnalyzer(
+      samples.length,
+      ctx.sampleRate,
+      true,
+      mode !== "sing",
+    );
     const mic = stream.getAudioTracks()[0];
+    this.inputLabel = mic.label || "Standardmikrofon";
+    const idFromBrowser = mic.getSettings?.().deviceId;
+    this.inputKey =
+      idFromBrowser && idFromBrowser !== "default"
+        ? idFromBrowser
+        : mic.label || requested;
+    this.sensitivity =
+      mode === "sing" ? (levels.get(this.inputKey) ?? standard) : standard;
+    this.frame = undefined;
     mic.onended = () => {
       if (id === this.request) ended();
     };
+    const readyAt = performance.now();
     this.timer = window.setInterval(() => {
       if (
         ctx.currentTime < this.mutedUntil ||
         ctx.state !== "running" ||
         mic.muted
       ) {
+        this.frame = undefined;
         track(null);
         update();
         return;
       }
       analyser.getFloatTimeDomainData(samples);
-      const { note, preview } = track(samples);
+      const raw = level(samples);
+      if (this.measuringRoom) {
+        const elapsed = performance.now() - readyAt;
+        if (elapsed < quietMs) {
+          if (elapsed >= 200) this.quiet.push(raw.rms);
+          this.frame = { ...raw, voiced: false };
+          update();
+          return;
+        }
+        this.measuringRoom = false;
+        this.sensitivity = { floor: roomLevel(this.quiet), gain: 1 };
+      }
+      const { note, preview } = track(samples, this.sensitivity);
+      this.frame = { ...raw, voiced: note !== undefined };
       update(note, preview, samples);
     }, 40);
     return true;
   }
   stop() {
+    this.frame = undefined;
     ++this.request;
     window.clearInterval(this.timer);
     this.stream?.getTracks().forEach((t) => t.stop());

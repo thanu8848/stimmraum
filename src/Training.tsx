@@ -1,3 +1,4 @@
+import InputControl, { InputMeter } from "./InputControl";
 import { comfort } from "./voiceRange";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
@@ -375,6 +376,7 @@ function Warmup({
               : "Jetzt summen"}
         </strong>
       )}
+      {busy && <InputMeter studio={studio} />}
       {(busy || (note && trace.length > 0)) && (
         <PitchLane
           live={busy}
@@ -396,6 +398,7 @@ function Warmup({
             <Mic size={18} />
             {note ? "Noch einmal summen" : "Summen starten"}
           </button>
+          <InputControl />
           <button className="plain" onClick={pause}>
             Heute pausieren
           </button>

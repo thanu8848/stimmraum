@@ -1,3 +1,4 @@
+import { standard, type Sensitivity } from "./inputLevel.ts";
 import { PitchDetector } from "pitchy";
 
 // A preview is for the live cursor only. Never feed it into a score.
@@ -69,7 +70,12 @@ function createYin(rate: number) {
   };
 }
 
-export function createAnalyzer(size: number, rate: number, checkOctave = true) {
+export function createAnalyzer(
+  size: number,
+  rate: number,
+  checkOctave = true,
+  speech = false,
+) {
   const yin = createYin(rate);
   const long = checkOctave ? PitchDetector.forFloat32Array(size) : undefined;
   if (long) long.clarityThreshold = 0.97;
@@ -80,7 +86,10 @@ export function createAnalyzer(size: number, rate: number, checkOctave = true) {
   let clipped = false;
   let normalHold = 0;
   let softCandidate: number | undefined;
-  return (samples: Float32Array | null): Detection => {
+  return (
+    samples: Float32Array | null,
+    sensitivity: Sensitivity = standard,
+  ): Detection => {
     const softPrevious = softCandidate;
     softCandidate = undefined;
     const candidate = pending,
@@ -100,10 +109,38 @@ export function createAnalyzer(size: number, rate: number, checkOctave = true) {
       if (Math.abs(v) >= 0.999) peaks++;
     }
     clipped = peaks > size * 0.025;
-    const power = sum / (size / 2);
+    const rawPower = sum / (size / 2);
+    const power = rawPower * sensitivity.gain ** 2;
+    if (speech) {
+      // Spoken syllables are short. Do not apply singing's hold-off after
+      // loud vowels or require an identical pitch in two consecutive buffers.
+      if (
+        clipped ||
+        !long ||
+        !(rawPower >= Math.max(0.00032, 2.4 * sensitivity.floor) ** 2)
+      )
+        return silence;
+      const estimate = yin(samples);
+      if (!estimate || estimate.confidence < 0.74) return silence;
+      const [f, clarity] = long.findPitch(samples, rate);
+      const n = estimate.pitch;
+      if (n < 36 || n > 84) return silence;
+      if (clarity >= 0.78 && Math.abs(midi(f) - n) > 1.5) return silence;
+      if (
+        estimate.confidence >= 0.88 ||
+        (clarity >= 0.73 && Math.abs(midi(f) - n) <= 1)
+      )
+        return { note: n };
+      return { preview: n };
+    }
     // Avoid reinterpreting a normal voice's quiet reverb tail as fresh singing.
     normalHold = power >= 0.012 ** 2 ? 10 : Math.max(0, normalHold - 1);
-    if (clipped || !(power >= 0.0025 ** 2)) return silence;
+    if (
+      clipped ||
+      rawPower < (2.4 * sensitivity.floor) ** 2 ||
+      !(power >= 0.0025 ** 2)
+    )
+      return silence;
     const soft = power < 0.006 ** 2;
     if (soft && (normalHold || !long)) return silence;
     const estimate = yin(samples);

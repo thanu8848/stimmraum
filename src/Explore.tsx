@@ -1,3 +1,5 @@
+import InputControl, { InputMeter } from "./InputControl";
+import { calibrate, percentile, type InputFrame } from "./inputLevel";
 import { useEffect, useRef, useState } from "react";
 import { Mic } from "lucide-react";
 import { Studio } from "./audio";
@@ -22,6 +24,8 @@ export default function Explore({
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const [samples, setSamples] = useState<Sample[]>([]);
+  const [prompt, setPrompt] = useState("");
+  const [adjusted, setAdjusted] = useState(false);
   const [result, setResult] = useState<Band>();
   const run = useRef(0),
     timer = useRef(0);
@@ -52,43 +56,82 @@ export default function Explore({
     cancel();
     setResult(undefined);
     setBusy(true);
+    setAdjusted(false);
+    setPrompt("Mikrofon freigeben …");
+    const levels: InputFrame[] = [];
     const id = run.current,
       trace: Sample[] = [];
     let first: number | undefined;
+    let candidate: number | undefined;
     const fail = () => {
       if (run.current === id)
         cancel("Prüfe den Mikrofonzugriff oder überspringe diesen Schritt.");
     };
     timer.current = window.setTimeout(fail, 25000);
     try {
-      const ok = await studio.start((note, preview) => {
-        if (run.current !== id || (first === undefined && note === undefined))
-          return;
-        const now = performance.now();
-        first ??= now;
-        const time = now - first;
-        trace.push({ time, note, preview });
-        setSamples([...trace]);
-        if (time < duration) return;
-        stop();
-        setBusy(false);
-        const band = sampleBand(trace, glide);
-        if (band) setResult(band);
-        else
-          setError(
-            glide
-              ? "Noch keine klare Gleitbewegung. Du kannst direkt mit dem Summen weitermachen."
-              : "Zu wenig klare Stimme. Lies noch einmal in normaler Lautstärke vor.",
-          );
-      }, fail);
+      const ok = await studio.start(
+        (note, preview) => {
+          if (run.current !== id || studio.measuringRoom) return;
+          setPrompt(glide ? "Jetzt gleiten" : "Jetzt vorlesen");
+          if (studio.frame) levels.push(studio.frame);
+          const now = performance.now();
+          if (first === undefined) {
+            if (note === undefined) {
+              candidate = undefined;
+              return;
+            }
+            if (!glide && (candidate === undefined || now - candidate > 100)) {
+              candidate = now;
+              return;
+            }
+            first = now;
+            window.clearTimeout(timer.current);
+            timer.current = window.setTimeout(fail, duration + 2500);
+          }
+          const time = now - first;
+          trace.push({ time, note, preview });
+          setSamples([...trace]);
+          if (time < duration) return;
+          stop();
+          setBusy(false);
+          const band = sampleBand(trace, glide);
+          if (band) {
+            if (!glide) {
+              const result = calibrate(studio.quiet, levels);
+              if (result.setting) {
+                const applied = studio.applySensitivity(result.setting);
+                setAdjusted(applied && result.setting.gain > 1.1);
+              }
+            }
+            setResult(band);
+          } else
+            setError(
+              glide
+                ? "Noch keine klare Gleitbewegung. Du kannst direkt mit dem Summen weitermachen."
+                : "Signal hörbar, aber zu wenig klare Tonhöhe. Sprich in normalem Tempo und prüfe das gewählte Mikrofon.",
+            );
+        },
+        fail,
+        glide ? "sing" : "speech",
+      );
       if (ok && run.current === id) {
+        setPrompt(glide ? "Jetzt gleiten" : "Kurz still bleiben …");
         window.clearTimeout(timer.current);
         timer.current = window.setTimeout(() => {
-          if (run.current === id)
-            cancel(
-              "Kein klares Signal. Probiere es erneut oder überspringe die Aufnahme.",
+          if (run.current === id) {
+            const peak = percentile(
+              levels.map((f) => f.rms),
+              0.9,
             );
-        }, duration + 6500);
+            cancel(
+              peak < 0.00032
+                ? "Fast kein Eingangssignal. Prüfe unter „Mikrofon einstellen“, welcher Eingang aktiv ist."
+                : peak < studio.sensitivity.floor * 3
+                  ? "Hintergrund zu laut. Bleib bis zum Startsignal still und versuche es erneut."
+                  : "Das Mikrofon hört etwas, aber die Tonhöhe bleibt unklar. Prüfe den Pegel und den Eingang.",
+            );
+          }
+        }, 8000);
       }
     } catch {
       fail();
@@ -109,11 +152,13 @@ export default function Explore({
           Sekunden
         </small>
         <h1>{glide ? "Lass die Stimme gleiten" : "Lies ganz natürlich vor"}</h1>
-        <p>
-          {glide
-            ? "Gleite auf „Uuu“ locker von tief nach hoch und zurück. Du kannst auch „Mmm“, „Maa“ oder „Mii“ nehmen. Bleib dort, wo es leicht geht."
-            : "Sprich wie im Gespräch. Die Zeit startet mit deiner Stimme. Es gibt keinen Zielton."}
-        </p>
+        {(!busy || glide) && (
+          <p>
+            {glide
+              ? "Gleite auf „Uuu“ locker von tief nach hoch und zurück. Du kannst auch „Mmm“, „Maa“ oder „Mii“ nehmen. Bleib dort, wo es leicht geht."
+              : "Bleib zuerst kurz still. Wenn „Jetzt vorlesen“ erscheint, sprich aus deinem normalen Abstand. Die acht Sekunden beginnen mit deiner Stimme."}
+          </p>
+        )}
         {!glide && (
           <div className="basis">
             Heute ist ein schöner Tag. Ich möchte meine Stimme kennenlernen und
@@ -124,10 +169,15 @@ export default function Explore({
           <strong role="status">
             {samples.length
               ? "Noch " + Math.ceil((duration - time) / 1000) + " Sekunden"
-              : glide
-                ? "Jetzt gleiten"
-                : "Jetzt vorlesen"}
+              : prompt}
           </strong>
+        )}
+        {busy && <InputMeter studio={studio} />}
+        {adjusted && (
+          <small>
+            Die Empfindlichkeit wurde für die nächsten Übungen mit diesem
+            Mikrofon erhöht.
+          </small>
         )}
         {(busy || result) && (
           <PitchLane
@@ -166,6 +216,7 @@ export default function Explore({
                   ? "Gleiten starten"
                   : "Vorlesen starten"}
             </button>
+            <InputControl />
             <button className="plain" onClick={() => finish()}>
               {glide ? "Gleiten überspringen" : "Vorlesen überspringen"}
             </button>

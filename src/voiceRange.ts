@@ -29,6 +29,7 @@ export type Comparison = { day: string; start: number; passages: Passage[] };
 export function sampleBand(trace: Sample[], glide = false): Band | undefined {
   const notes: number[] = [];
   let ms = 0;
+  let lastPair = -1;
   for (let i = 1; i < trace.length; i++) {
     const prev = trace[i - 1],
       s = trace[i],
@@ -38,16 +39,28 @@ export function sampleBand(trace: Sample[], glide = false): Band | undefined {
       dt > 100 ||
       s.note === undefined ||
       prev.note === undefined ||
+      !Number.isFinite(prev.note) ||
+      prev.note < 36 ||
+      prev.note > 84 ||
       !Number.isFinite(s.note) ||
       s.note < 36 ||
       s.note > 84 ||
       Math.abs(s.note - prev.note) > 4
     )
       continue;
+    // A short spoken vowel may only span two frames. Include the first
+    // voiced buffer of each verified run once, never a gap or isolated peak.
+    if (!glide && lastPair !== i - 1) {
+      notes.push(prev.note);
+      ms += Math.min(dt, 40);
+    }
+    lastPair = i;
     notes.push(s.note);
     ms += dt;
   }
-  if (ms < (glide ? 1500 : 2000) || notes.length < 25) return;
+  // Speech contains unvoiced consonants and natural breaks. Count only
+  // adjacent voiced samples, with no interpolation through those gaps.
+  if (ms < (glide ? 1500 : 1000) || notes.length < 25) return;
   notes.sort((a, b) => a - b);
   const q = (p: number) =>
     Math.round(notes[Math.floor((notes.length - 1) * p)]);

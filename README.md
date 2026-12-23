@@ -2,6 +2,16 @@
 
 Ein lokaler Gesangscoach für Menschen, die beim Nachsingen Orientierung brauchen.
 
+## Mikrofon am Laptop und Handy
+
+Beim Vorlesen bleibst du zuerst 1,5 Sekunden still. Ab **Jetzt vorlesen** sprichst du in normaler Lautstärke. Die App startet nach zwei aufeinanderfolgenden Tonhöhenwerten. Auch bei stimmlosen Konsonanten und in Pausen zeigt der Balken den aktuellen Mikrofonpegel. Die Tonhöhenlinie darf Lücken haben.
+
+**Mikrofon einstellen → Pegel prüfen** ist vor der Einstufung, vor dem Aufwärmen und im Mikrofontest verfügbar. Bleib kurz still und summe dann drei Sekunden auf „Mmm“. Die App zeigt den aktiven Eingang. Welche weiteren Mikrofone zur Wahl stehen, hängt von Browser und Freigabe ab. Nach einem Gerätewechsel erneut prüfen. **Zurücksetzen** entfernt die Auswahl und alle Pegelanpassungen. Neuladen hat die gleiche Wirkung.
+
+Die Anpassung nach erfolgreichem Vorlesen oder Pegelcheck gilt pro erkanntem Mikrofon während der geöffneten Seite. Für die Analyse dürfen ausreichend klare, leise Signale die Pegelschwelle leichter passieren. Der Faktor ist auf 16 begrenzt. Es gelten weiterhin eine Mindestlautstärke im Verhältnis zum gemessenen Hintergrund und die bisherigen Kriterien für die Tonhöhengenauigkeit beim Singen. Die Sprache wird getrennt ausgewertet. Das Gerät, die Wiedergabelautstärke und die Originalaufnahme bleiben unverändert. Der Pegelcheck speichert keine Audiodateien.
+
+`node --experimental-strip-types tests/quiet-input.mjs /pfad/zum/vocadito-ordner` vergleicht die ungeraden Aufnahmen bei 48 kHz mit abgeschwächten Kopien (Effektivwert 0,0015 plus simuliertes Rauschen 0,0001). Die ersten acht Sekunden jeder Aufnahme dienen der Kalibrierung, der Rest der Auswertung. Im lokalen Lauf lagen ohne Anpassung 256 und mit Anpassung 3.663 von 4.783 stimmhaften Messpunkten innerhalb von ±35 Cent. Im Original waren es 3.831. Bei 2.173 Messpunkten ohne annotierten Grundton gab es 0, 57 bzw. 95 Fehlmeldungen. Dieser Belastungstest simuliert geringe Pegel. Er misst weder Raumakustik noch Mikrofonhardware. `tests/input-browser.mjs` prüft die Bedienung und den Eingangswechsel mit simulierten Geräten.
+
 ## Stimme kennenlernen · Phasen 3G bis 3J
 
 Wähle **Stimme kennenlernen → Mit Vorlesen beginnen** oder bei bestehendem Profil **Frei üben → Stimmanalyse starten**. Du kannst direkt mit dem Summen beginnen oder einen gespeicherten Startton übernehmen.

@@ -18,7 +18,12 @@ try {
         osc.frequency.exponentialRampToValueAtTime(247, ctx.currentTime + 2.5);
         osc.frequency.exponentialRampToValueAtTime(165, ctx.currentTime + 5);
       }
-      osc.connect(out);
+      const gain = ctx.createGain();
+      if (!window.track) {
+        gain.gain.value = 0;
+        gain.gain.setValueAtTime(0.002, ctx.currentTime + 1.85);
+      }
+      osc.connect(gain).connect(out);
       osc.start();
       await ctx.resume();
       window.track = out.stream.getAudioTracks()[0];

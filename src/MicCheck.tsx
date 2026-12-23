@@ -1,3 +1,4 @@
+import InputControl from "./InputControl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Mic, RotateCcw } from "lucide-react";
 import { Studio } from "./audio";
@@ -289,6 +290,7 @@ export default function MicCheck({
               Sieh beim Summen und Singen, ob die App deiner Stimme folgen kann.
               Hier gibt es keinen Ton, den du treffen musst.
             </p>
+            <InputControl />
             <small className="counts">7 kurze Schritte · ca. 2 Minuten</small>
             <details className="checkList">
               <summary>Welche Schritte kommen vor?</summary>

@@ -1,3 +1,4 @@
+import InputControl, { InputMeter } from "./InputControl";
 import Explore from "./Explore";
 import type { Band, Exploration } from "./voiceRange";
 import { today } from "./rangeAnalysis";
@@ -173,7 +174,7 @@ export default function Guide({
             if (note === undefined) {
               if (now - waiting >= 5000)
                 reset(
-                  "Kein klarer Ton. Geh etwas näher ans Mikrofon und versuche es erneut.",
+                  "Kein klarer Ton. Prüfe den Eingang und den Pegel unter „Mikrofon einstellen“.",
                 );
               return;
             }
@@ -361,6 +362,7 @@ export default function Guide({
                 du nach Gehör triffst. Daraus planen wir deine erste Stunde.
               </small>
             )}
+            <InputControl />
             <Preview key="intro" note={initial} label="Klavierton testen" />
             <div className="journey">
               {[
@@ -604,6 +606,7 @@ export default function Guide({
                   : undefined
               }
             />
+            {listening && <InputMeter studio={studio} />}
             <div role="status">{mode === "review" ? feedback : cue}</div>
             {busy ? (
               <button onClick={() => reset()}>Versuch stoppen</button>
@@ -670,6 +673,7 @@ export default function Guide({
           </>
         )}
         {message && <p role="alert">{message}</p>}
+        {!busy && !intro && !result && mode === "ready" && <InputControl />}
         {hum && !busy && mode !== "rate" && (
           <button onClick={() => go("result")}>
             {message
