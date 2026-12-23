@@ -7,6 +7,8 @@ import { nameOf } from "./pitch";
 import type { Sample } from "./analysis";
 import { sampleBand, type Band } from "./voiceRange";
 import { sequence } from "./timeline";
+import SpeechTrace from "./SpeechTrace";
+import { speechMs, extraMs, Reading } from "./speech";
 import PitchLane from "./PitchLane";
 
 export default function Explore({
@@ -29,7 +31,8 @@ export default function Explore({
   const [result, setResult] = useState<Band>();
   const run = useRef(0),
     timer = useRef(0);
-  const duration = glide ? 5000 : 8000;
+  const [extended, setExtended] = useState(false);
+  const duration = glide ? 5000 : speechMs + (extended ? extraMs : 0);
   const time = samples.at(-1)?.time ?? 0;
   function stop() {
     ++run.current;
@@ -41,6 +44,7 @@ export default function Explore({
     setBusy(false);
     setError(message);
     setSamples([]);
+    setExtended(false);
   }
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -62,7 +66,7 @@ export default function Explore({
     const id = run.current,
       trace: Sample[] = [];
     let first: number | undefined;
-    let candidate: number | undefined;
+    const reading = new Reading();
     const fail = () => {
       if (run.current === id)
         cancel("Prüfe den Mikrofonzugriff oder überspringe diesen Schritt.");
@@ -75,26 +79,24 @@ export default function Explore({
           setPrompt(glide ? "Jetzt gleiten" : "Jetzt vorlesen");
           if (studio.frame) levels.push(studio.frame);
           const now = performance.now();
+          const done = !glide && reading.append(studio.speechFrames);
           if (first === undefined) {
-            if (note === undefined) {
-              candidate = undefined;
-              return;
-            }
-            if (!glide && (candidate === undefined || now - candidate > 100)) {
-              candidate = now;
-              return;
-            }
+            if (glide ? note === undefined : !reading.trace.length) return;
             first = now;
             window.clearTimeout(timer.current);
-            timer.current = window.setTimeout(fail, duration + 2500);
+            timer.current = window.setTimeout(
+              fail,
+              (glide ? 5000 : speechMs + extraMs) + 2500,
+            );
           }
-          const time = now - first;
-          trace.push({ time, note, preview });
-          setSamples([...trace]);
-          if (time < duration) return;
+          if (glide) trace.push({ time: now - first, note, preview });
+          const current = glide ? trace : reading.trace;
+          setSamples([...current]);
+          setExtended(reading.duration > speechMs);
+          if (glide ? now - first < 5000 : !done) return;
           stop();
           setBusy(false);
-          const band = sampleBand(trace, glide);
+          const band = sampleBand(current, glide);
           if (band) {
             if (!glide) {
               const result = calibrate(studio.quiet, levels);
@@ -108,7 +110,7 @@ export default function Explore({
             setError(
               glide
                 ? "Noch keine klare Gleitbewegung. Du kannst direkt mit dem Summen weitermachen."
-                : "Signal hörbar, aber zu wenig klare Tonhöhe. Sprich in normalem Tempo und prüfe das gewählte Mikrofon.",
+                : "Für die Sprechhöhe fehlt noch etwas klare Stimme. Lies den Text etwas langsamer oder gehe direkt zum Gleiten weiter.",
             );
         },
         fail,
@@ -152,23 +154,26 @@ export default function Explore({
           Sekunden
         </small>
         <h1>{glide ? "Lass die Stimme gleiten" : "Lies ganz natürlich vor"}</h1>
-        {(!busy || glide) && (
+        {((!busy && !samples.length) || glide) && (
           <p>
             {glide
               ? "Gleite auf „Uuu“ locker von tief nach hoch und zurück. Du kannst auch „Mmm“, „Maa“ oder „Mii“ nehmen. Bleib dort, wo es leicht geht."
-              : "Bleib zuerst kurz still. Wenn „Jetzt vorlesen“ erscheint, sprich aus deinem normalen Abstand. Die acht Sekunden beginnen mit deiner Stimme."}
+              : "Bleib zuerst kurz still. Wenn „Jetzt vorlesen“ erscheint, sprich aus deinem normalen Abstand. Lies etwa acht Sekunden. Falls noch Sprechzeit fehlt, bekommst du einen kurzen Zusatzsatz."}
           </p>
         )}
-        {!glide && (
+        {!glide && (busy || !samples.length) && (
           <div className="basis">
-            Heute ist ein schöner Tag. Ich möchte meine Stimme kennenlernen und
-            herausfinden, wie ich mit Freude singen kann.
+            {extended
+              ? "Am Morgen höre ich die Vögel vor meinem Fenster."
+              : "Heute ist ein schöner Tag. Ich möchte meine Stimme kennenlernen und herausfinden, wie ich mit Freude singen kann."}
           </div>
         )}
         {busy && (
           <strong role="status">
             {samples.length
-              ? "Noch " + Math.ceil((duration - time) / 1000) + " Sekunden"
+              ? (extended ? "Weiterlesen · noch " : "Noch ") +
+                Math.ceil((duration - time) / 1000) +
+                " s"
               : prompt}
           </strong>
         )}
@@ -179,11 +184,14 @@ export default function Explore({
             Mikrofon erhöht.
           </small>
         )}
-        {(busy || result) && (
+        {!glide && samples.length > 0 && (
+          <SpeechTrace samples={samples} duration={duration} live={busy} />
+        )}
+        {glide && (busy || result) && (
           <PitchLane
             live={busy}
             samples={samples}
-            cues={sequence([undefined], [glide ? "Uuu" : "Sprechen"], duration)}
+            cues={sequence([undefined], ["Uuu"], duration)}
           />
         )}
         {error && <p role="alert">{error}</p>}
@@ -210,7 +218,7 @@ export default function Explore({
             )}
             <button className={result ? "" : "start"} onClick={listen}>
               <Mic size={17} />
-              {result
+              {result || samples.length
                 ? "Erneut versuchen"
                 : glide
                   ? "Gleiten starten"

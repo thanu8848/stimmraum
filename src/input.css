@@ -71,3 +71,25 @@
 .inputDialog button {
   float: none;
 }
+.speechTrace {
+  display: grid;
+  width: min(100%, 410px);
+  gap: 7px;
+  font-size: 14px;
+}
+.speechTrace > div {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.speechTrace svg {
+  background: #f6f5fd;
+  width: 100%;
+  height: 94px;
+  border-radius: 10px;
+}
+.speechTrace small {
+  font-size: 13px;
+}

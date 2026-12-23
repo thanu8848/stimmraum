@@ -1,5 +1,6 @@
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
+const full = process.env.FULL === "1";
 const browser = await chromium.launch({ channel: "chrome" });
 try {
   const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
@@ -12,13 +13,25 @@ try {
       const ctx = new AudioContext(),
         out = ctx.createMediaStreamDestination(),
         osc = ctx.createOscillator();
-      osc.frequency.value = 196;
+      osc.frequency.value = 440 * 2 ** (((window.note ?? 55) - 69) / 12);
+      if (window.phrase) {
+        const entry =
+          ctx.currentTime + (window.phrase.length === 4 ? 9.7 : 7.3);
+        window.phrase.forEach((note, i) =>
+          osc.frequency.setValueAtTime(
+            440 * 2 ** ((note - 69) / 12),
+            entry + i * 1.2,
+          ),
+        );
+      }
       if (window.glide) {
         osc.frequency.setValueAtTime(165, ctx.currentTime);
         osc.frequency.exponentialRampToValueAtTime(247, ctx.currentTime + 2.5);
         osc.frequency.exponentialRampToValueAtTime(165, ctx.currentTime + 5);
       }
       const gain = ctx.createGain();
+      // Every subsequent take is below the uncalibrated singing gate.
+      gain.gain.value = 0.002;
       if (!window.track) {
         gain.gain.value = 0;
         gain.gain.setValueAtTime(0.002, ctx.currentTime + 1.85);
@@ -27,6 +40,7 @@ try {
       osc.start();
       await ctx.resume();
       window.track = out.stream.getAudioTracks()[0];
+      window.track.getSettings = () => ({ deviceId: "same-quiet-mic" });
       return out.stream;
     };
   });
@@ -50,7 +64,9 @@ try {
   await click("Weiter zum Gleiten");
   await page.evaluate(() => (window.glide = true));
   await click("Gleiten starten");
+  await page.getByText(/Empfindlichkeit erhöht/).waitFor();
   await click("Weiter zum Summen");
+  console.log("Quiet speech and glide OK");
   await page.evaluate(() => (window.glide = false));
   assert.equal(await profile(), null);
   for (let n = 0; n < 3; n++) {
@@ -63,31 +79,86 @@ try {
   }
   await click("Bestätigen und Stimmbereich prüfen");
   await click("Runde beginnen");
-  await click("Anhören und singen");
-  await click("Leicht");
-  await click("Aufhören");
+  const sing = async (note, next) => {
+    await page.evaluate((n) => (window.note = n), note);
+    await click("Anhören und singen");
+    await click("Leicht");
+    await click(next);
+  };
+  if (full) {
+    await sing(55, "Weiter");
+    await sing(54, "Tiefe abschließen");
+    await sing(55, "Weiter");
+  }
+  await sing(full ? 56 : 55, "Aufhören");
   await click("Weiter zum Gehörtest");
-  await click("Hörtest hier beenden");
-  await click("Vorspielen und nachsingen");
-  await page.locator(".marks").waitFor();
-  await click("Hier beenden und auswerten");
-  await page.getByText(/Teilergebnis/).waitFor();
+  console.log("Quiet hum, syllables and range OK");
+  if (full) {
+    const exact = (name) =>
+      page.getByRole("button", { name, exact: true }).click();
+    for (let i = 0; i < 10; i++) {
+      await exact("Anhören");
+      await exact("Gleich");
+      await exact(i === 9 ? "Weiter zu den Melodien" : "Nächste Aufgabe");
+    }
+    const phrases = [
+      [54, 55, 56],
+      [56, 55, 54],
+      [54, 56, 54],
+      [56, 54, 56],
+      [54, 55, 55, 56],
+      [56, 55, 55, 54],
+      [54, 55, 56, 55],
+      [55, 56, 55, 54],
+    ];
+    for (const [i, phrase] of phrases.entries()) {
+      await page.evaluate((notes) => (window.phrase = notes), phrase);
+      await exact("Vorspielen und nachsingen");
+      await page.locator(".marks").waitFor();
+      console.log("Quiet phrase", i + 1);
+      await exact(
+        i === 7 ? "Zur Auswertung" : i === 3 ? "Weiter zum Testlied" : "Weiter",
+      );
+    }
+    await page.getByText("Deine Einstufung", { exact: true }).waitFor();
+    assert.equal(await page.getByText(/Teilergebnis/).count(), 0);
+  } else {
+    await click("Hörtest hier beenden");
+    await click("Vorspielen und nachsingen");
+    await page.locator(".marks").waitFor();
+    await click("Hier beenden und auswerten");
+    await page.getByText(/Teilergebnis/).waitFor();
+  }
   await width();
   await click("Übungstöne anhören");
   await page.getByRole("button", { name: "Übungstöne anhören" }).waitFor();
   assert.equal(await profile(), null);
   await click("Speichern und Training starten");
   const saved = JSON.parse(await profile());
-  assert.equal(saved.report.partial, true);
+  assert.equal(saved.report.partial, !full);
+  if (full) {
+    console.log(saved.report.counts);
+    const { melody, song, blind } = saved.report.counts;
+    assert.deepEqual(melody, { hit: 12, total: 12 });
+    assert.deepEqual(song, { hit: 12, total: 12 });
+    assert.deepEqual(blind, { hit: 4, total: 4 });
+  }
   assert.equal(saved.exploration.speech.middle, 55);
   assert.ok(saved.exploration.glide.high - saved.exploration.glide.low >= 4);
   assert.equal(saved.exploration.hum, 55);
   assert.ok(!JSON.stringify(saved.exploration).includes("samples"));
   assert.equal(saved.start, 55);
-  assert.equal(saved.history.length, 1);
-  assert.equal(saved.report.byNote[0].note, 55);
-  await page.getByText("Deine Übungstöne · G3", { exact: true }).waitFor();
+  assert.equal(saved.history.length, full ? 4 : 1);
+  assert.equal(saved.report.byNote[0].note, full ? 54 : 55);
+  await page.getByText(/Deine Übungstöne · /).waitFor();
   await click("Fühlt sich gut an");
+  if (full) {
+    // All quiz responses were "Gleich", so the coach should add ear practice.
+    assert.equal(saved.report.tips[0].skill, "ear");
+    await page.getByText(/Höraufgabe 1 von 2/).waitFor();
+    await click("Aufgabe auslassen");
+    await click("Aufgabe auslassen");
+  }
   await page.getByText("Nachsingen · 1 von 4").waitFor();
   await click("Beenden");
   await click("Zur Startseite");
@@ -96,7 +167,12 @@ try {
   await page.getByText(/Beim Nachsingen · Einstufung/).waitFor();
   await width();
   assert.deepEqual(JSON.parse(await profile()), saved);
-  await click("Einstufung wiederholen");
+  if (full) {
+    await click("Zur Startseite");
+    await click("Stimmanalyse starten");
+  } else {
+    await click("Einstufung wiederholen");
+  }
   await click("Mit gespeichertem Startton weiter");
   await click("Ohne neue Messung");
   await click("Hörtest hier beenden");

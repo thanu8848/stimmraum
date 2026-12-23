@@ -1,3 +1,4 @@
+import { speechEvidence } from "./speech.ts";
 import type { Sample } from "./analysis.ts";
 import type { Result } from "./assessment.ts";
 import {
@@ -28,39 +29,36 @@ export type Comparison = { day: string; start: number; passages: Passage[] };
 // Trim brief outliers and require contiguous voiced frames, not a few isolated peaks.
 export function sampleBand(trace: Sample[], glide = false): Band | undefined {
   const notes: number[] = [];
-  let ms = 0;
-  let lastPair = -1;
-  for (let i = 1; i < trace.length; i++) {
-    const prev = trace[i - 1],
-      s = trace[i],
-      dt = s.time - prev.time;
-    if (
-      dt <= 0 ||
-      dt > 100 ||
-      s.note === undefined ||
-      prev.note === undefined ||
-      !Number.isFinite(prev.note) ||
-      prev.note < 36 ||
-      prev.note > 84 ||
-      !Number.isFinite(s.note) ||
-      s.note < 36 ||
-      s.note > 84 ||
-      Math.abs(s.note - prev.note) > 4
-    )
-      continue;
-    // A short spoken vowel may only span two frames. Include the first
-    // voiced buffer of each verified run once, never a gap or isolated peak.
-    if (!glide && lastPair !== i - 1) {
-      notes.push(prev.note);
-      ms += Math.min(dt, 40);
+  if (!glide) {
+    const evidence = speechEvidence(trace);
+    if (!evidence.enough) return;
+    for (const run of evidence.runs)
+      for (const sample of run) notes.push(sample.note!);
+  } else {
+    let ms = 0;
+    for (let i = 1; i < trace.length; i++) {
+      const prev = trace[i - 1],
+        s = trace[i],
+        dt = s.time - prev.time;
+      if (
+        dt <= 0 ||
+        dt > 100 ||
+        s.note === undefined ||
+        prev.note === undefined ||
+        !Number.isFinite(prev.note) ||
+        prev.note < 36 ||
+        prev.note > 84 ||
+        !Number.isFinite(s.note) ||
+        s.note < 36 ||
+        s.note > 84 ||
+        Math.abs(s.note - prev.note) > 4
+      )
+        continue;
+      notes.push(s.note);
+      ms += dt;
     }
-    lastPair = i;
-    notes.push(s.note);
-    ms += dt;
+    if (ms < 1500 || notes.length < 25) return;
   }
-  // Speech contains unvoiced consonants and natural breaks. Count only
-  // adjacent voiced samples, with no interpolation through those gaps.
-  if (ms < (glide ? 1500 : 1000) || notes.length < 25) return;
   notes.sort((a, b) => a - b);
   const q = (p: number) =>
     Math.round(notes[Math.floor((notes.length - 1) * p)]);

@@ -2,6 +2,7 @@
 import { pianoKey, pianoTrack } from "./piano";
 import type { SongCue } from "./song";
 import type { Cue } from "./timeline";
+import { createSpeechReader, type SpeechSample } from "./speech";
 import { createAnalyzer } from "./pitchTracker";
 import { level } from "./micAnalysis";
 import {
@@ -42,6 +43,7 @@ export class Studio {
   inputLabel = "";
   frame: InputFrame | undefined;
   quiet: number[] = [];
+  speechFrames: SpeechSample[] = [];
   measuringRoom = false;
   sensitivity = standard;
   applySensitivity(setting: Sensitivity) {
@@ -224,20 +226,21 @@ export class Studio {
     }
     this.stream = stream;
     const analyser = ctx.createAnalyser();
-    analyser.fftSize = Math.max(
+    const size = Math.max(
       2048,
       2 ** Math.ceil(Math.log2(ctx.sampleRate * 0.034)),
     );
+    const readSpeech =
+      mode === "speech" ? createSpeechReader(size, ctx.sampleRate) : undefined;
+    analyser.fftSize = readSpeech ? Math.min(32768, size * 4) : size;
     const input = ctx.createMediaStreamSource(stream);
     this.input = input;
     input.connect(analyser);
     const samples = new Float32Array(analyser.fftSize);
-    const track = createAnalyzer(
-      samples.length,
-      ctx.sampleRate,
-      true,
-      mode !== "sing",
-    );
+    const latest = samples.subarray(-size);
+    const track = readSpeech
+      ? undefined
+      : createAnalyzer(size, ctx.sampleRate, true, mode !== "sing");
     const mic = stream.getAudioTracks()[0];
     this.inputLabel = mic.label || "Standardmikrofon";
     const idFromBrowser = mic.getSettings?.().deviceId;
@@ -253,18 +256,19 @@ export class Studio {
     };
     const readyAt = performance.now();
     this.timer = window.setInterval(() => {
+      this.speechFrames = [];
       if (
         ctx.currentTime < this.mutedUntil ||
         ctx.state !== "running" ||
         mic.muted
       ) {
         this.frame = undefined;
-        track(null);
+        track?.(null);
         update();
         return;
       }
       analyser.getFloatTimeDomainData(samples);
-      const raw = level(samples);
+      const raw = level(latest);
       if (this.measuringRoom) {
         const elapsed = performance.now() - readyAt;
         if (elapsed < quietMs) {
@@ -276,13 +280,25 @@ export class Studio {
         this.measuringRoom = false;
         this.sensitivity = { floor: roomLevel(this.quiet), gain: 1 };
       }
-      const { note, preview } = track(samples, this.sensitivity);
+      if (readSpeech) {
+        this.speechFrames = readSpeech(
+          samples,
+          ctx.currentTime * 1000,
+          this.sensitivity,
+        );
+        const note = this.speechFrames.find((s) => s.note !== undefined)?.note;
+        this.frame = { ...raw, voiced: note !== undefined };
+        update(note);
+        return;
+      }
+      const { note, preview } = track!(samples, this.sensitivity);
       this.frame = { ...raw, voiced: note !== undefined };
       update(note, preview, samples);
     }, 40);
     return true;
   }
   stop() {
+    this.speechFrames = [];
     this.frame = undefined;
     ++this.request;
     window.clearInterval(this.timer);
