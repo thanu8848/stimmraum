@@ -166,3 +166,29 @@ test("A damaged optional comparison does not hide a valid profile", async () => 
     delete globalThis.localStorage;
   }
 });
+
+test("All six reference ranges support a provisional tendency with easy song evidence", () => {
+  for (const [center, name] of [
+    [50, "Bass"],
+    [54, "Bariton"],
+    [57, "Tenor"],
+    [64, "Alt"],
+    [67, "Mezzosopran"],
+    [71, "Sopran"],
+  ]) {
+    const known = Array.from({ length: 7 }, (_, i) => center + i - 3);
+    const p = {
+      start: center,
+      history: [],
+      comparisons: [
+        {
+          day: today(),
+          start: center,
+          passages: [rate(center), rate(center - 1), rate(center + 1)],
+        },
+      ],
+    };
+    assert.ok(comfort(p, center, known).names.includes(name), name);
+    assert.equal(comfort({ ...p, comparisons: [] }, center, known), undefined);
+  }
+});

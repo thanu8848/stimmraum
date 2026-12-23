@@ -1,6 +1,7 @@
+import { repeatedChange, type Transition } from "./transition.ts";
 import { phrase, line, type Task } from "./exerciseLibrary.ts";
 export type { Task } from "./exerciseLibrary.ts";
-import { fitSong, songResult, type SongCue } from "./song.ts";
+import { fitSong, songResult, scoringWindow, type SongCue } from "./song.ts";
 import { today, type Profile } from "./rangeAnalysis.ts";
 import type { Sample } from "./analysis.ts";
 import { nameOf, tolerance } from "./pitch.ts";
@@ -69,13 +70,9 @@ export function exercises(profile: Profile, start: number) {
 
 export function evaluate(cues: SongCue[], trace: Sample[]) {
   return songResult(cues, trace).map((c) => {
+    const { from, to } = scoringWindow(c);
     const samples = trace
-      .filter(
-        (p) =>
-          p.time >= c.start + 400 &&
-          p.time <= c.start + c.duration - 100 &&
-          p.note !== undefined,
-      )
+      .filter((p) => p.time >= from && p.time <= to && p.note !== undefined)
       .map((p) => p.note!)
       .sort((a, b) => a - b);
     const middle = samples[Math.floor(samples.length / 2)];
@@ -151,12 +148,22 @@ export function noteEvidence(takes: (Result | undefined)[]): NoteEvidence[] {
   }
   return [...rows.values()].sort((a, b) => a.note - b.note);
 }
+export function difficultSides(evidence: NoteEvidence[], start: number) {
+  const repeated = evidence.filter(
+    (r) => r.total >= 3 && r.missedTasks >= 2 && r.hit / r.total < 0.75,
+  );
+  return {
+    lower: repeated.filter((r) => r.note < start).map((r) => r.note),
+    upper: repeated.filter((r) => r.note > start).map((r) => r.note),
+  };
+}
 export function reliable(row: NoteEvidence) {
   return (
     row.total >= 3 && row.successfulTasks >= 2 && row.hit / row.total >= 0.8
   );
 }
 export type Report = {
+  transition?: Transition;
   partial?: boolean;
   byNote?: NoteEvidence[];
   date: string;
@@ -319,6 +326,7 @@ export function report(
       counts[a.skill].hit / counts[a.skill].total -
       counts[b.skill].hit / counts[b.skill].total,
   );
+  const transition = repeatedChange(takes);
   const strong = (Object.keys(counts) as Skill[]).filter(
     (k) =>
       k !== "blind" &&
@@ -334,6 +342,7 @@ export function report(
     shifted,
     notes,
     byNote: noteEvidence(takes),
+    ...(transition ? { transition } : {}),
   };
 }
 export function span(notes: number[]) {

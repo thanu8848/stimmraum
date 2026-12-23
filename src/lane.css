@@ -260,3 +260,10 @@
     font-size: 12px;
   }
 }
+.matches span:not(.inRange) {
+  background: #f6f5f9;
+  color: #635c78;
+}
+.matches .inRange {
+  font-weight: 600;
+}

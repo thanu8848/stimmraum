@@ -4,6 +4,7 @@ import { Studio } from "./audio";
 import { nameOf } from "./pitch";
 import {
   orientation,
+  references,
   connected,
   summarize,
   type Observation,
@@ -97,7 +98,7 @@ export function Scale({
       </small>
       {error && <p role="alert">Wiedergabe nicht verfügbar.</p>}
       <div className="repeat">
-        <strong>Orientierung zum Stimmfach</strong>
+        <strong>Vergleich der Stimmlagen</strong>
         {matches ? (
           <>
             <p>
@@ -106,28 +107,14 @@ export function Scale({
             </p>
             <p>
               {matches.length
-                ? "Dieser Ausschnitt liegt vollständig in folgenden Vergleichsbereichen."
-                : "Keiner der Vergleichsbereiche umfasst alle diese Töne."}
+                ? "Ein Häkchen zeigt, wo alle diese Töne im Vergleichsbereich liegen."
+                : "Dein gemessener Bereich reicht über die einzelnen Vergleichsbereiche hinaus."}
             </p>
-            <div className="matches">
-              {matches.map((r) => (
-                <span key={r.name}>
-                  {r.name} · {nameOf(r.low)}–{nameOf(r.high)}
-                </span>
-              ))}
-            </div>
             <p>
               Das zeigt Überschneidungen. Für ein Stimmfach zählen auch
               Klangfarbe, Registerwechsel und die Lage, in der du längere
               Passagen bequem singst.
             </p>
-            <a
-              href="https://yalelibrary.atlassian.net/wiki/spaces/YMD/pages/202030334"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Vergleichswerte der Yale Library
-            </a>
           </>
         ) : (
           <p>
@@ -136,6 +123,24 @@ export function Scale({
             Startton. Sing nur so weit, wie es angenehm bleibt.
           </p>
         )}
+        <div className="matches">
+          {references.map((r) => (
+            <span
+              className={matches?.includes(r) ? "inRange" : ""}
+              key={r.name}
+            >
+              {matches?.includes(r) ? "✓ " : ""}
+              {r.name} · {nameOf(r.low)}–{nameOf(r.high)}
+            </span>
+          ))}
+        </div>
+        <a
+          href="https://yalelibrary.atlassian.net/wiki/spaces/YMD/pages/202030334"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Vergleichswerte der Yale Library
+        </a>
       </div>
       <div className="repeat">
         <strong>Wiederholt angenehm</strong>

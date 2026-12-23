@@ -1,3 +1,4 @@
+import InstrumentChoice, { useInstrument } from "./InstrumentChoice";
 import InputControl, { InputMeter } from "./InputControl";
 import { comfort } from "./voiceRange";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -49,6 +50,7 @@ export function Today({
       | "check",
   ) => void;
 }) {
+  const soundName = useInstrument();
   const last = profile.lessons?.at(-1);
   const preferred = profile.start && comfort(profile, profile.start);
   const first = !profile.report && !last && !preferred;
@@ -66,6 +68,7 @@ export function Today({
         "Ein Testlied singen",
       ]
     : [...phases];
+  if (!first) agenda[1] = soundName + " nachsingen";
   if (!first && preview?.listening) agenda[1] = "Hören und nachsingen";
   return (
     <main className="today">
@@ -81,7 +84,7 @@ export function Today({
         </label>
         <h1>
           {first
-            ? "Deine erste Gesangsstunde"
+            ? "Deine Stimmanalyse"
             : done
               ? "Heute schon gesungen"
               : "Dein Training für heute"}
@@ -109,9 +112,9 @@ export function Today({
           </h2>
           <p>
             {first
-              ? "Sprich, summe und sing ein paar Töne nach. Du sagst mir, was sich leicht anfühlt. Ich zeige dir, welche Töne du sicher triffst, und plane deine Übungen."
+              ? "Lies kurz vor, summe und sing nach. Aus deinen Ergebnissen stelle ich dein erstes Training zusammen."
               : !profile.start
-                ? "Wir finden beim Summen deine angenehme Tonhöhe. Danach singst du mit dem Klavier und probierst deine erste Liedzeile."
+                ? "Wir finden beim Summen deine angenehme Tonhöhe. Danach singst du mit Begleitung und probierst deine erste Liedzeile."
                 : short
                   ? "Halte deine Tonhöhe auf verschiedenen Silben und probiere die Liedzeile im Rhythmus."
                   : "Wir beginnen in deiner Lage und üben kleine Schritte nach " +
@@ -120,7 +123,7 @@ export function Today({
           </p>
           {first && (
             <button className="start" onClick={() => open("first")}>
-              Stimme kennenlernen <ArrowRight size={19} />
+              Stimmanalyse starten <ArrowRight size={19} />
             </button>
           )}
           {!first && preview && profile.start && (
@@ -132,13 +135,12 @@ export function Today({
                   preview.notes.map(nameOf).join(" · ")}
             </small>
           )}
-          <button
-            className={first ? "skipPlacement" : "start"}
-            onClick={() => open("lesson")}
-          >
-            {done ? "Noch einmal trainieren" : "Training starten"}{" "}
-            <ArrowRight size={19} />
-          </button>
+          {!first && (
+            <button className="start" onClick={() => open("lesson")}>
+              {done ? "Noch einmal trainieren" : "Training starten"}{" "}
+              <ArrowRight size={19} />
+            </button>
+          )}
           {children}
         </div>
         <div className="agenda">
@@ -166,7 +168,7 @@ export function Today({
                           : [
                               "Frei summen",
                               preview?.listening
-                                ? "2 Höraufgaben und Klaviertöne"
+                                ? "2 Höraufgaben und Töne"
                                 : (preview?.tasks[1].title ?? "Deine Töne"),
                               "Ohne Liedtext",
                               "„" + lines[preview?.row ?? 0].join(" ") + "“",
@@ -181,21 +183,6 @@ export function Today({
           </ol>
         </div>
       </article>
-      {last && !profile.report && (
-        <article className="recap">
-          <Headphones />
-          <div>
-            <strong>Dein Startton steht fest</strong>
-            <p>
-              Ergänze deine Einstufung, damit wir deine Übungslage und
-              Treffsicherheit genauer einschätzen können.
-            </p>
-            <button className="songFollow" onClick={() => open("first")}>
-              Stimme kennenlernen
-            </button>
-          </div>
-        </article>
-      )}
       {last && (
         <article className="recap">
           <Check />
@@ -213,23 +200,30 @@ export function Today({
         </article>
       )}
       <div className="extras">
-        <h3>Frei üben</h3>
         <button onClick={() => open("song")}>
-          <Music2 />
-          Song-Modus
+          <Music2 /> Song-Modus
         </button>
-        <button onClick={() => open("tools")}>
-          <Mic />
-          Ton treffen
-        </button>
-        <button onClick={() => open("guide")}>
-          <Headphones />
-          Stimmanalyse starten
-        </button>
-        <button onClick={() => open("check")}>
-          <MicVocal />
-          Mikrofon testen
-        </button>
+        {!first && (
+          <button onClick={() => open("guide")}>
+            <Headphones /> Stimmanalyse starten
+          </button>
+        )}
+        <details className="moreTools">
+          <summary>Weitere Optionen</summary>
+          <div>
+            {first && (
+              <button onClick={() => open("lesson")}>
+                Direkt ins Training starten
+              </button>
+            )}
+            <button onClick={() => open("tools")}>
+              <Mic /> Ton treffen
+            </button>
+            <button onClick={() => open("check")}>
+              <MicVocal /> Mikrofon testen
+            </button>
+          </div>
+        </details>
       </div>
     </main>
   );
@@ -398,6 +392,7 @@ function Warmup({
             <Mic size={18} />
             {note ? "Noch einmal summen" : "Summen starten"}
           </button>
+          <InstrumentChoice />
           <InputControl />
           <button className="plain" onClick={pause}>
             Heute pausieren
@@ -425,6 +420,7 @@ export function Training({
   openSong: () => void;
   save: (p: Profile) => boolean;
 }) {
+  const soundName = useInstrument();
   const series = useSeries();
   const [session, setSession] = useState<Session>();
   const [saved, setSaved] = useState(false);
@@ -455,7 +451,9 @@ export function Training({
               "/5 · " +
               (phase === 1 && plan?.listening
                 ? "HÖREN UND NACHSINGEN"
-                : phases[phase].toUpperCase())}
+                : phase === 1
+                  ? soundName.toUpperCase() + " NACHSINGEN"
+                  : phases[phase].toUpperCase())}
         </label>
         {!summary && !paused && (
           <button onClick={() => setPaused(true)}>Beenden</button>
@@ -536,7 +534,7 @@ export function Training({
                   <strong>Zum Abschluss · {songTip.piece.title}</strong>
                   <p>{songTip.goal}</p>
                   <button onClick={openSong}>
-                    Zeile {songTip.line + 1} mit Klavier üben
+                    Zeile {songTip.line + 1} mit {soundName} üben
                   </button>
                 </div>
               </div>

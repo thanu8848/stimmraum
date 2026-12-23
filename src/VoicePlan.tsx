@@ -1,10 +1,11 @@
+import { changeHint } from "./transition";
 import { comfort } from "./voiceRange";
 import { practiceRange } from "./rangeAnalysis";
 import { useEffect, useState } from "react";
 import { Volume2 } from "lucide-react";
 import { Studio } from "./audio";
 import { nameOf } from "./pitch";
-import { reliable, titles } from "./assessment";
+import { difficultSides, reliable, titles } from "./assessment";
 import { lessonPlan } from "./lesson";
 import { latestLesson, type Profile } from "./rangeAnalysis";
 import "./profile.css";
@@ -35,6 +36,10 @@ export default function VoicePlan({
   const recent = latestLesson(profile);
   const evidence = (recent ?? report)?.byNote ?? [];
   const clear = evidence.filter(reliable);
+  const { lower, upper } = difficultSides(
+    evidence,
+    (recent ?? report)?.start ?? start,
+  );
   const focus = report?.tips[0]?.skill;
   async function listen() {
     if (!plan) return;
@@ -155,13 +160,16 @@ export default function VoicePlan({
           <p>
             {!plan.verified
               ? "Die Lage ist ein Vorschlag. Erkunde deinen Stimmbereich, um zu prüfen, welche Töne leicht gehen."
-              : plan.challenge !== undefined
-                ? "Du hast " +
-                  nameOf(plan.challenge) +
-                  " als leicht erlebt. Beim Nachsingen war dieser Ton noch unsicher. Wir üben ihn in kleinen Schritten."
-                : plan.notes.length === 1
-                  ? "Bleib zuerst auf diesem Ton und übe den Rhythmus."
-                  : "Beginne in dieser Lage und sing die Folge zuerst auf einer Silbe."}
+              : plan.transition
+                ? "Diesen Wechsel üben wir gezielt. " +
+                  changeHint(plan.transition)
+                : plan.challenge !== undefined
+                  ? "Du hast " +
+                    nameOf(plan.challenge) +
+                    " als leicht erlebt. Beim Nachsingen war dieser Ton noch unsicher. Wir üben ihn in kleinen Schritten."
+                  : plan.notes.length === 1
+                    ? "Bleib zuerst auf diesem Ton und übe den Rhythmus."
+                    : "Beginne in dieser Lage und sing die Folge zuerst auf einer Silbe."}
           </p>
           <button className="hear" disabled={playing} onClick={listen}>
             <Volume2 size={17} />
@@ -201,6 +209,28 @@ export default function VoicePlan({
           </p>
           {evidence.length > 0 && (
             <>
+              {(lower.length > 0 || upper.length > 0) && (
+                <div className="voiceHint">
+                  <strong>Hier warst du mehrfach unsicher</strong>
+                  {lower.length > 0 && (
+                    <p>
+                      Unter dem Startton · {lower.map(nameOf).join(", ")}. Geh
+                      auf „Mu“ einen kleinen Schritt nach unten und zurück.
+                    </p>
+                  )}
+                  {upper.length > 0 && (
+                    <p>
+                      Über dem Startton · {upper.map(nameOf).join(", ")}. Sing
+                      „Ma“ von der Mitte aus einen kleinen Schritt nach oben und
+                      zurück.
+                    </p>
+                  )}
+                  <small>
+                    Bleib bei leichten Tönen. Die Treffer zeigen, wie genau du
+                    das Ziel erreicht hast. Deine Stimmgrenzen bleiben offen.
+                  </small>
+                </div>
+              )}
               <div className="toneScores">
                 {evidence.map((r) => (
                   <span key={r.note}>

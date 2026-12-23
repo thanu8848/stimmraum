@@ -78,12 +78,20 @@ try {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.screenshot({ path: "/tmp/stimm-mobile.png", fullPage: true });
   await width();
-  await click("Training starten");
+  if (second) await click("Training starten");
+  else {
+    await page.getByText("Weitere Optionen", { exact: true }).click();
+    await click("Direkt ins Training starten");
+  }
   await click("Heute pausieren");
 
   await click("Zur Startseite");
   assert.deepEqual(await profile(), initial);
-  await click("Training starten");
+  if (second) await click("Training starten");
+  else {
+    await page.getByText("Weitere Optionen", { exact: true }).click();
+    await click("Direkt ins Training starten");
+  }
   await page.evaluate(() => (window.deny = true));
   await click("Summen starten");
   await page.getByRole("alert").waitFor();

@@ -42,12 +42,13 @@ for (const piece of songbook.slice(1)) {
         );
         assert.equal(
           pianoLead(cues),
-          3000 + cues.reduce((t, c) => t + c.duration, 0),
+          3 * (piece.title === "O Tannenbaum" ? 1200 : 1000) +
+            cues.reduce((t, c) => t + c.duration, 0),
         );
         assert.ok(
           cues.every(
             (c, i) =>
-              c.duration >= 1000 &&
+              c.duration >= (piece.title === "O Tannenbaum" ? 300 : 1000) &&
               (!i || c.start === cues[i - 1].start + cues[i - 1].duration),
           ),
         );
@@ -130,4 +131,44 @@ test("Practice a missed syllable using only the actual notes of the selected lin
     [54, 55],
   );
   assert.match(drill.prompt, /tiefer/);
+});
+
+test("O Tannenbaum keeps its dotted rhythm and short syllables can be evaluated", () => {
+  const tree = songbook.find((p) => p.title === "O Tannenbaum");
+  const cues = notesFor(tree, 55);
+  assert.deepEqual(
+    cues.slice(0, 8).map((c) => c.duration),
+    [600, 900, 300, 1800, 600, 900, 300, 1800],
+  );
+  assert.deepEqual(
+    cues
+      .filter((c, i) => !i || c.row !== cues[i - 1].row)
+      .map((c) => c.start / 600),
+    [0, 12, 24, 36, 48, 60, 72, 84],
+  );
+  assert.deepEqual(
+    notesFor(tree, 55, 4).map((c) => c.note),
+    [62, 62, 59, 64, 62, 62, 60, 60],
+  );
+  for (let offset = 0; offset < 40; offset += 5) {
+    const trace = [];
+    for (let time = offset; time < 7200; time += 40) {
+      const c = cues.find(
+        (c) => time >= c.start && time < c.start + c.duration,
+      );
+      trace.push({ time, note: c.note + (c.label === "nen-" ? 1 : 0) });
+    }
+    const results = evaluate(cues.slice(0, 8), trace);
+    assert.deepEqual(
+      results.map((r) => r.verdict),
+      cues
+        .slice(0, 8)
+        .map((c) => (c.label === "nen-" ? "Zu hoch" : "Getroffen")),
+    );
+    assert.equal(results[2].actual, 56);
+  }
+  assert.equal(
+    songResult([cues[2]], [{ time: cues[2].start + 120, note: 55 }])[0].verdict,
+    "Unklar",
+  );
 });

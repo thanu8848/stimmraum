@@ -158,7 +158,7 @@ export default function Ear({
           : answers.length + 1 < quiz.length
             ? "Nächste Aufgabe"
             : lesson
-              ? "Weiter zum Klavier"
+              ? "Weiter zum Nachsingen"
               : practice
                 ? "Zur Auswertung"
                 : "Weiter zu den Melodien"}

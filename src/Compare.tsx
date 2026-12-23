@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { pianoKey } from "./piano";
+import { instrument } from "./instrument";
+import { outputMode } from "./audio";
+import { instrumentTone } from "./piano";
 import type { SongCue } from "./song";
 import { atTime } from "./timeline";
 import { nameOf } from "./pitch";
@@ -34,6 +36,7 @@ export default function Compare({
     if (p) {
       window.clearInterval(p.timer);
       void p.ctx.close();
+      outputMode("auto");
     }
     setPlay(undefined);
   }
@@ -52,6 +55,7 @@ export default function Compare({
     setFailed(false);
     try {
       const ctx = new AudioContext();
+      outputMode("playback");
       const p: Player = { ctx };
       player.current = p;
       await ctx.resume();
@@ -61,12 +65,12 @@ export default function Compare({
       const duration = vocalStart + seconds;
       if (mode !== "Meine Stimme") {
         for (const cue of selection)
-          pianoKey(
+          instrumentTone(
             ctx,
             base + (cue.start - first.start) / 1000,
             cue.note,
             cue.duration / 1000,
-            0.2,
+            0.22,
           );
       }
       if (mode !== "Klavier") {
@@ -93,7 +97,7 @@ export default function Compare({
         const time = first.start + (elapsed - (vocal ? vocalStart : 0)) * 1000;
         const cue = selection[atTime(selection, time)];
         const title = cue
-          ? (vocal ? "Meine Stimme" : "Klavier") +
+          ? (vocal ? "Meine Stimme" : instrument()) +
             " · " +
             cue.label +
             " · Ziel " +
@@ -141,7 +145,7 @@ export default function Compare({
             className={mode === "Vergleichen" ? "start" : ""}
             onClick={() => start(mode)}
           >
-            {mode}
+            {mode === "Klavier" ? instrument() : mode}
           </button>
         ))}
       </div>
@@ -155,7 +159,9 @@ export default function Compare({
         </>
       ) : (
         <small>
-          „Vergleichen“ spielt erst das Klavier, dann deinen Gesang.
+          „Vergleichen“ spielt erst{" "}
+          {instrument() === "Klavier" ? "das Klavier" : "die Gitarre"}, dann
+          deinen Gesang.
         </small>
       )}
       {failed && (

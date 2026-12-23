@@ -57,6 +57,7 @@ try {
     await page.goto(process.env.APP_URL ?? "http://127.0.0.1:5187/");
     const click = (name) =>
       page.getByRole("button", { name, exact: true }).click();
+    await page.getByText("Weitere Optionen", { exact: true }).click();
     await click("Ton treffen");
     await click("Mikrofon starten");
     await page.getByText("Getroffen!", { exact: true }).waitFor();

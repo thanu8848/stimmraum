@@ -7,19 +7,25 @@ function row(text: string, notes: number[], lengths: number[] = []): Row {
 }
 // One note per syllable. A hyphen joins adjacent syllables in the lyrics.
 // Training versions use a slow pulse and a breath between lines.
-function arrange(title: string, credit: string, rows: Row[]) {
-  const pulse = 1000;
+function arrange(
+  title: string,
+  credit: string,
+  rows: Row[],
+  timing?: { unit: number; rests: number[] },
+) {
+  const unit = timing?.unit ?? 1000;
+  const pulse = timing ? 2 * unit : unit;
   let start = 0;
   const score = rows.flatMap(({ text, notes, lengths }, r) => {
     const labels = text.split(" ");
     if (notes.length !== labels.length) throw Error(title + " / " + r);
     const cues = notes.map((note, i) => {
-      const duration = pulse * (lengths[i] ?? 1);
+      const duration = unit * (lengths[i] ?? 1);
       const cue = { note, pulse, row: r, start, duration, label: labels[i] };
       start += duration;
       return cue;
     });
-    start += pulse;
+    start += unit * (timing?.rests[r] ?? 1);
     return cues;
   });
   return { title, credit, score };
@@ -44,15 +50,17 @@ const bells = row(
   [1, 1, 1, 1, 2, 2],
 );
 const ding = row("Ding dang dong", [0, -5, 0], [2, 2, 4]);
+// Eighth-note units, including the pickup. See the 3/4 version at
+// https://www.kinder-wollen-singen.de/lieder/oh-tannenbaum/
 const tree = row(
   "O Tan- nen- baum o Tan- nen- baum",
   [-5, 0, 0, 0, 2, 4, 4, 4],
-  [1, 2, 1, 2, 1, 2, 1, 2],
+  [1, 1.5, 0.5, 3, 1, 1.5, 0.5, 3],
 );
 const leaves = row(
   "wie treu sind dei- ne Blät- ter",
   [4, 2, 4, 5, -1, 2, 0],
-  [1, 1, 1, 2, 2, 2, 3],
+  [1, 1, 1, 2, 2, 2, 2],
 );
 const old = row(
   "Should auld ac- quain- tance be for- got",
@@ -126,17 +134,18 @@ export const songbook = [
       leaves,
       row(
         "Du grünst nicht nur zur Som- mer- zeit",
-        [-5, 7, 7, 4, 9, 7, 7, 5],
-        [1, 2, 1, 2, 1, 2, 1, 2],
+        [7, 7, 4, 9, 7, 7, 5, 5],
+        [1, 1, 1, 3, 1, 1, 1, 3],
       ),
       row(
         "nein auch im Win- ter wenn es schneit",
-        [5, 5, 5, 2, 7, 5, 5, 4],
-        [1, 2, 1, 2, 1, 2, 1, 2],
+        [5, 5, 2, 7, 5, 5, 4, 4],
+        [1, 1, 1, 3, 1, 1, 1, 2],
       ),
       tree,
       leaves,
     ],
+    { unit: 600, rests: [0, 1, 0, 1, 0, 1, 0, 1] },
   ),
   arrange(
     "Auld Lang Syne",

@@ -90,3 +90,30 @@ test("Short vowels separated by consonants contribute once per frame without cou
     undefined,
   );
 });
+
+for (const rate of [44100, 48000, 96000]) {
+  test(
+    "Quiet low and high notes including weak fundamentals at " + rate,
+    () => {
+      const length = rate > 48000 ? 4096 : 2048;
+      for (const note of [36, 40, 43, 47, 53, 57, 60, 67, 74, 77, 81, 84]) {
+        const track = createAnalyzer(length, rate);
+        const hz = 440 * 2 ** ((note - 69) / 12);
+        for (let i = 0; i < 5; i++) {
+          const frame = Float32Array.from({ length }, (_, j) => {
+            const x = 2 * Math.PI * hz * (i * 0.04 + j / rate);
+            return (
+              0.002 *
+              (0.2 * Math.sin(x) +
+                0.9 * Math.sin(2 * x) +
+                0.6 * Math.sin(3 * x) +
+                0.25 * Math.sin(4 * x))
+            );
+          });
+          const read = track(frame, adjusted);
+          if (i > 0) assert.ok(Math.abs(read.note - note) < 0.35, String(note));
+        }
+      }
+    },
+  );
+}

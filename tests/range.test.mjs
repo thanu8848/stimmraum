@@ -92,3 +92,19 @@ test("Range comparison needs both sides and shows overlapping references", () =>
     ["Bass", "Bariton", "Tenor"],
   );
 });
+import { unclearRangeHint } from "../src/rangeAnalysis.ts";
+import { difficultSides } from "../src/assessment.ts";
+test("Unclear input is distinct from pitch direction, drift and register errors", () => {
+  assert.match(unclearRangeHint(samples(undefined), 42), /Pegel|pegel/);
+  assert.match(unclearRangeHint(samples(42.46), 42), /tiefer/);
+  assert.match(unclearRangeHint(samples(71.54), 72), /höher/);
+  assert.match(unclearRangeHint(samples(60), 72), /Abstand/);
+  assert.match(unclearRangeHint(samples(72, 10), 72), /kurz/);
+  const notes = [51, 52, 53, 54, 55, 56].map((note, i) => ({
+    note,
+    total: i === 0 ? 2 : 5,
+    hit: i === 5 ? 4 : 1,
+    missedTasks: i === 1 ? 1 : 2,
+  }));
+  assert.deepEqual(difficultSides(notes, 54), { lower: [53], upper: [55] });
+});

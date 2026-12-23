@@ -55,10 +55,10 @@ try {
       ),
     );
   await width();
-  await click("Stimme kennenlernen");
+  await click("Stimmanalyse starten");
   await click("Zur Startseite");
   assert.equal(await profile(), null);
-  await click("Stimme kennenlernen");
+  await click("Stimmanalyse starten");
   await click("Mit Vorlesen beginnen");
   await click("Vorlesen starten");
   await click("Weiter zum Gleiten");

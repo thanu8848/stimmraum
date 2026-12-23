@@ -1,3 +1,4 @@
+import { changeHint, missedChange } from "./transition.ts";
 import type { Result } from "./assessment.ts";
 import type { Sample } from "./analysis.ts";
 import type { Task } from "./exerciseLibrary.ts";
@@ -95,11 +96,18 @@ export function suggest(
       ],
     };
   }
-  if (prev?.verdict === "Getroffen" && prev.note !== c.note) {
+  if (
+    prev?.verdict === "Getroffen" &&
+    prev.note !== c.note &&
+    c.start <= prev.start + prev.duration + 100
+  ) {
+    const change = missedChange(take, i);
     return {
       ...base,
       title: "Den Tonwechsel üben",
-      reason: reason + "Den Ton davor hast du getroffen.",
+      reason: change
+        ? changeHint(change)
+        : reason + "Den Ton davor hast du getroffen.",
       prompt:
         "Sing zweimal „Ma“, je 1,2 Sekunden. Der zweite Ton liegt " +
         (c.note > prev.note ? "über" : "unter") +

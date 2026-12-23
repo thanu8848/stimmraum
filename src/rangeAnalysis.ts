@@ -219,3 +219,34 @@ export function latestLesson(profile: Profile) {
   )
     return last;
 }
+
+// Give feedback for a rejected sustained tone without converting it into a hit.
+export function unclearRangeHint(samples: Sample[], target: number) {
+  const values = samples.flatMap((s) =>
+    s.note !== undefined && Number.isFinite(s.note) ? [s.note] : [],
+  );
+  if (values.length < 8)
+    return "Zu wenig klare Stimme. Prüfe den Mikrofonpegel und summe oder sing ein ruhiges „Maaa“.";
+  if (values.length < samples.length * 0.55)
+    return "Die Tonhöhe setzt oft aus. Prüfe den Mikrofonpegel. Dieser Ton bleibt offen.";
+  values.sort((a, b) => a - b);
+  const mid = values[Math.floor(values.length / 2)];
+  const spread =
+    values[Math.floor(values.length * 0.75)] -
+    values[Math.floor(values.length * 0.25)];
+  if (spread > 0.8)
+    return "Die Tonhöhe wechselt noch. Hör den Ton erneut und halte das „a“ ruhig bis zum Ende.";
+  if (Math.abs(mid - target) >= 10.5)
+    return "Der Abstand ist sehr groß. Hör noch einmal hin oder kehre zu deiner bequemen Lage zurück.";
+  if (values.length < 30)
+    return "Der Ton war nur kurz erkennbar. Zieh das „a“ bis zum Ende des Balkens.";
+  if (Math.abs(mid - target) > 0.35)
+    return (
+      "Dein Ton lag meist etwas " +
+      (mid > target ? "über" : "unter") +
+      " dem Ziel. Setz beim nächsten Mal etwas " +
+      (mid > target ? "tiefer" : "höher") +
+      " an, wenn es sich leicht anfühlt."
+    );
+  return "Der Ton war nur stellenweise stabil. Versuche ein gleichmäßiges „Maaa“ oder lass diesen Ton offen.";
+}

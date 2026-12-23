@@ -83,6 +83,7 @@ try {
     assert.equal(await page.evaluate(() => window.track.readyState), "ended");
   const storage = () => page.evaluate(() => JSON.stringify(localStorage));
   const initial = await storage();
+  await page.getByText("Weitere Optionen", { exact: true }).click();
   await click("Mikrofon testen");
   await width();
   await page.screenshot({ path: "/tmp/check-intro.png", fullPage: true });
@@ -101,6 +102,7 @@ try {
   assert.equal(await page.getByRole("link").count(), 0);
   await click("Weiter");
   await click("Zur Startseite");
+  await page.getByText("Weitere Optionen", { exact: true }).click();
   await click("Mikrofon testen");
   await page.getByRole("checkbox").check();
   await click("Test beginnen");

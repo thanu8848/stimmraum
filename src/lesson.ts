@@ -1,3 +1,9 @@
+import {
+  changeHint,
+  missedChange,
+  repeatedChange,
+  type Transition,
+} from "./transition.ts";
 import { comfort } from "./voiceRange.ts";
 import { priority, priorities, type Priority } from "./coach.ts";
 import {
@@ -20,6 +26,7 @@ import {
 
 export type Focus = Direction;
 export type LessonResult = {
+  transition?: Transition;
   day: string;
   start: number;
   focus: Focus;
@@ -34,7 +41,7 @@ export type LessonResult = {
 };
 export const phases = [
   "Stimme aufwärmen",
-  "Klavier nachsingen",
+  "Töne nachsingen",
   "Melodie auf „La“",
   "Mit Text singen",
   "Dein Feedback",
@@ -67,8 +74,17 @@ export function lessonPlan(profile: Profile, start: number) {
   } = practiceRange(profile.history, start);
   const recent = latestLesson(profile);
   const latest = recent ?? profile.report;
+  const candidate = latest?.start === start ? latest.transition : undefined;
+  const transition =
+    candidate &&
+    candidate.from !== candidate.to &&
+    known.includes(candidate.from) &&
+    known.includes(candidate.to) &&
+    ["small", "large", "reverse"].includes(candidate.issue)
+      ? candidate
+      : undefined;
   const challenge =
-    latest?.start === start
+    !transition && latest?.start === start
       ? latest.byNote
           ?.filter(
             (r) =>
@@ -81,8 +97,11 @@ export function lessonPlan(profile: Profile, start: number) {
           .sort((a, b) => a.hit / a.total - b.hit / b.total)[0]?.note
       : undefined;
   if (blocked.has(start)) return;
-  const focus =
-    challenge !== undefined && challenge !== start
+  const focus = transition
+    ? transition.to > transition.from
+      ? "up"
+      : "down"
+    : challenge !== undefined && challenge !== start
       ? challenge > start
         ? "up"
         : "down"
@@ -95,8 +114,9 @@ export function lessonPlan(profile: Profile, start: number) {
       );
   // A weak but comfortable target can be practised next to the start.
   const preferred = comfort(profile, start, known);
-  const shift =
-    challenge !== undefined && Math.abs(challenge - start) === 2
+  const shift = transition
+    ? Math.round((transition.from + transition.to) / 2) - start
+    : challenge !== undefined && Math.abs(challenge - start) === 2
       ? Math.sign(challenge - start)
       : challenge === undefined && preferred
         ? Math.sign(preferred.center - start)
@@ -137,6 +157,7 @@ export function lessonPlan(profile: Profile, start: number) {
               : prep[rotation];
   const ids: ExerciseId[] = [warm];
   if (notes.length === 1) ids.push("pulse");
+  else if (transition) ids.push(focus);
   else {
     const sequence: ExerciseId[] = up
       ? ["up", "arch", "rise", "repeatUp"]
@@ -153,6 +174,14 @@ export function lessonPlan(profile: Profile, start: number) {
   }
   ids.push("la", "text");
   const tasks = ids.map((id) => exercise(id, start, scale, row));
+  if (transition) {
+    const pair = [transition.from, transition.to];
+    const task = tasks[1];
+    task.title = "Dein Tonwechsel";
+    task.prompt =
+      changeHint(transition) + " Sing zweimal „Ma“, je 1,2 Sekunden.";
+    task.cues = task.cues.map((cue, i) => ({ ...cue, note: pair[i] }));
+  }
   const listening: "pairs" | "phrases" | undefined =
     tip === "recognize"
       ? "phrases"
@@ -175,6 +204,7 @@ export function lessonPlan(profile: Profile, start: number) {
           ? source
           : "Vorläufig nach Startton",
     challenge,
+    transition,
     notes,
     rotation,
     row,
@@ -196,6 +226,8 @@ export function advice(result: Result) {
     return result.some((c) => c.verdict === "Unklar")
       ? "Ein Teil blieb unklar. Wiederhole die Folge in ruhiger Umgebung."
       : "Alle Zieltöne getroffen. Merk dir, wie sich das angefühlt hat.";
+  const change = missedChange(result, result.indexOf(miss));
+  if (change) return changeHint(change);
   const target =
     result.length === 1
       ? "den Ton"
@@ -225,6 +257,7 @@ export function summarizeLesson(
         ? "Auf „La“ hast du mehr Töne getroffen als mit Text. Sing die Stelle erst auf „La“ und dann noch einmal mit Worten. " +
           advice(takes.at(-1)!)
         : advice(takes.at(-1)!);
+  const transition = repeatedChange(takes);
   const key = priority(takes);
   return {
     day: today(),
@@ -232,7 +265,12 @@ export function summarizeLesson(
     focus,
     scores,
     byNote: noteEvidence(takes),
-    feedback: key ? priorities[key] + " " + feedback : feedback,
+    ...(transition ? { transition } : {}),
+    feedback: transition
+      ? "Mehrfach unsicher bei diesem Wechsel. " + changeHint(transition)
+      : key
+        ? priorities[key] + " " + feedback
+        : feedback,
     ...(key ? { priority: key } : {}),
   };
 }

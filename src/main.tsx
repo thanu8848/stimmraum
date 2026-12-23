@@ -635,10 +635,10 @@ function App() {
           <>
             <h2>Dein tägliches Training</h2>
             <p>
-              Beginne mit der persönlichen Einstufung oder starte direkt ins
-              Training. Summe frei und bestätige, dass sich der Ton gut anfühlt.
-              Dann hörst du zuerst dem Klavier zu und singst nach drei Klicks
-              allein.
+              Beginne mit der Stimmanalyse. Aus deinen Ergebnissen entsteht dein
+              Training. Hör dir die Töne an und sing nach drei Klicks allein.
+              Unter „Weitere Optionen“ findest du den Mikrofontest und einzelne
+              Töne.
             </p>
             <p>
               Die farbigen Balken zeigen Tonhöhe und Dauer. Grün bedeutet

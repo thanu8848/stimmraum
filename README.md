@@ -2,6 +2,12 @@
 
 Ein lokaler Gesangscoach für Menschen, die beim Nachsingen Orientierung brauchen.
 
+## Einstieg und Instrument
+
+Beim ersten Besuch steht **Stimmanalyse starten** im Mittelpunkt. Nach dem Speichern führt die Hauptaktion ins persönliche Training. Der **Song-Modus** ist direkt erreichbar. **Weitere Optionen** enthält den Mikrofontest und die Einzeltonübung. Vor der ersten Einstufung kannst du dort direkt ins Training einsteigen.
+
+Vor dem Vorlesen, beim Aufwärmen und im Song-Modus kannst du **Klavier** oder **Gitarre** wählen. Die App merkt sich die Auswahl in diesem Browser unter `stimmraum.instrument`. Beide Klänge entstehen lokal in Web Audio. Sie gelten für Hörbeispiele, Training, Lieder und Hörvergleich. Die letzten Millisekunden einer Note blenden weich aus. Die kurzen Begleittöne beim Mitsingen lassen bewusst Platz für deine Stimme. `tests/instrument-browser.mjs` prüft die Wahl, das erneute Laden und den Pegel gehaltener Töne vor der Geräteausgabe.
+
 ## Mikrofon am Laptop und Handy
 
 Beim Vorlesen bleibst du zuerst 1,5 Sekunden still. Ab **Jetzt vorlesen** sprichst du in normaler Lautstärke. Die App startet nach drei zusammenpassenden Tonhöhenwerten im Abstand von je 10 ms. Im Verlauf zeigt Violett den Mikrofonpegel. Die blaue Linie zeigt nur die für die Sprechhöhe verwendeten Abschnitte. Bei stimmlosen Konsonanten und Pausen sind Lücken normal.
@@ -16,11 +22,11 @@ Die Anpassung nach erfolgreichem Vorlesen oder Pegelcheck gilt pro erkanntem Mik
 
 ## Stimme kennenlernen · Phasen 3G bis 3J
 
-Wähle **Stimme kennenlernen → Mit Vorlesen beginnen** oder bei bestehendem Profil **Frei üben → Stimmanalyse starten**. Du kannst direkt mit dem Summen beginnen oder einen gespeicherten Startton übernehmen.
+Wähle **Stimmanalyse starten → Mit Vorlesen beginnen**. Du kannst direkt mit dem Summen beginnen oder einen gespeicherten Startton übernehmen.
 
 1. **Sprechen und Gleiten.** Lies acht Sekunden wie im Gespräch vor. Lass anschließend einen Vokal fünf Sekunden locker nach oben und wieder nach unten gleiten. Die Zeit läuft ab dem ersten erkannten Stimmabschnitt. Beide Schritte sind freiwillig. Die App zeigt den mittleren Bereich der erfassten Tonhöhen (10. bis 90. Perzentil) und beim Sprechen den Median. Sie misst keinen maximalen Stimmumfang. Sprechhöhe und Gleiten entscheiden weder über die Tonart noch über die Stimmlage.
 2. **Summen und Nachsingen.** Drei freie Versuche liefern einen Vorschlag für den Startton. Teste ihn auf Silben und prüfe dann schrittweise, welche benachbarten Töne sich leicht anfühlen. Der Gehörtest, die vier Melodien und das Testlied bleiben Teil der Einstufung.
-3. **Tonarten vergleichen.** Bei mindestens fünf zusammenhängenden leichten Tönen kannst du im Stimmprofil oder zum Abschluss der Einstufung dieselbe kurze Übefassung von „Hell wird der Tag“ in drei Tonarten singen. Das Klavier spielt vor, dann folgen drei Klicks. Sing die Folge auf „La“, atme einen Schlag lang und sing mit Text. Bei fünf oder sechs Tönen hat die Übefassung kleinere Schritte. Ab sieben Tönen bleiben die ursprünglichen Tonabstände erhalten. Jede Runde dauert rund 30 Sekunden. Bewerte nur, wie es sich anfühlt. Bei „Anstrengend“ endet der Vergleich.
+3. **Tonarten vergleichen.** Bei mindestens fünf zusammenhängenden leichten Tönen kannst du im Stimmprofil oder zum Abschluss der Einstufung dieselbe kurze Übefassung von „Hell wird der Tag“ in drei Tonarten singen. Das Instrument spielt vor, dann folgen drei Klicks. Sing die Folge auf „La“, atme einen Schlag lang und sing mit Text. Bei fünf oder sechs Tönen hat die Übefassung kleinere Schritte. Ab sieben Tönen bleiben die ursprünglichen Tonabstände erhalten. Jede Runde dauert rund 30 Sekunden. Bewerte nur, wie es sich anfühlt. Bei „Anstrengend“ endet der Vergleich.
 4. **Deine Wohlfühllage.** Drei von vier stabil gemessenen Tönen müssen in jeder Hälfte weniger als 0,9 Halbtöne vom jeweiligen Ziel abweichen. Das prüft, ob die Lage tatsächlich gesungen wurde. Für die strengere Trefferwertung gelten weiterhin ±35 Cent. Bei mindestens zwei erkennbaren Lagen und einer leichten Lage kann der Coach eine Empfehlung geben. Mehrere leichte Lagen eines Tages werden gemittelt. Jeder Vergleichstag zählt gleich. Der Coach wählt die dem Mittel nächste zuletzt leichte Lage. Er berücksichtigt nur weiterhin passende Durchgänge mit ähnlichem Startton.
 5. **Vorläufige Tendenz.** Ab zwei leichten, auswertbaren Durchgängen und mindestens fünf zusammenhängenden leichten Tönen, darunter Töne oberhalb und unterhalb des Starttons, vergleicht die App den Bereich mit den in `src/rangeAnalysis.ts` hinterlegten Repertoirebereichen. Es kommen nur Bereiche infrage, die alle aktuellen Übungstöne abdecken. Ihr Mittelpunkt darf höchstens drei Halbtöne von der empfohlenen Mitte entfernt sein. Bei höchstens einem Halbton Abstand zum besten Ergebnis können mehrere Bezeichnungen erscheinen. Die Regeln sind eine grobe Orientierung für die Übungsauswahl. Sie sind kein validiertes Verfahren zur Stimmfachbestimmung. Klangfarbe, Registerwechsel und Ausdauer in längeren Liedern werden hier nicht ausgewertet.
 6. **Training und Lieder.** Die nächste Stunde verschiebt das kurze Übungsmuster bei Bedarf um einen Halbton in Richtung der Wohlfühllage. Bestätigte Schwierigkeiten haben Vorrang. Die automatische Liedtonart nutzt die bevorzugte Mitte und erhält die Abstände der Melodie. Aktuelle Bereichsmessungen und gesperrte Töne haben Vorrang.
@@ -31,13 +37,13 @@ Wähle **Stimme kennenlernen → Mit Vorlesen beginnen** oder bei bestehendem Pr
 
 ## Persönliche Ersteinstufung · Phase 3F
 
-**Stimme kennenlernen** führt beim Einstieg durch Startton, Stimmbereich, Gehörtest, vier Tonfolgen und ein kurzes Testlied. Gib beim Summen und im Bereichstest an, wie sich das Singen anfühlt. Die App misst die Tonhöhe. **Training starten** bleibt als direkter Einstieg verfügbar. Ein vorhandenes Profil lässt sich über **Frei üben → Stimmanalyse starten** neu einstufen.
+**Stimmanalyse starten** führt beim Einstieg durch Startton, Stimmbereich, Gehörtest, vier Tonfolgen und ein kurzes Testlied. Gib beim Summen und im Bereichstest an, wie sich das Singen anfühlt. Die App misst die Tonhöhe. **Direkt ins Training starten** bleibt unter **Weitere Optionen** verfügbar. Ein vorhandenes Profil lässt sich über **Stimmanalyse starten** neu einstufen.
 
-Mit **Klavierton testen** prüfst du vor dem ersten Mikrofonzugriff die Wiedergabe. **Beispiel anhören** zeigt die Dauer beim freien Summen. Deine eigene bequeme Tonhöhe bestimmst du selbst. **Meinen Ton am Klavier hören** spielt anschließend die gemessene Tonhöhe nach. Für „Mmm–Aa“ und „Ma–ma“ hörst du zwei Anschläge im Abstand von 1,5 Sekunden. Unter **Kein Ton?** findest du Hinweise zur Audioausgabe.
+Mit **Klavierton testen** oder **Gitarrenton testen** prüfst du vor dem ersten Mikrofonzugriff die Wiedergabe. **Beispiel anhören** zeigt die Dauer beim freien Summen. Deine eigene bequeme Tonhöhe bestimmst du selbst. **Meinen Ton am Klavier hören** spielt anschließend die gemessene Tonhöhe nach. Für „Mmm–Aa“ und „Ma–ma“ hörst du zwei Anschläge im Abstand von 1,5 Sekunden. Unter **Kein Ton?** findest du Hinweise zur Audioausgabe.
 
 **Zurück** ermöglicht das Wiederholen eines Schrittes. Beim Zurückgehen zur vorigen Aufgabe wird deren Versuch neu gewertet. **Abbrechen** verlässt die Einstufung ohne Speichern. Der Test `tests/soundcheck-browser.mjs` prüft das erzeugte Audiosignal vor dem Lautsprecherausgang und die Navigation mit simuliertem Mikrofon. Die hörbare Wiedergabe am iPhone ist zusätzlich am Gerät zu prüfen.
 
-**Übungstöne anhören** spielt die vorgeschlagene Lage auf dem Klavier vor. **Speichern und Training starten** übernimmt die Einstufung lokal. Hast du deinen Startton gerade im Bereichstest als leicht bestätigt, kannst du ihn direkt übernehmen oder noch einmal summen. Die übrigen Tagesstunden beginnen mit einem kurzen Check. Bei Abbruch vor dem Speichern bleibt dein bisheriges Profil erhalten.
+**Übungstöne anhören** spielt die vorgeschlagene Lage mit dem gewählten Instrument vor. **Speichern und Training starten** übernimmt die Einstufung lokal. Hast du deinen Startton gerade im Bereichstest als leicht bestätigt, kannst du ihn direkt übernehmen oder noch einmal summen. Die übrigen Tagesstunden beginnen mit einem kurzen Check. Bei Abbruch vor dem Speichern bleibt dein bisheriges Profil erhalten.
 
 - Die Übungslage orientiert sich an benachbarten leichten Tönen rund um deinen Startton. Vorrang haben heutige Messungen. Danach zählen wiederholt leichte Töne oder die letzte zusammenhängende Messung. Ohne Bereich sind Vorschläge vorläufig. Bei einem bestätigten Ton übst du zunächst Rhythmus, bei zwei Tönen kleine Wechsel. Im Stimmprofil kannst du weitere Töne prüfen.
 - Der Coach zeigt die Treffer pro Zielton aus der Einstufung oder der letzten Stunde. Für **wiederholt getroffen** braucht er mindestens drei verwertbare Beobachtungen, Treffer in zwei Aufgaben und mindestens 80 % Treffer. Zu kurze und unklare Signale bleiben in dieser Übersicht offen.
@@ -50,12 +56,12 @@ Mit **Klavierton testen** prüfst du vor dem ersten Mikrofonzugriff die Wiederga
 
 Tippe nach dem Aufwärmen in der Tagesstunde auf **Automatisch üben**. Die Serie führt ab der gewählten Gesangsaufgabe durch die restliche Stunde. Einzelversuche und die Einstufung bleiben separat verfügbar. In einer Zusatzübung gilt die Serie nur für diese Aufgabe. Im Song-Modus kannst du eine Zeile oder das ganze Stück wählen. Ganze Stücke übst du in Abschnitten von bis zu zwei Zeilen. Die Tonart bleibt innerhalb der Serie gleich.
 
-Kurze Folgen mit bis zu drei Tönen und höchstens vier Sekunden Dauer singst du zweimal am Stück, mit einem Schlag zum Atmen. Das Klavier spielt die Folge zuerst vor. Nach drei Klicks bist du dran. Zwischen den Runden hast du drei Sekunden für Feedback und eine Atempause.
+Kurze Folgen mit bis zu drei Tönen und höchstens vier Sekunden Dauer singst du zweimal am Stück, mit einem Schlag zum Atmen. Das Instrument spielt die Folge zuerst vor. Nach drei Klicks bist du dran. Zwischen den Runden hast du drei Sekunden für Feedback und eine Atempause.
 
 | Stufe | Was du hörst und siehst |
 |---|---|
-| 1 | Klaviervorbild, bewegliche Tonbalken und deine Live-Tonhöhe |
-| 2 | Klaviervorbild und zeitlich markierte Silben |
+| 1 | Instrumentalbeispiel, bewegliche Tonbalken und deine Live-Tonhöhe |
+| 2 | Instrumentalbeispiel und zeitlich markierte Silben |
 | 3 | Nur der Startton vor dem Einzählen, dazu markierte Silben |
 | 4 | Drei Klicks ohne Referenzton, statischer Text und anschließende Auswertung |
 
@@ -69,7 +75,7 @@ Die Regeln stehen in `src/series.ts`, die gemeinsame Ansicht und Audiosteuerung 
 
 ## Kostenlose Lieder · Phase 3D
 
-Öffne **Frei üben → Song-Modus → Kostenlose Lieder** oder nimm die Empfehlung am Ende der Tagesstunde an. Der Coach sucht eine Zeile passend zum letzten Trainingsschwerpunkt oder zur Einstufung. Er bevorzugt Zeilen, die vollständig in die bestätigte Lage passen. Fehlen Messwerte, erscheint ein Hinweis. Bei einem zu großen Abstand zum Startton oder als anstrengend markierten Tönen kann die Empfehlung entfallen.
+Öffne **Song-Modus → Kostenlose Lieder** oder nimm die Empfehlung am Ende der Tagesstunde an. Der Coach sucht eine Zeile passend zum letzten Trainingsschwerpunkt oder zur Einstufung. Er bevorzugt Zeilen, die vollständig in die bestätigte Lage passen. Fehlen Messwerte, erscheint ein Hinweis. Bei einem zu großen Abstand zum Startton oder als anstrengend markierten Tönen kann die Empfehlung entfallen.
 
 **Empfehlung öffnen** richtet die Tonart für diese einzelne Zeile ein. Beim Wechsel zum ganzen Stück kann die Tonart wechseln. Alle Noten einer Fassung werden um dieselbe Zahl von Halbtönen verschoben. So bleiben die Intervalle erhalten. Entscheidend ist deine Tonhöhe im Verhältnis zum Klavier. Die Klangfarbe wird weder bewertet noch mit einer fremden Stimme verglichen.
 
@@ -77,13 +83,13 @@ Bei einem Fehler in einer einzelnen Zeile führt **Stelle gezielt üben** zur pa
 
 ### Repertoire und Herkunft
 
-Die neuen einstimmigen Übefassungen in `src/songbook.ts` nutzen gemeinfreie Vorlagen. Sie vereinfachen den Rhythmus, verwenden einen Sekundenschlag und lassen zwischen den Zeilen einen Schlag zum Atmen. Das Klavier wird vor Ort per Web Audio erzeugt. Es werden keine fremden Einspielungen, Notengrafiken oder modernen Arrangements eingebunden.
+Die neuen einstimmigen Übefassungen in `src/songbook.ts` nutzen gemeinfreie Vorlagen. Die meisten verwenden einen Sekundenschlag mit einer Atempause zwischen den Zeilen. „O Tannenbaum“ folgt einem eigenen Rhythmus im Dreivierteltakt. Es werden keine fremden Einspielungen, Notengrafiken oder modernen Arrangements eingebunden.
 
 - **Ode an die Freude** · Anfang des Themas aus Beethovens 9. Sinfonie, vier Zeilen nach Friedrich Schiller. [Zur Textfassung bei Ö1](https://oe1.orf.at/artikel/667301/An-die-Freude)
 - **Alle meine Entchen** · erste Strophe mit Wiederholung, Volksweise. [Herkunft beim Liederprojekt](https://www.liederprojekt.org/lied30250-Alle_meine_Entchen.html)
 - **Twinkle, Twinkle, Little Star** · erste Strophe mit Wiederholung der ersten beiden Zeilen, französische Melodie „Ah ! vous dirai-je, maman“ und Text von Jane Taylor. [Jane Taylor bei der Poetry Foundation](https://www.poetryfoundation.org/poets/jane-taylor)
 - **Frère Jacques** · einstimmige Fassung des französischen Kanons. [Herkunft beim Liederprojekt](https://liederprojekt.org/lied30297-Bruder_Jakob.html)
-- **O Tannenbaum** · erste Strophe der Volksweise in der Fassung mit „treu“. [Herkunft beim Liederprojekt](https://liederprojekt.org/lied31670-O_Tannenbaum.html)
+- **O Tannenbaum** · erste Strophe der Volksweise in der Fassung mit „treu“. Die [Notenwerte bei Kinder wollen singen](https://www.kinder-wollen-singen.de/lieder/oh-tannenbaum/) ergeben beim gewählten Übetempo von 50 Vierteln pro Minute 0,6 s für „O“, 0,9 s für „Tan-“, 0,3 s für „nen-“ und 1,8 s für „baum“. Der Text folgt der bisherigen Fassung. Die Zeilen haben nur an den notierten Pausen eine Unterbrechung. [Herkunft beim Liederprojekt](https://liederprojekt.org/lied31670-O_Tannenbaum.html)
 - **Auld Lang Syne** · schottische Melodie, erste Strophe nach Robert Burns. [Zur Überlieferung bei der Library of Congress](https://blogs.loc.gov/folklife/2013/12/auld-acquaintance-for-the-new-year-burnss-auld-lang-syne/)
 - **Hänschen klein** · Anfang der Volksweise mit Text von Franz Wiedemann. [Herkunft beim Liederprojekt](https://www.liederprojekt.org/lied30300-Haenschen_klein_ging_allein.html)
 - **Mary Had a Little Lamb** · erste Strophe mit traditioneller Melodie und Text von Sarah Josepha Hale. [Schulliederbuch von 1834 bei der Library of Congress](https://wwws.loc.gov/rr/rarebook/digitalcoll/digitalcoll-children.html)
@@ -95,7 +101,9 @@ Bei neuen Liedern sind Melodie, Text und gegebenenfalls Bearbeitung und Aufnahme
 
 ## Persönliche Gesangsstunde · Phase 3C
 
-Nach dem Nachsingen bietet **Stelle gezielt üben** bei einer erkannten Schwierigkeit eine kurze Zusatzübung an. Du kannst direkt weitergehen, zum letzten Versuch zurückkehren oder nach der Zusatzübung das Original erneut singen. Das Klavier spielt die Stelle in deiner bisherigen Lage vor. Für das Ergebnis zählt nur der bestätigte Versuch der Hauptaufgabe.
+Für einen Tonwechsel vergleicht der Coach den gesungenen Abstand mit dem vorgespielten. Wenn der Ausgangston getroffen wurde und der nächste Ton klar danebenlag, unterscheidet er bei mehr als einem halben Halbton Abweichung zu kleine, zu große und umgekehrte Schritte. Ein anders angesetzter, aber korrekt verschobener Verlauf, unklare Messwerte und Pausen führen zu keiner solchen Empfehlung. Wiederholt sich derselbe Fehler beim gleichen Tonpaar in mindestens zwei Aufgaben und in der Mehrheit der auswertbaren Aufgaben, merkt sich die App das Paar im Ergebnis der Einstufung oder Stunde. Sind beim nächsten Training beide Töne weiterhin bequem und der Startton gleich, folgt nach dem Aufwärmen die Übung **Dein Tonwechsel**. Der Test `tests/transition-browser.mjs` prüft den Weg vom gespeicherten Ergebnis zur direkten Zusatzübung.
+
+Nach dem Nachsingen bietet **Stelle gezielt üben** bei einer erkannten Schwierigkeit eine kurze Zusatzübung an. Du kannst direkt weitergehen, zum letzten Versuch zurückkehren oder nach der Zusatzübung das Original erneut singen. Das Instrument spielt die Stelle in deiner bisherigen Lage vor. Für das Ergebnis zählt nur der bestätigte Versuch der Hauptaufgabe.
 
 Der lokale Coach in `src/coach.ts` wählt die erste auswertbare verfehlte Stelle. Er vergleicht bei langen Tönen zwei Zeitfenster, prüft den Übergang vom vorherigen Ton und vergleicht die Textstelle mit derselben Stelle auf „La“. Ein kurzes Signal kann auch am Mikrofon liegen. Unklare Töne lösen keine Korrektur aus. Die Messung erlaubt keine Diagnose von Atemtechnik oder anderen körperlichen Ursachen.
 
@@ -103,7 +111,7 @@ Ein eindeutiger Schwerpunkt aus mindestens zwei verschiedenen Aufgaben wird in d
 
 Mit `COACH=1 APP_URL=http://127.0.0.1:5173/ node tests/training-browser.mjs` testest du bei laufendem Vite-Server einen absichtlich zu tiefen Ton, die Zusatzübung und die Rückkehr zur Hauptaufgabe.
 
-**Training starten** führt durch fünf Abschnitte. Summe drei Sekunden frei und bestätige, dass sich der Ton angenehm anfühlt. Je nach Einheit folgen zwei kurze Höraufgaben, Klaviertöne und Tonfolgen. Anschließend singst du eine Melodie auf „La“ und dieselbe Passage aus „Hell wird der Tag“ mit Text. Nach jeder Klavierdemonstration zählen drei Klicks ein. Du kannst jeden Versuch wiederholen. Am Ende siehst du die Treffer der letzten Versuche und einen Übungshinweis. Unter **Frei üben** bleiben Song-Modus, Einzelton und ausführliche Einstufung erreichbar.
+**Training starten** führt durch fünf Abschnitte. Summe drei Sekunden frei und bestätige, dass sich der Ton angenehm anfühlt. Je nach Einheit folgen zwei kurze Höraufgaben, Klaviertöne und Tonfolgen. Anschließend singst du eine Melodie auf „La“ und dieselbe Passage aus „Hell wird der Tag“ mit Text. Nach jeder Klavierdemonstration zählen drei Klicks ein. Du kannst jeden Versuch wiederholen. Am Ende siehst du die Treffer der letzten Versuche und einen Übungshinweis. Die Einzeltonübung findest du unter **Weitere Optionen → Ton treffen**.
 
 - `src/exerciseLibrary.ts` liefert die gemeinsamen Tonfolgen und Liedpassagen für Training und Einstufung. Vier Varianten wechseln zwischen Halten, Öffnen, erneutem Einsatz und gleichmäßigem Singen. Dazu kommen kleine Schritte, Rückkehr zum ersten Ton, Dreitonfolgen oder ein Wechsel nach zwei gleichen Tönen. Die vier Zeilen des Lieds wechseln passend zur Richtung. Bei nur einem bestätigten Ton liegt der Schwerpunkt auf dem Puls.
 - `src/session.ts` hält den Ablauf nach dem Summen fest. Nur bestätigte Versuche führen weiter. Hörantworten werden getrennt gezählt. Der nächste Plan entsteht nach dem Abschluss. Die letzte Einstufung kann Tonpaare, Melodievergleich oder einen Halteton priorisieren.
@@ -115,7 +123,7 @@ Mit `COACH=1 APP_URL=http://127.0.0.1:5173/ node tests/training-browser.mjs` tes
 
 ## Persönlicher Mikrofontest · Phase 3B.3
 
-**Frei üben → Mikrofon testen** prüft in etwa zwei Minuten, ob ein Signal ankommt und die App einer freien Stimme folgen kann. Für einen Vergleich mit einem Klavierton wähle **Ton treffen**. Der Mikrofontest erfordert weder Notennamen noch die Einschätzung der eigenen Treffsicherheit.
+**Weitere Optionen → Mikrofon testen** prüft in etwa zwei Minuten, ob ein Signal ankommt und die App einer freien Stimme folgen kann. Für einen Vergleich mit einem Klavierton wähle **Ton treffen**. Der Mikrofontest erfordert weder Notennamen noch die Einschätzung der eigenen Treffsicherheit.
 
 Nach jeweils zwei Sekunden Vorlauf misst die App Stille, Summen, ein langes A, drei Ma-Zeitfenster, einen steigenden und einen fallenden Ton sowie eine frei gesungene Zeile. Der grüne Pegel zeigt die Signalstärke. Blau zeigt erkannte Tonhöhen, Grau unsichere Schätzungen. Der Verlauf wird pro Aufgabe skaliert. Du kannst im Ergebnis auf **Ansehen** gehen und einzelne Schritte wiederholen.
 
@@ -171,7 +179,7 @@ Die ausgegebene localhost-Adresse öffnen. Für Mikrofonzugriff auf einem separa
 Nach Startton und Stimmbereich folgen drei weitere Stationen. Mit einem gespeicherten Startton kannst du die erste Station überspringen.
 
 - Beim Gehörtest vergleichst du sechs Tonpaare und vier Melodiepaare ohne Mikrofon. Erneutes Anhören ist möglich.
-- Vier Klavierfolgen prüfst du auf „Ma“ in deiner Lage. Nach drei Klicks singst du allein. Die Auswertung trennt das Treffen des Zieltons vom Abstand zwischen zwei stabilen Tönen. Eine über die ganze Folge verschobene Melodie kann also richtige Abstände haben.
+- Vier Tonfolgen prüfst du auf „Ma“ in deiner Lage. Nach drei Klicks singst du allein. Die Auswertung trennt das Treffen des Zieltons vom Abstand zwischen zwei stabilen Tönen. Eine über die ganze Folge verschobene Melodie kann also richtige Abstände haben.
 - Das Testlied „Hell wird der Tag“ besteht aus vier Zeilen. Die letzte hörst du ohne Tonbalken und siehst deine Tonkurve erst danach. Die App bewertet die Tonhöhe in festen Zeitfenstern. Sie erkennt weder die Aussprache noch die Ursache einer Abweichung.
 
 Bei weniger als drei bestätigten Tönen werden die Aufgaben auf den Rhythmus oder einen einzelnen Tonwechsel begrenzt, sofern ein Bereich gemessen wurde. Ohne ausreichende Messung bleibt die Lage vorläufig. Nach „Anstrengend“ in dieser Runde folgt nur noch der Hörtest.
@@ -213,15 +221,15 @@ Ab fünf zusammenhängenden leichten Tönen mit Messungen auf beiden Seiten des 
 
 ### Zeile nachsingen
 
-Im **Song-Modus** unter **Zeile nachsingen** eine Zeile auswählen und **Zeile starten** drücken. Das Klavier spielt die komplette Zeile vor. Nach drei Klicks singst du allein. Vor dem Einsatz werden keine Tonhöhen für die Bewertung gesammelt. Anschließend zeigt die App die gesungene Linie und die Rückmeldung für jede Silbe. Unklare Stellen bleiben offen.
+Im **Song-Modus** unter **Zeile nachsingen** eine Zeile auswählen und **Zeile starten** drücken. Das Instrument spielt die komplette Zeile vor. Nach drei Klicks singst du allein. Vor dem Einsatz werden keine Tonhöhen für die Bewertung gesammelt. Anschließend zeigt die App die gesungene Linie und die Rückmeldung für jede Silbe. Unklare Stellen bleiben offen.
 
-**Zeile wiederholen** startet mit demselben Klaviervorbild. Wenn alle Silben getroffen sind, kannst du in der regulären Zeilenübung zur nächsten freigegebenen Zeile weitergehen. Über **Zur Auswahl** kannst du jederzeit die Zeile wechseln. Das Training verändert das Stimmprofil nicht. Der Test `node tests/echo-browser.mjs` prüft mit simuliertem Audio die Reihenfolge, einen zu tiefen Ton, Wiederholung, Fortschritt und Abbruch auf dem lokalen Server an Port 5187 oder unter `APP_URL`.
+**Zeile wiederholen** startet mit demselben Instrumentalbeispiel. Wenn alle Silben getroffen sind, kannst du in der regulären Zeilenübung zur nächsten freigegebenen Zeile weitergehen. Über **Zur Auswahl** kannst du jederzeit die Zeile wechseln. Das Training verändert das Stimmprofil nicht. Der Test `node tests/echo-browser.mjs` prüft mit simuliertem Audio die Reihenfolge, einen zu tiefen Ton, Wiederholung, Fortschritt und Abbruch auf dem lokalen Server an Port 5187 oder unter `APP_URL`.
 
 ### Hörvergleich im Song-Modus
 
 Vor dem Start kannst du **Gesang für den Hörvergleich aufnehmen** ausschalten. Bei aktivierter Option zeichnet die App während der Gesangsphase den Mikrofoneingang in Mono auf, einschließlich hörbarer Umgebungsgeräusche. Die Aufnahme beginnt am ersten Zielton nach dem Countdown und endet mit dem letzten Balken. Beim gemeinsamen Singen mit Klavier können Lautsprecher ins Mikrofon übersprechen. Für den direkten Vergleich am besten **Zeile nachsingen** mit Kopfhörern nutzen.
 
-Nach dem Versuch kannst du **Meine Stimme**, **Klavier** oder **Vergleichen** wählen. Der Vergleich spielt erst das Klavier, nach einer kurzen Pause deine Stimme. Über die Abschnittsauswahl lassen sich auch einzelne Zeilen und Wortzeitfenster anhören. Das ist keine Spracherkennung. Bei einem späten Einsatz kann ein Wort über die Zeitgrenze hinausragen.
+Nach dem Versuch kannst du **Meine Stimme**, das gewählte Instrument oder **Vergleichen** wählen. Der Vergleich spielt erst das Instrument, nach einer kurzen Pause deine Stimme. Über die Abschnittsauswahl lassen sich auch einzelne Zeilen und Wortzeitfenster anhören. Das ist keine Spracherkennung. Bei einem späten Einsatz kann ein Wort über die Zeitgrenze hinausragen.
 
 Die Aufnahme bleibt im Arbeitsspeicher des Browsers. **Aufnahme löschen**, ein neuer Versuch oder das Verlassen der Auswertung verwirft sie. Keine Audiodaten im Stimmprofil, im Browserspeicher oder auf einem Server. Ohne AudioWorklet bleibt die Tonanalyse verfügbar. Die Zeitsteuerung folgt der AudioContext-Uhr. Die Latenz der realen Audiogeräte wird nicht automatisch kompensiert.
 
@@ -237,13 +245,13 @@ Unter **Stimmprofil → Tonfolge üben** kannst du weiterhin jeden Ton einzeln b
 
 ### Song-Modus · Hell wird der Tag
 
-Öffne **Song-Modus** unter **Frei üben**. Das eigene Übungslied besteht aus vier Zeilen mit je vier einsilbigen Wörtern und drei verschiedenen Tonhöhen. **Vorspielen** spielt die Melodie mit synthetischen Klaviertönen ohne Mikrofon. Zum Üben kannst du auch eine einzelne Zeile auswählen.
+Öffne **Song-Modus** auf der Startseite. Das eigene Übungslied besteht aus vier Zeilen mit je vier einsilbigen Wörtern und drei verschiedenen Tonhöhen. **Vorspielen** spielt die Melodie mit synthetischen Klaviertönen ohne Mikrofon. Zum Üben kannst du auch eine einzelne Zeile auswählen.
 
 **Mitsingen** startet mit einem Klavierton und drei Klicks im Liedtempo. Beim Ablauf des sichtbaren Countdowns beginnt das erste Wort. Alternativ wartet die App zunächst auf ein gleichmäßiges „Ah“. Ohne Profil dient der gehörte Ton als Orientierung für die Tonlage. Mit Profil löst das „Ah“ nur den Start aus. Der Liedtakt läuft bei ausgelassenen Wörtern weiter. Jeder Schlag dauert 1,2 Sekunden. Das letzte Wort einer Zeile dauert zwei Schläge. Zwischen den Zeilen bleibt ein Schlag zum Atmen.
 
 Die App verschiebt alle Noten um denselben Abstand. Sie berücksichtigt die Dauer der Töne, den Startton und den bestätigten Komfortbereich. Ohne ausreichende Messungen dient der Startton oder der aktuelle Übungston als Ausgangspunkt. Mit − und + lässt sich die Tonart um Halbtöne ändern. Der Song verändert das Stimmprofil nicht.
 
-Klavierhilfe und Zeitmarke nutzen die Uhr des Audiokontexts. Die ersten 400 ms pro Wort und die letzten 100 ms fließen nicht in die Bewertung ein. So mindert die App den Einfluss des kurzen Klaviertons und der Tonwechsel. Verwende Kopfhörer, da Nachhall und Lautsprecherton die Messung trotzdem beeinflussen können. Die App bewertet die Tonhöhe in Wortzeitfenstern. Sie erkennt weder Text noch Aussprache. Unklare Zeitfenster bleiben offen. Nach dem Durchlauf lässt sich eine schwierige Zeile gezielt wiederholen.
+Klavierhilfe und Zeitmarke nutzen die Uhr des Audiokontexts. Bei Tönen ab einer Sekunde fließen die ersten 400 ms und die letzten 100 ms nicht in die Bewertung ein. Für kürzere Silben bewerten wir die Zeit zwischen 40 und 90 Prozent ihrer Dauer. Ein einzelner Messpunkt reicht nie aus. So mindert die App den Einfluss des kurzen Klaviertons und der Tonwechsel. Verwende Kopfhörer, da Nachhall und Lautsprecherton die Messung trotzdem beeinflussen können. Die App bewertet die Tonhöhe in Wortzeitfenstern. Sie erkennt weder Text noch Aussprache. Unklare Zeitfenster bleiben offen. Nach dem Durchlauf lässt sich eine schwierige Zeile gezielt wiederholen.
 
 Der lokale Test `node tests/song-browser.mjs` läuft bei gestartetem Entwicklungsserver (Standard für diesen Test ist Port 5187, alternativ `APP_URL=http://127.0.0.1:5173/ node tests/song-browser.mjs`). Er prüft Vorspielen, das ganze Lied, den Start per Stimme, Abbruch, Zeilenwiederholung sowie Stille über einen simulierten Mikrofonstream.
 

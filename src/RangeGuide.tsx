@@ -5,6 +5,7 @@ import { nameOf } from "./pitch";
 import { assessSequence, type Sample } from "./analysis";
 import {
   advance,
+  unclearRangeHint,
   measure,
   easy,
   today,
@@ -174,7 +175,11 @@ export default function RangeGuide({
             nameOf(o.note) +
             ". " +
             nameOf(target) +
-            " bleibt offen."
+            " bleibt offen. " +
+            (o.note < target
+              ? "Setz etwas höher an."
+              : "Setz etwas tiefer an.") +
+            " Bleib dabei in deiner bequemen Lage."
         : brief
           ? "Ton erreicht. Für heute lassen wir es in dieser Lage dabei."
           : rating === "Unsicher"
@@ -185,13 +190,11 @@ export default function RangeGuide({
     );
     setMode("review");
   }
-  function unclear() {
+  function unclear(samples: Sample[] = []) {
     stop();
     setMode("review");
     setOutcome("retry");
-    setMessage(
-      "Kein eindeutiger Ton. Prüfe den Abstand zum Mikrofon. Dieser Versuch bleibt offen.",
-    );
+    setMessage(unclearRangeHint(samples, target));
   }
   async function listen() {
     const id = ++generation.current;
@@ -248,7 +251,7 @@ export default function RangeGuide({
           }
           const value = measure(frames, target);
           if (!value) {
-            unclear();
+            unclear(frames);
             return;
           }
           stop();

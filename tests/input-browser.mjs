@@ -45,7 +45,8 @@ try {
     const click = (name) =>
       page.getByRole("button", { name, exact: true }).click();
     await page.goto(process.env.APP_URL ?? "http://127.0.0.1:5187/");
-    await click("Training starten");
+    await page.getByText("Weitere Optionen", { exact: true }).click();
+    await click("Direkt ins Training starten");
     await click("Mikrofon einstellen");
     await page.getByLabel("Mikrofon auswählen").selectOption("Laptop");
     await click("Pegel prüfen");

@@ -87,12 +87,18 @@ export function fitSong(
   };
 }
 
+// Only shorten the scoring window for the short syllables in the songbook.
+// Leave room for the guide tone to decay, even on a sixteenth note.
+export function scoringWindow(c: SongCue) {
+  const attack = Math.min(400, c.duration * 0.4);
+  const release = Math.min(100, c.duration * 0.1);
+  return { from: c.start + attack, to: c.start + c.duration - release };
+}
 export function songResult(cues: SongCue[], samples: Sample[]) {
   return cues.map((c) => {
     // Exclude the piano cue, attack and release. Never score silence.
-    const middle = samples.filter(
-      (p) => p.time >= c.start + 400 && p.time <= c.start + c.duration - 100,
-    );
+    const { from, to } = scoringWindow(c);
+    const middle = samples.filter((p) => p.time >= from && p.time <= to);
     let heard = 0,
       hit = 0,
       high = 0,
@@ -110,9 +116,9 @@ export function songResult(cues: SongCue[], samples: Sample[]) {
       else low += dt;
     }
     const verdict =
-      heard < 320
+      heard < (c.duration >= 1000 ? 320 : Math.max(75, c.duration * 0.26))
         ? "Unklar"
-        : heard < (c.duration - 500) * 0.5
+        : heard < (to - from) * 0.5
           ? "Kurz"
           : hit >= 0.6 * heard
             ? "Getroffen"

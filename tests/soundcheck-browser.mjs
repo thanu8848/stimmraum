@@ -69,7 +69,7 @@ try {
       "auto",
     );
   };
-  await click("Stimme kennenlernen");
+  await click("Stimmanalyse starten");
   await preview("Klavierton testen");
   await width();
   await click("Los geht");

@@ -1,3 +1,4 @@
+import { changeHint, missedChange } from "./transition";
 import type { Feel } from "./voiceRange";
 import { useEffect, useRef, useState } from "react";
 import { Studio } from "./audio";
@@ -111,6 +112,7 @@ export default function ExercisePlayer({
       fail();
     }
   }
+  const change = result?.map((_, i) => missedChange(result, i)).find(Boolean);
   const offer =
     lesson && result && !back ? suggest(result, trace, lesson.la) : undefined;
   if (series.screen) return series.screen;
@@ -158,7 +160,7 @@ export default function ExercisePlayer({
             <>{lesson.prompt} Nach drei Klicks bist du dran.</>
           ) : (
             <>
-              Hör zuerst dem Klavier zu. Nach drei Klicks singst du allein.{" "}
+              Hör dir zuerst die Töne an. Nach drei Klicks singst du allein.{" "}
               {song
                 ? "Pro Wort 1,2 Sekunden, am Ende 2,4 Sekunden."
                 : "Halte jedes „Ma“ 1,2 Sekunden."}{" "}
@@ -232,6 +234,9 @@ export default function ExercisePlayer({
               </div>
             ))}
           </div>
+          {!lesson && !comparison && change && (
+            <p role="status">{changeHint(change)}</p>
+          )}
           {offer ? (
             <div className="report">
               <div className="tip">
@@ -241,7 +246,8 @@ export default function ExercisePlayer({
                   Stelle gezielt üben
                 </button>
                 <small>
-                  Kurze Zusatzübung mit Klavier. Sie zählt nicht zum Ergebnis.
+                  Kurze Zusatzübung mit Begleitung. Sie zählt nicht zum
+                  Ergebnis.
                 </small>
               </div>
             </div>

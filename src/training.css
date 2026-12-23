@@ -197,24 +197,60 @@
   color: var(--purple);
   border-color: #d6c9ff;
 }
-.invitation .skipPlacement {
-  display: flex;
-  width: auto;
-  font-size: 15px;
-  color: #513b86;
-  border: none;
-  background: transparent;
-  margin: 12px 0 0;
-  min-height: 40px;
-  padding: 6px 0;
-}
 .dailyNotes {
   margin-top: 14px;
   color: #50349a;
   font-weight: 600;
 }
+
+.moreTools summary {
+  color: #594f76;
+  font-size: 15px;
+  padding: 14px 6px;
+  cursor: pointer;
+}
+.moreTools[open] {
+  width: 100%;
+}
+.moreTools div {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.instruments {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: #f0ecfc;
+  border-radius: 15px;
+  margin: 0 auto;
+  width: fit-content;
+}
+:is(.guide, .song) .instruments button {
+  font-size: 15px;
+  min-height: 42px;
+  width: auto;
+  padding: 8px 15px;
+  color: #51456d;
+  background: transparent;
+  border: none;
+}
+:is(.guide, .song) .instruments button[aria-pressed="true"] {
+  background: white;
+  color: #5530c2;
+  box-shadow: 0 1px 5px #48358520;
+}
 @media (max-width: 740px) {
-  .invitation .skipPlacement {
-    margin: 8px auto 0;
+  .today .agenda {
+    display: none;
+  }
+  .today .daily {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .today .invitation {
+    padding-bottom: 118px;
+  }
+  .today .extras {
+    margin-top: 16px;
   }
 }

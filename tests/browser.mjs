@@ -25,6 +25,7 @@ try {
   const click = (text) => page.getByRole("button", { name: text }).click();
   const status = (text) =>
     page.getByRole("status").filter({ hasText: text }).waitFor();
+  await page.getByText("Weitere Optionen", { exact: true }).click();
   await click("Ton treffen");
   await click("Ton anhören");
   await status("Hör gut zu");

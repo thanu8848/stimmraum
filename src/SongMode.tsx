@@ -1,11 +1,18 @@
-import { useEffect, useRef, useState, useMemo } from "react";
+import InstrumentChoice, { useInstrument } from "./InstrumentChoice";
+import { Fragment, useEffect, useRef, useState, useMemo } from "react";
 import { ArrowLeft, Mic, Volume2, Square } from "lucide-react";
 import { Studio } from "./audio";
 import Compare from "./Compare";
 import PitchLane from "./PitchLane";
 import { nameOf, direction } from "./pitch";
 import { type Profile, measure } from "./rangeAnalysis";
-import { echoClock, lineAdvice, fitSong, songPulse } from "./song";
+import {
+  echoClock,
+  lineAdvice,
+  fitSong,
+  songPulse,
+  scoringWindow,
+} from "./song";
 import { atTime } from "./timeline";
 import type { Sample } from "./analysis";
 import { songbook, notesFor, lyrics, recommend, type Piece } from "./songbook";
@@ -28,6 +35,7 @@ export default function Song({
   coached?: boolean;
   back: () => void;
 }) {
+  const soundName = useInstrument();
   const series = useSeries();
   const [studio] = useState(() => new Studio());
   const [phase, setPhase] = useState<Phase>("ready");
@@ -233,7 +241,7 @@ export default function Song({
         const time = clock();
         if (time < 0) return;
         const c = playing[atTime(playing, time)];
-        const valid = c && (echo || !guide || time - c.start >= 380);
+        const valid = c && (echo || !guide || time >= scoringWindow(c).from);
         samples.push({
           time,
           note: valid ? n : undefined,
@@ -370,6 +378,11 @@ export default function Song({
             <small>
               {piece.credit} · {lines.length} Zeilen · Übetempo
             </small>
+            {piece.title === "O Tannenbaum" && (
+              <small>
+                „O“ 0,6 s · „Tan-“ 0,9 s · „nen-“ 0,3 s · „baum“ 1,8 s
+              </small>
+            )}
             {tip && (
               <div className="songTip">
                 <strong>
@@ -388,26 +401,29 @@ export default function Song({
           </>
         )}
         {!busy && !done && (
-          <div className="practiceModes">
-            <button
-              aria-pressed={!echo}
-              onClick={() => {
-                setEcho(false);
-                pickLine();
-              }}
-            >
-              Mit Klavier
-            </button>
-            <button
-              aria-pressed={echo}
-              onClick={() => {
-                setEcho(true);
-                pickLine(line ?? 0);
-              }}
-            >
-              Zeile nachsingen
-            </button>
-          </div>
+          <>
+            <InstrumentChoice />
+            <div className="practiceModes">
+              <button
+                aria-pressed={!echo}
+                onClick={() => {
+                  setEcho(false);
+                  pickLine();
+                }}
+              >
+                Mit {soundName}
+              </button>
+              <button
+                aria-pressed={echo}
+                onClick={() => {
+                  setEcho(true);
+                  pickLine(line ?? 0);
+                }}
+              >
+                Zeile nachsingen
+              </button>
+            </div>
+          </>
         )}
         {echo && (
           <small className="roundInfo">
@@ -459,7 +475,7 @@ export default function Song({
                         } as Record<string, string>
                       )[difficult.verdict]
                     : attempt.length === summary.length
-                      ? "Alle Töne getroffen. Probier es ohne Klavierhilfe."
+                      ? "Alle Töne getroffen. Probier es ohne Hörhilfe."
                       : "Einige Stellen blieben offen. Wiederhole die Zeile in Ruhe."}
             </p>
             {offer && (
@@ -646,19 +662,21 @@ export default function Song({
                   (busy ? row === r : line === undefined || line === r) && (
                     <div key={r} className={row === r ? "leadLine" : ""}>
                       {words.map((w, i) => (
-                        <span
-                          key={i}
-                          className={
-                            (singing || preview) &&
-                            current?.row === r &&
-                            cues.filter((c) => c.row === r)[i] === current
-                              ? "currentWord"
-                              : ""
-                          }
-                        >
-                          {w.replace(/-$/, "")}
+                        <Fragment key={i}>
+                          <span
+                            key={i}
+                            className={
+                              (singing || preview) &&
+                              current?.row === r &&
+                              cues.filter((c) => c.row === r)[i] === current
+                                ? "currentWord"
+                                : ""
+                            }
+                          >
+                            {w.replace(/-$/, "")}
+                          </span>
                           {!w.endsWith("-") ? " " : null}
-                        </span>
+                        </Fragment>
                       ))}
                     </div>
                   ),
@@ -694,7 +712,7 @@ export default function Song({
                     ? note !== undefined
                       ? nameOf(note) + " · " + direction(note - current.note)
                       : !echo && guide && now - current.start < 380
-                        ? "Klavier · " + nameOf(current.note)
+                        ? soundName + " · " + nameOf(current.note)
                         : trace.at(-1)?.preview !== undefined
                           ? "Ton noch unsicher"
                           : "Kein klarer Ton"
@@ -720,9 +738,8 @@ export default function Song({
                 <strong>Einzelversuch</strong>
                 {echo ? (
                   <p>
-                    Hör dir die Zeile auf dem Klavier an. Nach drei Klicks
-                    singst du sie allein nach. Die Balken zeigen dir die Höhe
-                    und Dauer jedes Tons.
+                    Hör dir die Zeile an. Nach drei Klicks singst du sie allein
+                    nach. Die Balken zeigen dir die Höhe und Dauer jedes Tons.
                   </p>
                 ) : (
                   <>
@@ -733,7 +750,7 @@ export default function Song({
                           checked={guide}
                           onChange={(e) => setGuide(e.target.checked)}
                         />
-                        Kurzer Klavierton bei jeder Silbe
+                        Kurzer Begleitton bei jeder Silbe
                       </label>
                       <label>
                         <input
@@ -746,7 +763,7 @@ export default function Song({
                     </div>
                     <p>
                       {warm ? "Sing zuerst ein gleichmäßiges „Ah“. " : ""}Hör
-                      auf den ersten Klavierton. Nach dem Countdown singst du „
+                      auf den Startton. Nach dem Countdown singst du „
                       {first.label}“. Verwende am besten Kopfhörer.
                     </p>
                   </>
@@ -763,7 +780,7 @@ export default function Song({
                   {record && (
                     <small>
                       Nur lokal bis zum nächsten Versuch oder Verlassen der
-                      Auswertung. Kopfhörer vermeiden Klavierklang in deiner
+                      Auswertung. Kopfhörer reduzieren die Begleitung in deiner
                       Aufnahme.
                     </small>
                   )}

@@ -1,3 +1,4 @@
+import { instrument } from "./instrument";
 import { useEffect, useRef, useState } from "react";
 import { Studio } from "./audio";
 import { direction, nameOf } from "./pitch";
@@ -278,7 +279,7 @@ function SeriesView({
               {levels.map((name, i) => (
                 <i key={name} className={i <= stage ? "filled" : ""} />
               ))}
-              <strong>{levels[stage]}</strong>
+              <strong>{levels[stage].replace("Klavier", instrument())}</strong>
             </div>
           </>
         )}

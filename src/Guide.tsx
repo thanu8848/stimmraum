@@ -1,3 +1,4 @@
+import InstrumentChoice, { useInstrument } from "./InstrumentChoice";
 import InputControl, { InputMeter } from "./InputControl";
 import Explore from "./Explore";
 import type { Band, Exploration } from "./voiceRange";
@@ -51,6 +52,7 @@ export default function Guide({
   const [explore, setExplore] = useState<"speech" | "glide">();
   const [speech, setSpeech] = useState<Band>(),
     [glide, setGlide] = useState<Band>();
+  const soundName = useInstrument();
   const [step, setStep] = useState<Step>("intro");
   const [mode, setMode] = useState<Mode>("ready");
   const [studio] = useState(() => new Studio());
@@ -363,7 +365,16 @@ export default function Guide({
               </small>
             )}
             <InputControl />
-            <Preview key="intro" note={initial} label="Klavierton testen" />
+            <Preview
+              key="intro"
+              note={initial}
+              label={
+                soundName === "Klavier"
+                  ? "Klavierton testen"
+                  : "Gitarrenton testen"
+              }
+              choose
+            />
             <div className="journey">
               {[
                 ["3 × Mmm", "Frei summen"],
@@ -522,7 +533,14 @@ export default function Guide({
         ) : mode === "rate" ? (
           <>
             <p>Wie hat sich dieser Ton angefühlt?</p>
-            <Preview note={pitch} label="Meinen Ton am Klavier hören" />
+            <Preview
+              note={pitch}
+              label={
+                soundName === "Klavier"
+                  ? "Meinen Ton am Klavier hören"
+                  : "Meinen Ton auf der Gitarre hören"
+              }
+            />
             <strong>
               {nameOf(pitch)} · {Math.round(hz(pitch))} Hz
             </strong>
@@ -689,10 +707,12 @@ export default function Guide({
 function Preview({
   note,
   label,
+  choose,
   duration = 1600,
 }: {
   note: number;
   label: string;
+  choose?: boolean;
   duration?: number;
 }) {
   const [studio] = useState(() => new Studio());
@@ -713,6 +733,7 @@ function Preview({
   }
   return (
     <div className="soundCheck">
+      {choose && <InstrumentChoice disabled={playing} />}
       <button className="hear" onClick={play} disabled={playing}>
         <Volume2 size={17} />
         {playing ? "Hör zu …" : label}

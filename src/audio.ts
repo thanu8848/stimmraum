@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import { pianoKey, pianoTrack } from "./piano";
+import { instrumentTone, pianoTrack } from "./piano";
 import type { SongCue } from "./song";
 import type { Cue } from "./timeline";
 import { createSpeechReader, type SpeechSample } from "./speech";
@@ -28,7 +28,7 @@ export function resetInput() {
 }
 
 // Safari exposes this optional hint for routing Web Audio on mobile.
-function outputMode(type: "playback" | "auto") {
+export function outputMode(type: "playback" | "play-and-record" | "auto") {
   const session = (navigator as Navigator & { audioSession?: { type: string } })
     .audioSession;
   try {
@@ -128,7 +128,7 @@ export class Studio {
     for (const cue of cues) {
       if (cue.note === undefined) continue;
       const t = base + cue.start / 1000;
-      pianoKey(ctx, t, cue.note, cue.duration / 1000, 0.22);
+      instrumentTone(ctx, t, cue.note, cue.duration / 1000, 0.22);
       end = Math.max(end, cue.start + cue.duration);
     }
     this.mutedUntil = base + (end + 400) / 1000;
@@ -139,6 +139,7 @@ export class Studio {
       (ctx.state !== "running" || ctx.currentTime < base + end / 1000)
     )
       throw new Error("Playback interrupted");
+    if (ctx === this.context && !this.stream) outputMode("auto");
   }
 
   async song(
@@ -148,6 +149,7 @@ export class Studio {
     echo = false,
     record = false,
   ) {
+    if (!this.stream) outputMode("playback");
     const ctx = await this.ready();
     if (ctx !== this.context) return;
     if (record && !preview) {
@@ -208,7 +210,7 @@ export class Studio {
     this.inputLabel = "";
     this.frame = undefined;
     if (!navigator.mediaDevices?.getUserMedia) throw new Error("insecure");
-    outputMode("auto");
+    outputMode("play-and-record");
     const ctx = await this.ready();
     if (id !== this.request) return false;
     const requested = selectedInput;

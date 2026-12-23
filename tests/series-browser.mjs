@@ -33,7 +33,8 @@ try {
   const ended = async () =>
     assert.equal(await page.evaluate(() => window.track.readyState), "ended");
   await page.goto(process.env.APP_URL ?? "http://127.0.0.1:5187/");
-  await click("Training starten");
+  await page.getByText("Weitere Optionen", { exact: true }).click();
+  await click("Direkt ins Training starten");
   await click("Summen starten");
   await click("Fühlt sich gut an");
   await click("Automatisch üben");

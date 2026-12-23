@@ -39,7 +39,7 @@ export function line(notes: number[], row: number): SongCue[] {
 }
 export const catalogue = {
   hold: [
-    "Finde den Klavierton",
+    "Finde den Zielton",
     "Hör den Ton an. Sing dann ein weiches „Ma“ und halte es 2,4 Sekunden.",
   ],
   open: [
