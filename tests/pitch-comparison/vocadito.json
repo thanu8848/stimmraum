@@ -1,0 +1,419 @@
+{
+  "dataset": "vocadito",
+  "tracks": 40,
+  "seconds": 817.129,
+  "metrics": {
+    "live": {
+      "voiced": 13486,
+      "hit": 10651,
+      "missed": 1846,
+      "octave": 32,
+      "unvoiced": 6879,
+      "alarm": 358
+    },
+    "earlier16ms": {
+      "voiced": 13489,
+      "hit": 11594,
+      "missed": 1772,
+      "octave": 33,
+      "unvoiced": 6881,
+      "alarm": 281
+    },
+    "withPreview": {
+      "voiced": 13486,
+      "hit": 10906,
+      "missed": 1313,
+      "octave": 51,
+      "unvoiced": 6879,
+      "alarm": 557
+    },
+    "belowGate": {
+      "voiced": 31,
+      "hit": 0,
+      "missed": 31,
+      "octave": 0,
+      "unvoiced": 2844,
+      "alarm": 0
+    },
+    "insideUnvoiced": {
+      "voiced": 0,
+      "hit": 0,
+      "missed": 0,
+      "octave": 0,
+      "unvoiced": 4719,
+      "alarm": 69
+    },
+    "normal": {
+      "voiced": 13326,
+      "hit": 10637,
+      "missed": 1701,
+      "octave": 32,
+      "unvoiced": 2960,
+      "alarm": 357
+    },
+    "C3": {
+      "voiced": 7717,
+      "hit": 5990,
+      "missed": 1114,
+      "octave": 30,
+      "unvoiced": 0,
+      "alarm": 0
+    },
+    "onset0": {
+      "voiced": 1019,
+      "hit": 318,
+      "missed": 595,
+      "octave": 3,
+      "unvoiced": 0,
+      "alarm": 0
+    },
+    "onset40": {
+      "voiced": 1019,
+      "hit": 808,
+      "missed": 126,
+      "octave": 4,
+      "unvoiced": 0,
+      "alarm": 0
+    },
+    "onset80": {
+      "voiced": 1019,
+      "hit": 848,
+      "missed": 109,
+      "octave": 3,
+      "unvoiced": 0,
+      "alarm": 0
+    },
+    "onset": {
+      "voiced": 1114,
+      "hit": 359,
+      "missed": 640,
+      "octave": 3,
+      "unvoiced": 0,
+      "alarm": 0
+    },
+    "steady": {
+      "voiced": 5714,
+      "hit": 5425,
+      "missed": 248,
+      "octave": 14,
+      "unvoiced": 0,
+      "alarm": 0
+    },
+    "soft": {
+      "voiced": 129,
+      "hit": 14,
+      "missed": 114,
+      "octave": 0,
+      "unvoiced": 1075,
+      "alarm": 1
+    },
+    "falling": {
+      "voiced": 482,
+      "hit": 122,
+      "missed": 168,
+      "octave": 0,
+      "unvoiced": 0,
+      "alarm": 0
+    },
+    "belowC3": {
+      "voiced": 1717,
+      "hit": 1127,
+      "missed": 388,
+      "octave": 0,
+      "unvoiced": 0,
+      "alarm": 0
+    },
+    "steadyBelowC3": {
+      "voiced": 593,
+      "hit": 556,
+      "missed": 33,
+      "octave": 0,
+      "unvoiced": 0,
+      "alarm": 0
+    },
+    "rising": {
+      "voiced": 551,
+      "hit": 171,
+      "missed": 170,
+      "octave": 1,
+      "unvoiced": 0,
+      "alarm": 0
+    },
+    "C4": {
+      "voiced": 4052,
+      "hit": 3534,
+      "missed": 344,
+      "octave": 2,
+      "unvoiced": 0,
+      "alarm": 0
+    }
+  },
+  "singers": [
+    {
+      "voiced": 1070,
+      "hit": 878,
+      "missed": 130,
+      "octave": 0,
+      "unvoiced": 726,
+      "alarm": 8
+    },
+    {
+      "voiced": 664,
+      "hit": 555,
+      "missed": 102,
+      "octave": 1,
+      "unvoiced": 215,
+      "alarm": 0
+    },
+    {
+      "voiced": 359,
+      "hit": 248,
+      "missed": 71,
+      "octave": 0,
+      "unvoiced": 101,
+      "alarm": 1
+    },
+    {
+      "voiced": 415,
+      "hit": 354,
+      "missed": 31,
+      "octave": 0,
+      "unvoiced": 164,
+      "alarm": 14
+    },
+    {
+      "voiced": 404,
+      "hit": 321,
+      "missed": 40,
+      "octave": 0,
+      "unvoiced": 190,
+      "alarm": 7
+    },
+    {
+      "voiced": 869,
+      "hit": 729,
+      "missed": 78,
+      "octave": 0,
+      "unvoiced": 554,
+      "alarm": 23
+    },
+    {
+      "voiced": 172,
+      "hit": 110,
+      "missed": 39,
+      "octave": 0,
+      "unvoiced": 54,
+      "alarm": 6
+    },
+    {
+      "voiced": 248,
+      "hit": 212,
+      "missed": 24,
+      "octave": 0,
+      "unvoiced": 75,
+      "alarm": 10
+    },
+    {
+      "voiced": 579,
+      "hit": 517,
+      "missed": 35,
+      "octave": 2,
+      "unvoiced": 261,
+      "alarm": 20
+    },
+    {
+      "voiced": 368,
+      "hit": 236,
+      "missed": 88,
+      "octave": 0,
+      "unvoiced": 189,
+      "alarm": 9
+    },
+    {
+      "voiced": 210,
+      "hit": 176,
+      "missed": 20,
+      "octave": 0,
+      "unvoiced": 93,
+      "alarm": 12
+    },
+    {
+      "voiced": 816,
+      "hit": 662,
+      "missed": 106,
+      "octave": 2,
+      "unvoiced": 277,
+      "alarm": 12
+    },
+    {
+      "voiced": 323,
+      "hit": 266,
+      "missed": 21,
+      "octave": 0,
+      "unvoiced": 404,
+      "alarm": 11
+    },
+    {
+      "voiced": 482,
+      "hit": 370,
+      "missed": 65,
+      "octave": 0,
+      "unvoiced": 279,
+      "alarm": 20
+    },
+    {
+      "voiced": 137,
+      "hit": 101,
+      "missed": 18,
+      "octave": 0,
+      "unvoiced": 79,
+      "alarm": 3
+    },
+    {
+      "voiced": 430,
+      "hit": 283,
+      "missed": 109,
+      "octave": 0,
+      "unvoiced": 118,
+      "alarm": 12
+    },
+    {
+      "voiced": 261,
+      "hit": 218,
+      "missed": 28,
+      "octave": 0,
+      "unvoiced": 196,
+      "alarm": 2
+    },
+    {
+      "voiced": 285,
+      "hit": 182,
+      "missed": 80,
+      "octave": 0,
+      "unvoiced": 164,
+      "alarm": 2
+    },
+    {
+      "voiced": 240,
+      "hit": 207,
+      "missed": 22,
+      "octave": 0,
+      "unvoiced": 127,
+      "alarm": 21
+    },
+    {
+      "voiced": 249,
+      "hit": 216,
+      "missed": 17,
+      "octave": 0,
+      "unvoiced": 116,
+      "alarm": 16
+    },
+    {
+      "voiced": 438,
+      "hit": 284,
+      "missed": 68,
+      "octave": 0,
+      "unvoiced": 203,
+      "alarm": 10
+    },
+    {
+      "voiced": 212,
+      "hit": 180,
+      "missed": 14,
+      "octave": 0,
+      "unvoiced": 137,
+      "alarm": 3
+    },
+    {
+      "voiced": 470,
+      "hit": 392,
+      "missed": 52,
+      "octave": 0,
+      "unvoiced": 250,
+      "alarm": 15
+    },
+    {
+      "voiced": 182,
+      "hit": 115,
+      "missed": 54,
+      "octave": 0,
+      "unvoiced": 142,
+      "alarm": 17
+    },
+    {
+      "voiced": 383,
+      "hit": 339,
+      "missed": 28,
+      "octave": 0,
+      "unvoiced": 241,
+      "alarm": 31
+    },
+    {
+      "voiced": 485,
+      "hit": 328,
+      "missed": 83,
+      "octave": 2,
+      "unvoiced": 263,
+      "alarm": 23
+    },
+    {
+      "voiced": 454,
+      "hit": 185,
+      "missed": 226,
+      "octave": 25,
+      "unvoiced": 166,
+      "alarm": 3
+    },
+    {
+      "voiced": 618,
+      "hit": 454,
+      "missed": 116,
+      "octave": 0,
+      "unvoiced": 306,
+      "alarm": 17
+    },
+    {
+      "voiced": 1663,
+      "hit": 1533,
+      "missed": 81,
+      "octave": 0,
+      "unvoiced": 789,
+      "alarm": 30
+    }
+  ],
+  "windows": {
+    "300": {
+      "trials": 4631,
+      "agree": 3510,
+      "lost": 971,
+      "wrong": 150,
+      "inconclusive": 2473,
+      "extra": 188
+    },
+    "600": {
+      "trials": 2042,
+      "agree": 1549,
+      "lost": 484,
+      "wrong": 9,
+      "inconclusive": 1729,
+      "extra": 163
+    },
+    "1000": {
+      "trials": 980,
+      "agree": 697,
+      "lost": 283,
+      "wrong": 0,
+      "inconclusive": 1318,
+      "extra": 97
+    },
+    "2700": {
+      "trials": 6,
+      "agree": 5,
+      "lost": 1,
+      "wrong": 0,
+      "inconclusive": 278,
+      "extra": 0
+    }
+  }
+}

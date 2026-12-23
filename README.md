@@ -285,6 +285,8 @@ Alle 40 ms schätzt YIN die Tonhöhe zwischen 65 und 1100 Hz. Pitchy prüft mög
 
 ### Tonerkennung mit annotiertem Gesang testen
 
+[Phase 3K · Stimmanalyse mit 1.048 Gesangsspuren](docs/stimmanalyse-3k.md) vergleicht Einsätze, Tonwechsel, unterschiedliche Tonhöhen, Begleitmusik und das Feedback der Übungen mit Referenzdaten. Die Anleitung zum lokalen Wiederholen und die drei Ergebnisdateien sind dort verlinkt.
+
 [Phase 3B.2 · Aktive Tonerkennung mit YIN und Pitchy](docs/tonerkennung-hybrid.md) mit Messungen zu Einsätzen, kurzen Noten und Störgeräuschen.
 
 [Phase 3B.1 · Vergleich von Pitchy, YIN, pYIN und CREPE Tiny](docs/tonerkennung-vergleich.md) mit Messergebnissen und Anleitung zur Reproduktion.
