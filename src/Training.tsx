@@ -1,3 +1,4 @@
+import { comfort } from "./voiceRange";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowRight,
@@ -48,7 +49,8 @@ export function Today({
   ) => void;
 }) {
   const last = profile.lessons?.at(-1);
-  const first = !profile.report && !last;
+  const preferred = profile.start && comfort(profile, profile.start);
+  const first = !profile.report && !last && !preferred;
   const songTip = last && recommend(profile, last.start);
   const done = last?.day === today();
   const preview = lessonPlan(profile, profile.start ?? 60);
@@ -106,7 +108,7 @@ export function Today({
           </h2>
           <p>
             {first
-              ? "Summe und sing ein paar Töne nach. Du sagst mir, was sich leicht anfühlt. Ich zeige dir, welche Töne du sicher triffst, und plane deine Übungen."
+              ? "Sprich, summe und sing ein paar Töne nach. Du sagst mir, was sich leicht anfühlt. Ich zeige dir, welche Töne du sicher triffst, und plane deine Übungen."
               : !profile.start
                 ? "Wir finden beim Summen deine angenehme Tonhöhe. Danach singst du mit dem Klavier und probierst deine erste Liedzeile."
                 : short
@@ -122,7 +124,11 @@ export function Today({
           )}
           {!first && preview && profile.start && (
             <small className="dailyNotes">
-              {preview.source} · {preview.notes.map(nameOf).join(" · ")}
+              {preferred
+                ? "Deine Wohlfühllage fließt in die Stunde ein."
+                : preview.source +
+                  " · " +
+                  preview.notes.map(nameOf).join(" · ")}
             </small>
           )}
           <button
@@ -150,7 +156,7 @@ export function Today({
                       {
                         (first
                           ? [
-                              "3 × summen, dann auf Vokalen singen",
+                              "Vorlesen, gleiten und frei summen",
                               "Was fühlt sich leicht an?",
                               "10 kurze Höraufgaben",
                               "4 Folgen auf „Ma“",

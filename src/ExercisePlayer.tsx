@@ -1,3 +1,4 @@
+import type { Feel } from "./voiceRange";
 import { useEffect, useRef, useState } from "react";
 import { Studio } from "./audio";
 import { nameOf, direction } from "./pitch";
@@ -13,19 +14,23 @@ import { useSeries } from "./PracticeSeries";
 export default function ExercisePlayer({
   lesson,
   automatic,
+  comparison,
+  moreKeys,
   back,
   task,
   index,
   practice,
   finish,
 }: {
+  moreKeys?: boolean;
+  comparison?: boolean;
   automatic?: () => void;
   back?: (retry: boolean) => void;
   lesson?: { la?: Result; prompt: string; number: number; total: number };
   task: Task;
   index: number;
   practice: boolean;
-  finish: (take?: Result, final?: boolean) => void;
+  finish: (take?: Result, final?: boolean, feel?: Feel) => void;
 }) {
   const series = useSeries(true);
   const [drill, setDrill] = useState<Drill>();
@@ -131,21 +136,25 @@ export default function ExercisePlayer({
   return (
     <>
       <small className="counts">
-        {lesson
-          ? (back ? "Zusatzübung · " : "Nachsingen · ") +
-            lesson.number +
-            " von " +
-            lesson.total
-          : practice
-            ? "Übung"
-            : song
-              ? "Testlied · Zeile " + (index - 3) + " von 4"
-              : "Melodie " + (index + 1) + " von 4"}
+        {comparison
+          ? "Tonart " + (index + 1) + " von 3 · rund 30 Sekunden"
+          : lesson
+            ? (back ? "Zusatzübung · " : "Nachsingen · ") +
+              lesson.number +
+              " von " +
+              lesson.total
+            : practice
+              ? "Übung"
+              : song
+                ? "Testlied · Zeile " + (index - 3) + " von 4"
+                : "Melodie " + (index + 1) + " von 4"}
       </small>
       <h1>{task.title}</h1>
       {!busy && !result && (
         <p>
-          {lesson ? (
+          {comparison ? (
+            "Hör erst zu. Sing nach drei Klicks die Melodie auf „La“, atme einen Schlag lang und sing sie mit Text. Halte die letzte Silbe jeweils zwei Schläge."
+          ) : lesson ? (
             <>{lesson.prompt} Nach drei Klicks bist du dran.</>
           ) : (
             <>
@@ -160,7 +169,7 @@ export default function ExercisePlayer({
           )}
         </p>
       )}
-      <div className="words">
+      <div className={comparison ? "words trialWords" : "words"}>
         {cues.map((c, i) => (
           <b key={i} aria-current={i === active}>
             {c.label}
@@ -295,7 +304,19 @@ export default function ExercisePlayer({
                 : "Weiter"}
             </button>
           )}
-          {(!result || unclear || practice || lesson) && (
+          {comparison && result && (
+            <>
+              <strong>Wie fühlte sich diese Lage an?</strong>
+              <div className="buttons">
+                {(["Leicht", "Unsicher", "Anstrengend"] as const).map((f) => (
+                  <button key={f} onClick={() => finish(result, false, f)}>
+                    {f}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+          {(!result || unclear || practice || lesson || comparison) && (
             <button
               className={
                 lesson && (automatic || back || (result && !unclear))
@@ -307,7 +328,7 @@ export default function ExercisePlayer({
               {result ? "Erneut versuchen" : "Vorspielen und nachsingen"}
             </button>
           )}
-          {!lesson && (
+          {!lesson && !comparison && (
             <>
               <button
                 className={result && !unclear ? "start" : "plain"}
@@ -318,7 +339,9 @@ export default function ExercisePlayer({
                   : !result || unclear
                     ? "Aufgabe auslassen"
                     : index === 7
-                      ? "Zur Auswertung"
+                      ? moreKeys
+                        ? "Weiter zum Tonartenvergleich"
+                        : "Zur Auswertung"
                       : index === 3
                         ? "Weiter zum Testlied"
                         : "Weiter"}

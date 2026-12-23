@@ -2,6 +2,21 @@
 
 Ein lokaler Gesangscoach für Menschen, die beim Nachsingen Orientierung brauchen.
 
+## Stimme kennenlernen · Phasen 3G bis 3J
+
+Wähle **Stimme kennenlernen → Mit Vorlesen beginnen** oder bei bestehendem Profil **Frei üben → Stimmanalyse starten**. Du kannst direkt mit dem Summen beginnen oder einen gespeicherten Startton übernehmen.
+
+1. **Sprechen und Gleiten.** Lies acht Sekunden wie im Gespräch vor. Lass anschließend einen Vokal fünf Sekunden locker nach oben und wieder nach unten gleiten. Die Zeit läuft ab der ersten erkannten Tonhöhe. Beide Schritte sind freiwillig. Die App zeigt den mittleren Bereich der erfassten Tonhöhen (10. bis 90. Perzentil) und beim Sprechen den Median. Sie misst keinen maximalen Stimmumfang. Sprechhöhe und Gleiten entscheiden weder über die Tonart noch über die Stimmlage.
+2. **Summen und Nachsingen.** Drei freie Versuche liefern einen Vorschlag für den Startton. Teste ihn auf Silben und prüfe dann schrittweise, welche benachbarten Töne sich leicht anfühlen. Der Gehörtest, die vier Melodien und das Testlied bleiben Teil der Einstufung.
+3. **Tonarten vergleichen.** Bei mindestens fünf zusammenhängenden leichten Tönen kannst du im Stimmprofil oder zum Abschluss der Einstufung dieselbe kurze Übefassung von „Hell wird der Tag“ in drei Tonarten singen. Das Klavier spielt vor, dann folgen drei Klicks. Sing die Folge auf „La“, atme einen Schlag lang und sing mit Text. Bei fünf oder sechs Tönen hat die Übefassung kleinere Schritte. Ab sieben Tönen bleiben die ursprünglichen Tonabstände erhalten. Jede Runde dauert rund 30 Sekunden. Bewerte nur, wie es sich anfühlt. Bei „Anstrengend“ endet der Vergleich.
+4. **Deine Wohlfühllage.** Drei von vier stabil gemessenen Tönen müssen in jeder Hälfte weniger als 0,9 Halbtöne vom jeweiligen Ziel abweichen. Das prüft, ob die Lage tatsächlich gesungen wurde. Für die strengere Trefferwertung gelten weiterhin ±35 Cent. Bei mindestens zwei erkennbaren Lagen und einer leichten Lage kann der Coach eine Empfehlung geben. Mehrere leichte Lagen eines Tages werden gemittelt. Jeder Vergleichstag zählt gleich. Der Coach wählt die dem Mittel nächste zuletzt leichte Lage. Er berücksichtigt nur weiterhin passende Durchgänge mit ähnlichem Startton.
+5. **Vorläufige Tendenz.** Ab zwei leichten, auswertbaren Durchgängen und mindestens fünf zusammenhängenden leichten Tönen, darunter Töne oberhalb und unterhalb des Starttons, vergleicht die App den Bereich mit den in `src/rangeAnalysis.ts` hinterlegten Repertoirebereichen. Es kommen nur Bereiche infrage, die alle aktuellen Übungstöne abdecken. Ihr Mittelpunkt darf höchstens drei Halbtöne von der empfohlenen Mitte entfernt sein. Bei höchstens einem Halbton Abstand zum besten Ergebnis können mehrere Bezeichnungen erscheinen. Die Regeln sind eine grobe Orientierung für die Übungsauswahl. Sie sind kein validiertes Verfahren zur Stimmfachbestimmung. Klangfarbe, Registerwechsel und Ausdauer in längeren Liedern werden hier nicht ausgewertet.
+6. **Training und Lieder.** Die nächste Stunde verschiebt das kurze Übungsmuster bei Bedarf um einen Halbton in Richtung der Wohlfühllage. Bestätigte Schwierigkeiten haben Vorrang. Die automatische Liedtonart nutzt die bevorzugte Mitte und erhält die Abstände der Melodie. Aktuelle Bereichsmessungen und gesperrte Töne haben Vorrang.
+
+**Stimmprofil → Drei Tonarten vergleichen** wiederholt nur den Liedvergleich. Speichern übernimmt höchstens 14 Vergleichstage, ein neuer Vergleich am gleichen Tag ersetzt den bisherigen. Die App speichert im Browser zusammengefasste Messwerte und Bewertungen. Sie speichert für diese Einstufung keine Tonkurven, Sprachaufnahmen oder Liedaufnahmen.
+
+`npm test` prüft die Auswertungsregeln. `tests/onboarding-browser.mjs` und `tests/keytrial-browser.mjs` testen die Abläufe mit simuliertem Mikrofon. Setze `APP_URL` auf die lokale Vite-Adresse.
+
 ## Persönliche Ersteinstufung · Phase 3F
 
 **Stimme kennenlernen** führt beim Einstieg durch Startton, Stimmbereich, Gehörtest, vier Tonfolgen und ein kurzes Testlied. Gib beim Summen und im Bereichstest an, wie sich das Singen anfühlt. Die App misst die Tonhöhe. **Training starten** bleibt als direkter Einstieg verfügbar. Ein vorhandenes Profil lässt sich über **Frei üben → Stimmanalyse starten** neu einstufen.

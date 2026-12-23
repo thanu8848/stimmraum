@@ -21,6 +21,8 @@ export type Observation = Reading & {
   stage: Stage;
 };
 export type Profile = {
+  exploration?: import("./voiceRange").Exploration;
+  comparisons?: import("./voiceRange").Comparison[];
   assessmentLatest?: boolean;
   lessons?: import("./lesson").LessonResult[];
   report?: import("./assessment").Report;

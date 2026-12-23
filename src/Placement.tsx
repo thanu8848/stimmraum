@@ -1,3 +1,11 @@
+import KeyTrial from "./KeyTrial";
+import {
+  centers,
+  addComparison,
+  type Passage,
+  type Exploration,
+} from "./voiceRange";
+import { practiceRange } from "./rangeAnalysis";
 import { useEffect, useState } from "react";
 import Ear from "./Ear";
 import { nameOf } from "./pitch";
@@ -100,6 +108,7 @@ export default function Assessment({
   profile,
   start,
   single,
+  exploration,
   save,
   exit,
   back,
@@ -107,6 +116,7 @@ export default function Assessment({
   profile: Profile;
   start: number;
   single: Single;
+  exploration?: Exploration;
   save: (p: Profile, train?: boolean) => boolean;
   exit: () => void;
   back: () => void;
@@ -114,6 +124,8 @@ export default function Assessment({
   const [stage, setStage] = useState<"range" | "ear" | "sing" | "report">(
     "range",
   );
+  const [compare, setCompare] = useState(false);
+  const [passages, setPassages] = useState<Passage[]>([]);
   const [rows, setRows] = useState<Observation[]>([]);
   const [quiz] = useState(questions);
   const [answers, setAnswers] = useState<(boolean | undefined)[]>([]);
@@ -125,7 +137,11 @@ export default function Assessment({
     { history, start },
     start,
   );
-  const rest = blocked || rows.some((r) => r.rating === "Anstrengend");
+  const keys = centers(practiceRange(history, start).notes, start);
+  const rest =
+    passages.some((p) => p.feel === "Anstrengend") ||
+    blocked ||
+    rows.some((r) => r.rating === "Anstrengend");
   const index = practice ?? takes.length;
   const value = report(start, notes, single, answers, takes);
   const partial =
@@ -140,12 +156,28 @@ export default function Assessment({
     ...profile,
     start,
     history,
+    comparisons: addComparison(profile, start, passages),
+    exploration:
+      exploration?.speech || exploration?.hum || exploration?.glide
+        ? exploration
+        : profile.exploration,
     report: { ...value, partial },
     assessmentLatest: true,
   };
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [stage, index, practice]);
+  }, [stage, index, practice, compare]);
+  if (compare)
+    return (
+      <KeyTrial
+        keys={keys}
+        finish={(results) => {
+          setPassages(results);
+          setCompare(false);
+          return true;
+        }}
+      />
+    );
   if (stage === "range")
     return (
       <RangeGuide
@@ -199,10 +231,11 @@ export default function Assessment({
               : "Abbrechen"}
         </button>
       </div>
-      {!practicing && !ear && (
+      {!rest && !practicing && !ear && (
         <button
           className="stepBack"
           onClick={() => {
+            setPassages([]);
             if (takes.length) {
               setTakes(takes.slice(0, -1));
               setStage("sing");
@@ -216,17 +249,17 @@ export default function Assessment({
         {done ? (
           <>
             <h1>Deine Einstufung</h1>
-            {rest && (
-              <p>
-                Bitte pausiere heute mit dem Singen. Die Gesangsaufgaben wurden
-                ausgelassen.
-              </p>
-            )}
+            {rest && <p>Bitte pausiere heute mit dem Singen.</p>}
             {partial && (
               <small>
                 Teilergebnis · Offene Bereiche zählen nicht als Fehler. Du
                 kannst die Einstufung später erneut machen.
               </small>
+            )}
+            {!rest && keys.length > 0 && !passages.length && (
+              <button onClick={() => setCompare(true)}>
+                Drei Tonarten vergleichen
+              </button>
             )}
             {!rest && <VoicePlan profile={updated} detail />}
             <ReportView value={value} train={rest ? undefined : train} />
@@ -277,13 +310,17 @@ export default function Assessment({
           <>
             <ExercisePlayer
               key={index}
+              moreKeys={keys.length > 0}
               practice={practicing}
               task={task}
               index={index}
               finish={(r, final) => {
                 if (practicing) return train(undefined);
                 setTakes([...takes, r]);
-                if (final || index === 7) setStage("report");
+                if (final || index === 7) {
+                  setStage("report");
+                  if (index === 7 && !final && keys.length) setCompare(true);
+                }
               }}
             />
             {!practicing && (

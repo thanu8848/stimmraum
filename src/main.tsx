@@ -119,6 +119,7 @@ function App() {
   const [assessment, setAssessment] = useState<{
     start: number;
     single: import("./assessment").Single;
+    exploration?: import("./voiceRange").Exploration;
   }>();
   const [showProfile, setShowProfile] = useState(false);
   const [pending, setPending] = useState<Reading>();
@@ -368,9 +369,9 @@ function App() {
             onboarding={guide === "first"}
             existing={!!profile.start}
             initial={profile.start ?? target}
-            finish={(note, single) => {
+            finish={(note, single, exploration) => {
               if (note !== undefined && single) {
-                setAssessment({ start: note, single });
+                setAssessment({ start: note, single, exploration });
                 return;
               }
               if (note !== undefined) {

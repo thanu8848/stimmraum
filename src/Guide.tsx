@@ -1,3 +1,6 @@
+import Explore from "./Explore";
+import type { Band, Exploration } from "./voiceRange";
+import { today } from "./rangeAnalysis";
 import { useEffect, useRef, useState } from "react";
 import { Mic, Volume2, Check, ArrowRight } from "lucide-react";
 import { Studio } from "./audio";
@@ -38,8 +41,15 @@ export default function Guide({
   onboarding?: boolean;
   existing?: boolean;
   direct: () => void;
-  finish: (note?: number, single?: import("./assessment").Single) => void;
+  finish: (
+    note?: number,
+    single?: import("./assessment").Single,
+    exploration?: Exploration,
+  ) => void;
 }) {
+  const [explore, setExplore] = useState<"speech" | "glide">();
+  const [speech, setSpeech] = useState<Band>(),
+    [glide, setGlide] = useState<Band>();
   const [step, setStep] = useState<Step>("intro");
   const [mode, setMode] = useState<Mode>("ready");
   const [studio] = useState(() => new Studio());
@@ -266,6 +276,25 @@ export default function Guide({
         : difference > 0
           ? "Der zweite Teil lag diesmal höher."
           : "Der zweite Teil lag diesmal tiefer.";
+  if (explore)
+    return (
+      <Explore
+        key={explore}
+        glide={explore === "glide"}
+        back={() => setExplore(explore === "glide" ? "speech" : undefined)}
+        exit={() => finish()}
+        finish={(band) => {
+          if (explore === "speech") {
+            setSpeech(band);
+            setExplore("glide");
+          } else {
+            setGlide(band);
+            setExplore(undefined);
+            go("hum");
+          }
+        }}
+      />
+    );
   return (
     <main className="guide">
       <div className="guideTop">
@@ -323,8 +352,8 @@ export default function Guide({
         {intro ? (
           <>
             <p>
-              Du singst zuerst frei vor. Danach testen wir, wie gut du deinen
-              vorgeschlagenen Ton beim Singen triffst.
+              Lies einen Satz vor und lass deine Stimme gleiten. Danach finden
+              wir mit Summen und Nachsingen deinen Startton.
             </p>
             {onboarding && (
               <small>
@@ -347,10 +376,27 @@ export default function Guide({
             </div>
             <small>
               Danach folgen Stimmbereich, 10 Höraufgaben, 4 Melodien und ein
-              Testlied mit 4 Zeilen. Zum Schluss bekommst du deinen Übungsplan.
+              Testlied mit 4 Zeilen. Bei genügend leichten Tönen vergleichen wir
+              zusätzlich drei Tonarten.
             </small>
-            <button className="start" onClick={() => go("hum")}>
-              Los geht’s <ArrowRight />
+            <button
+              className="start"
+              onClick={() => {
+                setSpeech(undefined);
+                setGlide(undefined);
+                setExplore("speech");
+              }}
+            >
+              Mit Vorlesen beginnen <ArrowRight />
+            </button>
+            <button
+              onClick={() => {
+                setSpeech(undefined);
+                setGlide(undefined);
+                go("hum");
+              }}
+            >
+              Los geht’s · direkt summen
             </button>
             {onboarding && (
               <button className="plain" onClick={() => finish()}>
@@ -434,13 +480,22 @@ export default function Guide({
               className="start"
               disabled={busy}
               onClick={() =>
-                finish(choice, {
-                  hit: hitCount,
-                  total: valid.length,
-                  missedBoth: [scores.open, scores.word].every((parts) =>
-                    parts?.some((p) => p && p.verdict !== "Getroffen"),
-                  ),
-                })
+                finish(
+                  choice,
+                  {
+                    hit: hitCount,
+                    total: valid.length,
+                    missedBoth: [scores.open, scores.word].every((parts) =>
+                      parts?.some((p) => p && p.verdict !== "Getroffen"),
+                    ),
+                  },
+                  {
+                    day: today(),
+                    speech,
+                    glide,
+                    hum: sound === "Mmm" ? options[0] : undefined,
+                  },
+                )
               }
             >
               Bestätigen und Stimmbereich prüfen

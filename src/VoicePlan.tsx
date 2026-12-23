@@ -1,3 +1,5 @@
+import { comfort } from "./voiceRange";
+import { practiceRange } from "./rangeAnalysis";
 import { useEffect, useState } from "react";
 import { Volume2 } from "lucide-react";
 import { Studio } from "./audio";
@@ -24,6 +26,11 @@ export default function VoicePlan({
   useEffect(() => () => studio.stop(), [studio]);
   if (!start) return null;
   const plan = lessonPlan(profile, start);
+  const known = practiceRange(profile.history, start).notes;
+  const preference = comfort(profile, start, known);
+  const latest = profile.comparisons?.at(-1);
+  const scan = profile.exploration;
+  const position = preference ? preference.center - start : 0;
   const report = profile.report;
   const recent = latestLesson(profile);
   const evidence = (recent ?? report)?.byNote ?? [];
@@ -50,6 +57,93 @@ export default function VoicePlan({
   }
   return (
     <section className="voicePlan" aria-label="Persönliche Übungslage">
+      {preference && (
+        <>
+          <strong>Deine Wohlfühllage</strong>
+          <p>
+            Die Liedzeile fiel dir{" "}
+            {position < 0
+              ? "etwas unter deinem Startton"
+              : position > 0
+                ? "etwas über deinem Startton"
+                : "rund um deinen Startton"}{" "}
+            leicht.{" "}
+            {preference.days > 1
+              ? "Das hast du an " + preference.days + " Tagen bestätigt."
+              : "Das ist ein erster Anhaltspunkt."}
+          </p>
+          {detail && (
+            <div className="voiceHint">
+              <strong>
+                {preference.names.length
+                  ? "Vorläufige Tendenz · " + preference.names.join(" oder ")
+                  : "Stimmlage noch offen"}
+              </strong>
+              <small>
+                {preference.names.length
+                  ? "Diese Orientierung beruht auf deiner bequemen Singlage. Klangfarbe und Registerwechsel haben wir nicht geprüft."
+                  : "Für eine Tendenz brauchen wir mehrere leichte Lieddurchgänge in einer passenden Lage."}
+              </small>
+            </div>
+          )}
+        </>
+      )}
+      {detail && !preference && (
+        <>
+          <strong>Deine Wohlfühllage ist noch offen</strong>
+          <small>
+            {known.length < 5
+              ? "Erkunde zuerst fünf benachbarte leichte Töne. Dann kannst du drei Tonarten vergleichen."
+              : "Vergleiche dieselbe Zeile in drei Tonarten. Mindestens zwei Lagen müssen klar erkennbar sein und eine davon leicht."}
+          </small>
+        </>
+      )}
+      {detail && (scan || latest) && (
+        <details className="voiceDetails">
+          <summary>Messwerte und Tonarten</summary>
+          {scan && (
+            <>
+              <small>
+                Freie Stimme · {scan.day.split("-").reverse().join(".")}
+              </small>
+              {scan.speech && (
+                <p>
+                  Beim Vorlesen meist {nameOf(scan.speech.low)} –{" "}
+                  {nameOf(scan.speech.high)} · Mitte{" "}
+                  {nameOf(scan.speech.middle)}
+                </p>
+              )}
+              {scan.glide && (
+                <p>
+                  Beim Gleiten {nameOf(scan.glide.low)} –{" "}
+                  {nameOf(scan.glide.high)}
+                </p>
+              )}
+              {scan.hum && <p>Beim Summen um {nameOf(scan.hum)}</p>}
+              <small>
+                Diese Werte beschreiben einzelne Versuche. Tendenzen leiten wir
+                aus dem Singen ab.
+              </small>
+            </>
+          )}
+          {latest && (
+            <>
+              <small>
+                Liedvergleich · {latest.day.split("-").reverse().join(".")}
+              </small>
+              {latest.passages.map((p) => (
+                <p key={p.center}>
+                  {nameOf(p.center - p.step)} – {nameOf(p.center + p.step)} ·{" "}
+                  {p.feel} ·{" "}
+                  {p.aligned
+                    ? p.hits + " von " + p.total + " getroffen"
+                    : "Lage unklar"}
+                </p>
+              ))}
+            </>
+          )}
+        </details>
+      )}
       {plan ? (
         <>
           <strong>

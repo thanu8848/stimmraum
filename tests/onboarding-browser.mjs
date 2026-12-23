@@ -13,6 +13,11 @@ try {
         out = ctx.createMediaStreamDestination(),
         osc = ctx.createOscillator();
       osc.frequency.value = 196;
+      if (window.glide) {
+        osc.frequency.setValueAtTime(165, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(247, ctx.currentTime + 2.5);
+        osc.frequency.exponentialRampToValueAtTime(165, ctx.currentTime + 5);
+      }
       osc.connect(out);
       osc.start();
       await ctx.resume();
@@ -35,7 +40,14 @@ try {
   await click("Zur Startseite");
   assert.equal(await profile(), null);
   await click("Stimme kennenlernen");
-  await click("Los geht");
+  await click("Mit Vorlesen beginnen");
+  await click("Vorlesen starten");
+  await click("Weiter zum Gleiten");
+  await page.evaluate(() => (window.glide = true));
+  await click("Gleiten starten");
+  await click("Weiter zum Summen");
+  await page.evaluate(() => (window.glide = false));
+  assert.equal(await profile(), null);
   for (let n = 0; n < 3; n++) {
     await click("Mikrofon starten");
     await click("Angenehm");
@@ -62,6 +74,10 @@ try {
   await click("Speichern und Training starten");
   const saved = JSON.parse(await profile());
   assert.equal(saved.report.partial, true);
+  assert.equal(saved.exploration.speech.middle, 55);
+  assert.ok(saved.exploration.glide.high - saved.exploration.glide.low >= 4);
+  assert.equal(saved.exploration.hum, 55);
+  assert.ok(!JSON.stringify(saved.exploration).includes("samples"));
   assert.equal(saved.start, 55);
   assert.equal(saved.history.length, 1);
   assert.equal(saved.report.byNote[0].note, 55);

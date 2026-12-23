@@ -1,3 +1,4 @@
+import { comfort } from "./voiceRange.ts";
 import { practiceRange, type Profile } from "./rangeAnalysis.ts";
 import { tolerance } from "./pitch.ts";
 import type { Sample } from "./analysis.ts";
@@ -45,6 +46,8 @@ export function fitSong(
     source,
     blocked,
   } = practiceRange(profile.history, start);
+  const preferred = comfort(profile, start, safe);
+  const anchor = preferred?.center ?? start;
   const minKey = 36 - Math.min(...score.map((c) => c.note)),
     maxKey = 84 - Math.max(...score.map((c) => c.note));
   let base = minKey,
@@ -59,7 +62,7 @@ export function fitSong(
         sum +
         (c.duration / beat) *
           (distance ** 2 * 100 +
-            (pitch - start) ** 2 +
+            (pitch - anchor) ** 2 +
             (blocked.has(pitch) ? 1e10 : 0))
       );
     }, 0);
@@ -74,11 +77,13 @@ export function fitSong(
     maxKey,
     safe,
     blocked,
-    source: safe.length
-      ? source
-      : profile.start
-        ? "Persönlicher Startton"
-        : "Übungston",
+    source: preferred
+      ? "Deine Wohlfühllage"
+      : safe.length
+        ? source
+        : profile.start
+          ? "Persönlicher Startton"
+          : "Übungston",
   };
 }
 

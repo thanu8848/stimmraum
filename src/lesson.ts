@@ -1,3 +1,4 @@
+import { comfort } from "./voiceRange.ts";
 import { priority, priorities, type Priority } from "./coach.ts";
 import {
   practiceRange,
@@ -93,10 +94,13 @@ export function lessonPlan(profile: Profile, start: number) {
         (n) => n >= 36 && n <= 84 && !blocked.has(n),
       );
   // A weak but comfortable target can be practised next to the start.
+  const preferred = comfort(profile, start, known);
   const shift =
     challenge !== undefined && Math.abs(challenge - start) === 2
       ? Math.sign(challenge - start)
-      : 0;
+      : challenge === undefined && preferred
+        ? Math.sign(preferred.center - start)
+        : 0;
   const i = Math.max(
     0,
     Math.min(nearby.length - 3, nearby.indexOf(start) - 1 + shift),
@@ -164,7 +168,12 @@ export function lessonPlan(profile: Profile, start: number) {
     focus,
     tasks,
     verified: known.length > 0,
-    source: known.length ? source : "Vorläufig nach Startton",
+    source:
+      preferred && challenge === undefined
+        ? "Deine Wohlfühllage"
+        : known.length
+          ? source
+          : "Vorläufig nach Startton",
     challenge,
     notes,
     rotation,

@@ -159,3 +159,24 @@
   font-size: 14px;
   padding: 5px;
 }
+
+.voiceHint {
+  border-radius: 14px;
+  background: white;
+  padding: 14px;
+  display: grid;
+  gap: 7px;
+}
+.voiceDetails {
+  width: 100%;
+  margin-bottom: 8px;
+}
+.voiceDetails summary {
+  cursor: pointer;
+  color: var(--purple);
+  font-weight: 600;
+  padding: 8px;
+}
+.voiceDetails small {
+  margin: 10px auto 4px;
+}

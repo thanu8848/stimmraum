@@ -1,3 +1,6 @@
+import KeyTrial from "./KeyTrial";
+import { centers, addComparison } from "./voiceRange";
+import { practiceRange } from "./rangeAnalysis";
 import { useState } from "react";
 import { ArrowRight } from "lucide-react";
 import VoicePlan from "./VoicePlan";
@@ -27,6 +30,7 @@ export default function ProfilePage({
   home,
 }: Props) {
   const [round, setRound] = useState<"range" | "phrase" | undefined>();
+  const [compare, setCompare] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState("");
   const { history, start } = profile;
@@ -38,6 +42,34 @@ export default function ProfilePage({
         ? start + 1
         : start - 1
       : undefined;
+  const keys = start ? centers(practiceRange(history, start).notes, start) : [];
+  const pause =
+    history.some((o) => o.rating === "Anstrengend" && o.day === today()) ||
+    profile.comparisons?.some(
+      (t) =>
+        t.day === today() && t.passages.some((p) => p.feel === "Anstrengend"),
+    );
+  if (compare && start)
+    return (
+      <KeyTrial
+        standalone
+        keys={keys}
+        finish={(rows) => {
+          if (
+            rows.length &&
+            !save({
+              ...profile,
+              comparisons: addComparison(profile, start, rows),
+            })
+          )
+            return false;
+          setCompare(false);
+          setSaved(!!rows.length);
+          window.scrollTo(0, 0);
+          return true;
+        }}
+      />
+    );
   if (round && start)
     return (
       <RangeGuide
@@ -101,11 +133,19 @@ export default function ProfilePage({
             >
               Stimmbereich erkunden <ArrowRight size={18} />
             </button>
-            <VoicePlan profile={profile} detail />
-            {profile.report &&
-              !history.some(
-                (o) => o.rating === "Anstrengend" && o.day === today(),
-              ) && <button onClick={train}>Zum Tagestraining</button>}
+            {pause ? (
+              <p>Mach heute eine Pause. Deine Ergebnisse bleiben im Profil.</p>
+            ) : (
+              <VoicePlan profile={profile} detail />
+            )}
+            {!pause && keys.length > 0 && (
+              <button onClick={() => setCompare(true)}>
+                Drei Tonarten vergleichen
+              </button>
+            )}
+            {profile.report && !pause && (
+              <button onClick={train}>Zum Tagestraining</button>
+            )}
             {(!profile.report || profile.report.partial) && (
               <button onClick={redo}>
                 {profile.report

@@ -74,3 +74,12 @@
   color: var(--purple);
   padding: 14px;
 }
+
+.assessment .trialWords {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: min(100%, 360px);
+}
+.assessment .trialWords b {
+  padding: 8px 2px;
+}

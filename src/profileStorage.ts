@@ -1,5 +1,42 @@
+import type { Comparison, Band } from "./voiceRange";
 import type { LessonResult } from "./lesson";
 import type { Profile } from "./rangeAnalysis";
+function note(n: number) {
+  return Number.isInteger(n) && n >= 36 && n <= 84;
+}
+function validBand(b?: Band) {
+  return (
+    b === undefined ||
+    (!!b &&
+      note(b.low) &&
+      note(b.high) &&
+      note(b.middle) &&
+      b.low <= b.middle &&
+      b.middle <= b.high)
+  );
+}
+function validComparison(t: Comparison) {
+  return (
+    t &&
+    typeof t.day === "string" &&
+    note(t.start) &&
+    Array.isArray(t.passages) &&
+    t.passages.length <= 3 &&
+    t.passages.every(
+      (p) =>
+        p &&
+        note(p.center) &&
+        [1, 2].includes(p.step) &&
+        ["Leicht", "Unsicher", "Anstrengend"].includes(p.feel) &&
+        typeof p.aligned === "boolean" &&
+        Number.isInteger(p.total) &&
+        Number.isInteger(p.hits) &&
+        p.total <= 8 &&
+        p.hits >= 0 &&
+        p.hits <= p.total,
+    )
+  );
+}
 export const profileKey = "stimmraum.profile.v1";
 export function readProfile(): Profile {
   try {
@@ -10,7 +47,19 @@ export function readProfile(): Profile {
       Number.isInteger(data.start) &&
       data.start >= 36 &&
       data.start <= 84
-    )
+    ) {
+      const scan = data.exploration;
+      if (
+        !scan ||
+        typeof scan.day !== "string" ||
+        !validBand(scan.speech) ||
+        !validBand(scan.glide) ||
+        (scan.hum !== undefined && !note(scan.hum))
+      )
+        delete data.exploration;
+      if (Array.isArray(data.comparisons))
+        data.comparisons = data.comparisons.filter(validComparison).slice(-14);
+      else delete data.comparisons;
       return {
         ...data,
         lessons: Array.isArray(data.lessons)
@@ -50,6 +99,7 @@ export function readProfile(): Profile {
               .slice(-60)
           : undefined,
       };
+    }
   } catch {}
   return { history: [] };
 }

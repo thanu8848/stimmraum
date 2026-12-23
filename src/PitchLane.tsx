@@ -89,7 +89,11 @@ export default function PitchLane({
   const free = first.note === undefined;
   const low = Math.min(...cues.map((c) => c.note ?? 60));
   const high = Math.max(...cues.map((c) => c.note ?? 60));
-  const radius = song ? Math.max(2, 2 * Math.ceil((high - low) / 4)) : 2;
+  const radius = song
+    ? Math.max(2, 2 * Math.ceil((high - low) / 4))
+    : free && duration >= 5000
+      ? 12
+      : 2;
   const center =
     (song ? Math.round((low + high) / 2) : first.note) ??
     Math.round(samples.find((p) => p.note !== undefined)?.note ?? 60);
