@@ -1,7 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createSpeechReader, Reading, speechEvidence } from "../src/speech.ts";
-import { sampleBand } from "../src/voiceRange.ts";
+import {
+  sampleBand,
+  readingBand,
+  speechDescription,
+  compareHum,
+} from "../src/voiceRange.ts";
 
 const series = (length, note, start = 0) =>
   Array.from({ length }, (_, i) => ({
@@ -16,8 +21,16 @@ test("Only supported speech counts, with the same duration in the chart and the 
   assert.equal(speechEvidence(sparse).ms, 990);
   assert.equal(sampleBand(sparse), undefined);
   sparse.push({ time: 8990, note: 55 });
-  assert.equal(speechEvidence(sparse).enough, true);
-  assert.deepEqual(sampleBand(sparse), { low: 55, middle: 55, high: 55 });
+  assert.equal(speechEvidence(sparse).enough, false);
+  assert.equal(sampleBand(sparse), undefined);
+  assert.equal(sampleBand(series(180, 55)), undefined);
+  const distributed = series(800, (i) =>
+    i < 50 || (i >= 200 && i < 250) || (i >= 500 && i < 550) ? 55 : undefined,
+  );
+  assert.equal(speechEvidence(distributed).enough, true);
+  assert.deepEqual(sampleBand(distributed), { low: 55, middle: 55, high: 55 });
+  distributed[549].note = undefined;
+  assert.equal(sampleBand(distributed), undefined);
   assert.equal(speechEvidence(series(800, (i) => (i % 2 ? 55 : 68))).ms, 0);
 });
 test("Ignore stray pitches at startup, include the first syllable and finish after eight seconds", () => {
@@ -40,7 +53,9 @@ test("Keep the first sample during one extension, reject insufficient evidence a
     assert.equal(take.append([{ time: 8000 }]), false);
     assert.equal(take.duration, 12000);
     assert.equal(
-      take.append(series(400, (i) => (extra && i < 50 ? 48 : undefined), 8010)),
+      take.append(
+        series(400, (i) => (extra && i < 130 ? 48 : undefined), 8010),
+      ),
       true,
     );
     assert.equal(sampleBand(take.trace)?.middle, extra ? 48 : undefined);
@@ -90,4 +105,54 @@ test("No speech from clipped signals, room noise or missing audio", () => {
   const recovered = read(new Float32Array(8192), 5000, sensitivity);
   assert.equal(recovered[0].note, undefined);
   assert.ok(recovered.length < 16);
+});
+
+test("Sustained fragments at only two times need the additional sentence", () => {
+  const reading = new Reading();
+  reading.append(
+    series(800, (i) => (i < 90 || (i >= 300 && i < 390) ? 52 : undefined)),
+  );
+  assert.equal(speechEvidence(reading.trace).covered, 2);
+  assert.equal(reading.append(series(100, 56, 8000)), false);
+  assert.equal(reading.duration, 12000);
+  assert.equal(reading.append([{ time: 12000 }]), true);
+  assert.equal(readingBand(reading.trace).support.covered, 3);
+});
+
+test("Speech describes the middle and spread without including isolated spikes", () => {
+  const trace = series(800, (i) =>
+    i % 100 === 75
+      ? 80
+      : i % 100 < 60
+        ? 50 + 2 * Math.floor(i / 200)
+        : undefined,
+  );
+  const band = readingBand(trace);
+  assert.deepEqual(band, {
+    low: 50,
+    middle: 52,
+    high: 56,
+    support: { ms: 4800, covered: 8 },
+  });
+  assert.equal(speechDescription(band).quality, "Sprechhöhe klar erfasst");
+  assert.match(speechDescription(band).variation, /6 Halbtöne/);
+  assert.equal(
+    speechDescription(readingBand(series(800, 50))).quality,
+    "Erste Orientierung",
+  );
+  assert.equal(
+    speechDescription({ low: 44, middle: 46, high: 48 }).quality,
+    undefined,
+  );
+  assert.ok(!JSON.stringify(band).includes("samples"));
+});
+
+test("The comparison needs both measurements and never assigns a voice type", () => {
+  const band = { low: 47, middle: 51, high: 54 };
+  assert.equal(compareHum(undefined, 51), undefined);
+  assert.equal(compareHum(band), undefined);
+  assert.match(compareHum(band, 52), /beim Vorlesen/);
+  assert.match(compareHum(band, 46), /tiefer/);
+  assert.match(compareHum(band, 56), /höher/);
+  assert.match(compareHum(band, 63), /deutlich höher/);
 });

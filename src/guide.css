@@ -73,6 +73,15 @@
 .guide .start {
   padding: 15px 25px;
 }
+.guide .freeResult {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: min(100%, 410px);
+}
+.freeResult strong {
+  font-size: 17px;
+}
 .journey {
   width: 100%;
   margin: 12px auto;

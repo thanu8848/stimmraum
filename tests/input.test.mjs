@@ -78,11 +78,12 @@ test("A steady fan at the measured noise level and broadband noise do not trigge
   }
 });
 test("Short vowels separated by consonants contribute once per frame without counting gaps", () => {
-  const trace = Array.from({ length: 144 }, (_, i) => ({
+  const trace = Array.from({ length: 200 }, (_, i) => ({
     time: i * 40,
     note: i % 10 < 2 ? 54 : undefined,
   }));
   assert.equal(sampleBand(trace).middle, 54);
+  assert.equal(sampleBand(trace.slice(0, 144)), undefined);
   assert.equal(sampleBand(trace, true), undefined);
   assert.equal(sampleBand(trace.slice(0, 100)), undefined);
   assert.equal(
@@ -117,3 +118,24 @@ for (const rate of [44100, 48000, 96000]) {
     },
   );
 }
+
+test("Reading calibrates on voiced levels despite pauses and still rejects clipping or room noise", () => {
+  const input = [
+    ...clear(0.001),
+    ...Array(228).fill({ rms: 0, clipped: false, voiced: false }),
+  ];
+  assert.equal(calibrate(quiet, input, "speech").setting.gain, 16);
+  assert.equal(
+    calibrate(Array(28).fill(0.0004), input, "speech").setting,
+    undefined,
+  );
+  assert.equal(
+    calibrate(
+      quiet,
+      input.map((f) => ({ ...f, clipped: f.voiced })),
+      "speech",
+    ).setting,
+    undefined,
+  );
+  assert.equal(calibrate(quiet, input.slice(64), "speech").setting, undefined);
+});

@@ -10,7 +10,7 @@ import {
 
 export type Band = { low: number; middle: number; high: number };
 export type Exploration = {
-  speech?: Band;
+  speech?: SpeechBand;
   glide?: Band;
   hum?: number;
   day: string;
@@ -26,45 +26,132 @@ export type Passage = {
 };
 export type Comparison = { day: string; start: number; passages: Passage[] };
 
-// Trim brief outliers and require contiguous voiced frames, not a few isolated peaks.
-export function sampleBand(trace: Sample[], glide = false): Band | undefined {
-  const notes: number[] = [];
-  if (!glide) {
-    const evidence = speechEvidence(trace);
-    if (!evidence.enough) return;
-    for (const run of evidence.runs)
-      for (const sample of run) notes.push(sample.note!);
-  } else {
-    let ms = 0;
-    for (let i = 1; i < trace.length; i++) {
-      const prev = trace[i - 1],
-        s = trace[i],
-        dt = s.time - prev.time;
-      if (
-        dt <= 0 ||
-        dt > 100 ||
-        s.note === undefined ||
-        prev.note === undefined ||
-        !Number.isFinite(prev.note) ||
-        prev.note < 36 ||
-        prev.note > 84 ||
-        !Number.isFinite(s.note) ||
-        s.note < 36 ||
-        s.note > 84 ||
-        Math.abs(s.note - prev.note) > 4
-      )
-        continue;
-      notes.push(s.note);
-      ms += dt;
-    }
-    if (ms < 1500 || notes.length < 25) return;
-  }
+function bandOf(notes: number[]): Band {
   notes.sort((a, b) => a - b);
   const q = (p: number) =>
     Math.round(notes[Math.floor((notes.length - 1) * p)]);
-  const band = { low: q(0.1), middle: q(0.5), high: q(0.9) };
-  if (glide && band.high - band.low < 2) return;
-  return band;
+  return { low: q(0.1), middle: q(0.5), high: q(0.9) };
+}
+
+// The support summary is optional so profiles from before 3L.1 still load.
+export type SpeechBand = Band & { support?: { ms: number; covered: number } };
+
+export function readingBand(trace: Sample[]): SpeechBand | undefined {
+  const { runs, ms, covered, enough } = speechEvidence(trace);
+  if (!enough) return;
+  const notes = runs.flatMap((run) => run.map((s) => s.note!));
+  return { ...bandOf(notes), support: { ms: Math.round(ms), covered } };
+}
+
+export function speechDescription(band: SpeechBand) {
+  const span = band.high - band.low;
+  const variation =
+    span === 0
+      ? "Deine Sprechhöhe blieb fast gleich."
+      : "Deine Sprechhöhe bewegte sich meist über " +
+        (span === 1 ? "einen Halbton." : span + " Halbtöne.");
+  const support = band.support;
+  if (!support) return { variation };
+  const quality =
+    span > 0 && support.ms >= 2500 && support.covered >= 4
+      ? "Sprechhöhe klar erfasst"
+      : "Erste Orientierung";
+  return { variation, quality };
+}
+
+// Compare only the free hum with the reading, never the chosen exercise key.
+export function compareHum(speech?: SpeechBand, hum?: number) {
+  if (!speech || hum === undefined) return;
+  if (hum >= speech.low && hum <= speech.high)
+    return "Dein Summton liegt in dem Bereich, den wir beim Vorlesen gemessen haben.";
+  const distance = hum - speech.middle;
+  const where = distance > 0 ? "höher" : "tiefer";
+  if (Math.abs(distance) >= 10)
+    return (
+      "Du hast deutlich " +
+      where +
+      " gesummt als gesprochen. Wenn sich das ungewohnt anfühlt, summe noch einmal locker. Du musst deine Sprechhöhe nicht treffen."
+    );
+  return (
+    "Du hast " +
+    where +
+    " gesummt als gesprochen. Für den Start zählt, wo sich das Singen leicht anfühlt."
+  );
+}
+
+export const glideMs = 5000;
+type Glide = { band?: Band; up: boolean; down: boolean };
+
+// Measure both directions in the same connected arc. Robust short blocks
+// prevent one spurious high point from acting as a turning point.
+export function analyzeGlide(trace: Sample[]): Glide {
+  const runs: Sample[][] = [];
+  let run: Sample[] = [];
+  for (const s of trace) {
+    if (
+      s.note === undefined ||
+      !Number.isFinite(s.note) ||
+      s.note < 36 ||
+      s.note > 84
+    )
+      continue;
+    const prev = run.at(-1);
+    if (
+      !prev ||
+      s.time <= prev.time ||
+      s.time - prev.time > 160 ||
+      Math.abs(s.note - prev.note!) > 4
+    ) {
+      run = [];
+      runs.push(run);
+    }
+    run.push(s);
+  }
+  let up = false,
+    down = false;
+  for (const part of runs) {
+    const first = part[0].time;
+    const blocks = new Map<number, number[]>();
+    let heard = 0;
+    for (const [i, s] of part.entries()) {
+      const bin = Math.floor((s.time - first) / 200);
+      if (!blocks.has(bin)) blocks.set(bin, []);
+      blocks.get(bin)!.push(s.note!);
+      if (i && s.time - part[i - 1].time <= 100)
+        heard += s.time - part[i - 1].time;
+    }
+    const contour = [...blocks]
+      .filter(([, b]) => b.length >= 3)
+      .map(([bin, b]) => ({
+        bin,
+        note: b.sort((a, b) => a - b)[Math.floor(b.length / 2)],
+      }));
+    if (contour.length < 5) continue;
+    const start = (contour[0].note + contour[1].note) / 2;
+    const end = (contour.at(-1)!.note + contour.at(-2)!.note) / 2;
+    // The top must be supported by two successive blocks.
+    let top = -Infinity;
+    for (let i = 1; i < contour.length; i++) {
+      const prev = contour[i - 1],
+        current = contour[i];
+      if (current.bin === prev.bin + 1)
+        top = Math.max(top, Math.min(prev.note, current.note));
+    }
+    const rose = top - start >= 1.5,
+      fell = top - end >= 1.5;
+    up ||= rose;
+    down ||= fell;
+    if (!rose || !fell || heard < 1500 || part.length < 25) continue;
+    const band = bandOf(part.map((s) => s.note!));
+    if (band.high - band.low >= 2) return { up: true, down: true, band };
+  }
+  return { up, down };
+}
+
+export function sampleBand(trace: Sample[], glide = false): Band | undefined {
+  if (glide) return analyzeGlide(trace).band;
+  const band = readingBand(trace);
+  if (band) return { low: band.low, middle: band.middle, high: band.high };
 }
 
 // Keep the original melody when there is room to transpose it three times.

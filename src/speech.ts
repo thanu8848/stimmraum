@@ -6,7 +6,8 @@ export type SpeechSample = Sample & { rms?: number };
 
 export const speechMs = 8000;
 export const extraMs = 4000;
-export const minimumMs = 1000;
+export const minimumMs = 1500;
+export const minimumSections = 3;
 const step = 10;
 
 // Read overlapping windows from one analyser snapshot. The audio clock advances
@@ -70,12 +71,13 @@ function sameSyllable(a: Sample, b: Sample) {
 // Never fill gaps or convert an increased sample count into longer speech.
 export function speechEvidence(trace: Sample[]) {
   const runs: Sample[][] = [];
-  let ms = 0,
-    count = 0;
+  const sections = new Map<number, number>();
+  let ms = 0;
   for (let i = 0; i < trace.length; ) {
     const start = i++;
     while (i < trace.length && sameSyllable(trace[i - 1], trace[i])) i++;
     if (i - start < 2) continue;
+    const from = trace[start].time - trace[0].time;
     const span =
       trace[i - 1].time -
       trace[start].time +
@@ -83,9 +85,22 @@ export function speechEvidence(trace: Sample[]) {
     if (span < 30) continue;
     runs.push(trace.slice(start, i));
     ms += span;
-    count += i - start;
+    // Split a run at second boundaries. A single clear fragment in an
+    // otherwise empty reading should not define the entire speaking range.
+    for (let t = from; t < from + span; ) {
+      const bin = Math.floor(t / 1000);
+      const end = Math.min(from + span, (bin + 1) * 1000);
+      sections.set(bin, (sections.get(bin) ?? 0) + end - t);
+      t = end;
+    }
   }
-  return { runs, ms, enough: ms >= minimumMs && count >= 25 };
+  const covered = [...sections.values()].filter((n) => n >= 120).length;
+  return {
+    runs,
+    ms,
+    covered,
+    enough: ms >= minimumMs && covered >= minimumSections,
+  };
 }
 
 // Wait for a short voiced run before starting the timer. Keep its onset.

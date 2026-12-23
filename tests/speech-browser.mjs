@@ -34,7 +34,13 @@ try {
       const ctx = new AudioContext(),
         out = ctx.createMediaStreamDestination();
       const extend = count++ > 0;
-      if (audio && !extend) {
+      if (window.rise) {
+        const osc = ctx.createOscillator();
+        osc.frequency.setValueAtTime(165, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(247, ctx.currentTime + 5);
+        osc.connect(out);
+        osc.start();
+      } else if (audio && !extend) {
         const src = ctx.createBufferSource();
         src.buffer = await ctx.decodeAudioData(
           Uint8Array.from(atob(audio), (c) => c.charCodeAt(0)).buffer,
@@ -82,6 +88,7 @@ try {
     );
   };
   await check();
+  await page.screenshot({ path: "/tmp/stimm-3l1-reading.png", fullPage: true });
   const meter = await page
     .locator(".speechTrace path")
     .first()
@@ -97,6 +104,18 @@ try {
   await click("Versuch stoppen");
   assert.equal(await page.locator(".speechTrace").count(), 0);
   assert.equal(await page.evaluate(() => window.track.readyState), "ended");
+  await click("Vorlesen überspringen");
+  await page.evaluate(() => (window.rise = true));
+  await click("Gleiten starten");
+  await page.getByText(/Aufwärts habe ich dich gehört/).waitFor();
+  assert.equal(
+    await page.getByRole("button", { name: "Weiter zum Summen" }).count(),
+    0,
+  );
+  assert.equal(await page.evaluate(() => window.track.readyState), "ended");
+  await page.screenshot({ path: "/tmp/stimm-3l1-glide.png", fullPage: true });
+  await click("Gleiten überspringen");
+  await page.getByText("Deine Tonhöhe", { exact: true }).waitFor();
   assert.deepEqual(errors, []);
   console.log("Mobile speech, breaks, extension and cancel OK");
 } finally {

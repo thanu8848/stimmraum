@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   sampleBand,
+  analyzeGlide,
   centers,
   passage,
   addComparison,
@@ -56,6 +57,13 @@ test("Speech excludes gaps and isolated peaks. Glides need real motion.", () => 
     true,
   );
   assert.ok(glide.high - glide.low >= 5);
+});
+test("Two short peaks separated by an unsupported block do not confirm a glide", () => {
+  const trace = frames((i) => {
+    if (i >= 25 && i < 30) return i === 27 ? 51 : undefined;
+    return i >= 20 && i < 35 ? 54 : 51;
+  }).slice(0, 60);
+  assert.equal(analyzeGlide(trace).band, undefined);
 });
 test("Three distinct transpositions all fit the measured run, including at the edges", () => {
   assert.deepEqual(centers([53, 54, 55, 56], 54), []);
@@ -190,5 +198,58 @@ test("All six reference ranges support a provisional tendency with easy song evi
     };
     assert.ok(comfort(p, center, known).names.includes(name), name);
     assert.equal(comfort({ ...p, comparisons: [] }, center, known), undefined);
+  }
+});
+
+test("A glide needs both directions on one connected arc", () => {
+  assert.deepEqual(analyzeGlide(frames((i) => 52 + i / 20)), {
+    up: true,
+    down: false,
+  });
+  assert.deepEqual(analyzeGlide(frames((i) => 58 - i / 20)), {
+    up: false,
+    down: true,
+  });
+  assert.equal(
+    analyzeGlide(frames((i) => 55 - 6 * Math.sin((i / 160) * Math.PI))).band,
+    undefined,
+  );
+  assert.equal(
+    analyzeGlide(frames((i) => (i === 80 ? 58 : 55))).band,
+    undefined,
+  );
+  const arc = (i) => 50 + 8 * Math.sin((i / 160) * Math.PI);
+  const gap = analyzeGlide(
+    frames((i) => (i > 60 && i < 100 ? undefined : arc(i))),
+  );
+  assert.ok(gap.up && gap.down && !gap.band);
+  const continuous = analyzeGlide(
+    frames((i) => (i === 80 ? undefined : arc(i))),
+  );
+  assert.ok(continuous.band && continuous.up && continuous.down);
+});
+
+test("A damaged optional reading summary leaves the existing voice profile available", async () => {
+  const { readProfile } = await import("../src/profileStorage.ts");
+  const band = { low: 50, middle: 52, high: 54 };
+  for (const support of [
+    undefined,
+    { ms: 500, covered: -4 },
+    { ms: "x", covered: 8 },
+    null,
+  ]) {
+    globalThis.localStorage = {
+      getItem: () =>
+        JSON.stringify({
+          ...base,
+          exploration: { day: today(), speech: { ...band, support }, hum: 52 },
+        }),
+    };
+    try {
+      assert.deepEqual(readProfile().exploration.speech, band);
+      assert.equal(readProfile().exploration.hum, 52);
+    } finally {
+      delete globalThis.localStorage;
+    }
   }
 });

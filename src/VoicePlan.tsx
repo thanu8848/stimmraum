@@ -1,5 +1,5 @@
 import { changeHint } from "./transition";
-import { comfort } from "./voiceRange";
+import { comfort, compareHum, speechDescription } from "./voiceRange";
 import { practiceRange } from "./rangeAnalysis";
 import { useEffect, useState } from "react";
 import { Volume2 } from "lucide-react";
@@ -31,6 +31,8 @@ export default function VoicePlan({
   const preference = comfort(profile, start, known);
   const latest = profile.comparisons?.at(-1);
   const scan = profile.exploration;
+  const reading = scan?.speech && speechDescription(scan.speech);
+  const comparison = compareHum(scan?.speech, scan?.hum);
   const position = preference ? preference.center - start : 0;
   const report = profile.report;
   const recent = latestLesson(profile);
@@ -113,10 +115,17 @@ export default function VoicePlan({
               </small>
               {scan.speech && (
                 <p>
-                  Beim Vorlesen meist {nameOf(scan.speech.low)} –{" "}
-                  {nameOf(scan.speech.high)} · Mitte{" "}
-                  {nameOf(scan.speech.middle)}
+                  Beim Vorlesen meist {nameOf(scan.speech.low)}
+                  {scan.speech.low !== scan.speech.high &&
+                    " – " + nameOf(scan.speech.high)}{" "}
+                  · Mitte {nameOf(scan.speech.middle)}
                 </p>
+              )}
+              {reading && (
+                <small>
+                  {reading.quality && reading.quality + " · "}
+                  {reading.variation}
+                </small>
               )}
               {scan.glide && (
                 <p>
@@ -125,6 +134,7 @@ export default function VoicePlan({
                 </p>
               )}
               {scan.hum && <p>Beim Summen um {nameOf(scan.hum)}</p>}
+              {comparison && <p>{comparison}</p>}
               <small>
                 Diese Werte beschreiben einzelne Versuche. Tendenzen leiten wir
                 aus dem Singen ab.

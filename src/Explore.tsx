@@ -5,7 +5,13 @@ import { Mic } from "lucide-react";
 import { Studio } from "./audio";
 import { nameOf } from "./pitch";
 import type { Sample } from "./analysis";
-import { sampleBand, type Band } from "./voiceRange";
+import {
+  analyzeGlide,
+  glideMs,
+  readingBand,
+  speechDescription,
+  type SpeechBand,
+} from "./voiceRange";
 import { sequence } from "./timeline";
 import SpeechTrace from "./SpeechTrace";
 import { speechMs, extraMs, Reading } from "./speech";
@@ -20,7 +26,7 @@ export default function Explore({
   glide: boolean;
   back: () => void;
   exit: () => void;
-  finish: (band?: Band) => void;
+  finish: (band?: SpeechBand) => void;
 }) {
   const [studio] = useState(() => new Studio());
   const [busy, setBusy] = useState(false),
@@ -28,11 +34,12 @@ export default function Explore({
   const [samples, setSamples] = useState<Sample[]>([]);
   const [prompt, setPrompt] = useState("");
   const [adjusted, setAdjusted] = useState(false);
-  const [result, setResult] = useState<Band>();
+  const [result, setResult] = useState<SpeechBand>();
+  const speech = result && !glide ? speechDescription(result) : undefined;
   const run = useRef(0),
     timer = useRef(0);
   const [extended, setExtended] = useState(false);
-  const duration = glide ? 5000 : speechMs + (extended ? extraMs : 0);
+  const duration = glide ? glideMs : speechMs + (extended ? extraMs : 0);
   const time = samples.at(-1)?.time ?? 0;
   function stop() {
     ++run.current;
@@ -77,41 +84,59 @@ export default function Explore({
         (note, preview) => {
           if (run.current !== id || studio.measuringRoom) return;
           setPrompt(glide ? "Jetzt gleiten" : "Jetzt vorlesen");
-          if (studio.frame) levels.push(studio.frame);
           const now = performance.now();
           const done = !glide && reading.append(studio.speechFrames);
           if (first === undefined) {
-            if (glide ? note === undefined : !reading.trace.length) return;
+            if (glide ? note === undefined : !reading.trace.length) {
+              if (studio.frame) levels.push(studio.frame);
+              return;
+            }
+            levels.length = 0;
             first = now;
             window.clearTimeout(timer.current);
             timer.current = window.setTimeout(
               fail,
-              (glide ? 5000 : speechMs + extraMs) + 2500,
+              (glide ? glideMs : speechMs + extraMs) + 2500,
             );
           }
+          if (studio.frame) levels.push(studio.frame);
           if (glide) trace.push({ time: now - first, note, preview });
           const current = glide ? trace : reading.trace;
           setSamples([...current]);
           setExtended(reading.duration > speechMs);
-          if (glide ? now - first < 5000 : !done) return;
+          if (glide ? now - first < glideMs : !done) return;
           stop();
           setBusy(false);
-          const band = sampleBand(current, glide);
-          if (band) {
-            if (!glide) {
-              const result = calibrate(studio.quiet, levels);
-              if (result.setting) {
-                const applied = studio.applySensitivity(result.setting);
-                setAdjusted(applied && result.setting.gain > 1.1);
-              }
-            }
-            setResult(band);
-          } else
+          if (glide) {
+            const { band, up, down } = analyzeGlide(current);
+            if (band) setResult(band);
+            else
+              setError(
+                up && !down
+                  ? "Aufwärts habe ich dich gehört. Gleite nach der Hälfte wieder locker nach unten."
+                  : down && !up
+                    ? "Abwärts habe ich dich gehört. Beginne etwas tiefer und gleite zuerst nach oben."
+                    : "Der Bogen war noch nicht durchgehend erkennbar. Verbinde beide Richtungen auf einem lockeren „Uuu“ oder überspringe den Schritt.",
+              );
+            return;
+          }
+          const band = readingBand(current);
+          const { setting, message } = calibrate(
+            studio.quiet,
+            levels,
+            "speech",
+          );
+          if (!setting || !band) {
             setError(
-              glide
-                ? "Noch keine klare Gleitbewegung. Du kannst direkt mit dem Summen weitermachen."
-                : "Für die Sprechhöhe fehlt noch etwas klare Stimme. Lies den Text etwas langsamer oder gehe direkt zum Gleiten weiter.",
+              !setting
+                ? message
+                : "Ich habe nur einzelne Stellen klar gehört. Lies beide Sätze in deinem normalen Tempo oder überspringe das Vorlesen.",
             );
+            return;
+          }
+          const applied = studio.applySensitivity(setting);
+          setAdjusted(applied && setting.gain > 1.1);
+          setResult(band);
         },
         fail,
         glide ? "sing" : "speech",
@@ -154,14 +179,14 @@ export default function Explore({
           Sekunden
         </small>
         <h1>{glide ? "Lass die Stimme gleiten" : "Lies ganz natürlich vor"}</h1>
-        {((!busy && !samples.length) || glide) && (
+        {!busy && !result && (
           <p>
             {glide
-              ? "Gleite auf „Uuu“ locker von tief nach hoch und zurück. Du kannst auch „Mmm“, „Maa“ oder „Mii“ nehmen. Bleib dort, wo es leicht geht."
+              ? "Gleite auf „Uuu“ erst 2,5 Sekunden nach oben und dann 2,5 Sekunden zurück. Bleib in deiner bequemen Lage."
               : "Bleib zuerst kurz still. Wenn „Jetzt vorlesen“ erscheint, sprich aus deinem normalen Abstand. Lies etwa acht Sekunden. Falls noch Sprechzeit fehlt, bekommst du einen kurzen Zusatzsatz."}
           </p>
         )}
-        {!glide && (busy || !samples.length) && (
+        {!glide && !result && (
           <div className="basis">
             {extended
               ? "Am Morgen höre ich die Vögel vor meinem Fenster."
@@ -171,9 +196,13 @@ export default function Explore({
         {busy && (
           <strong role="status">
             {samples.length
-              ? (extended ? "Weiterlesen · noch " : "Noch ") +
-                Math.ceil((duration - time) / 1000) +
-                " s"
+              ? glide
+                ? time < glideMs / 2
+                  ? "Jetzt nach oben ↗"
+                  : "Jetzt zurück nach unten ↘"
+                : (extended ? "Weiterlesen · noch " : "Noch ") +
+                  Math.ceil((duration - time) / 1000) +
+                  " s"
               : prompt}
           </strong>
         )}
@@ -187,19 +216,30 @@ export default function Explore({
         {!glide && samples.length > 0 && (
           <SpeechTrace samples={samples} duration={duration} live={busy} />
         )}
-        {glide && (busy || result) && (
+        {glide && (busy || samples.length > 0) && (
           <PitchLane
             live={busy}
             samples={samples}
-            cues={sequence([undefined], ["Uuu"], duration)}
+            cues={sequence(
+              [undefined, undefined],
+              ["Aufwärts", "Abwärts"],
+              glideMs / 2,
+            )}
           />
         )}
         {error && <p role="alert">{error}</p>}
         {result && (
-          <div className="basis">
-            {glide ? "Beim Gleiten erreicht" : "Beim Sprechen meist"} ·{" "}
-            {nameOf(result.low)} – {nameOf(result.high)}
-            {!glide && " · Mitte " + nameOf(result.middle)}
+          <div className="basis freeResult">
+            <strong>
+              {glide ? "Beide Richtungen erkannt" : speech?.quality}
+            </strong>
+            {speech && <span>{speech.variation}</span>}
+            <small>
+              {glide ? "Beim Gleiten" : "Beim Sprechen meist"} ·{" "}
+              {nameOf(result.low)}
+              {result.high !== result.low && " – " + nameOf(result.high)}
+              {!glide && " · Mitte " + nameOf(result.middle)}
+            </small>
           </div>
         )}
         <small>

@@ -1,5 +1,10 @@
 import { meterPercent } from "./inputLevel";
-import { minimumMs, speechEvidence, type SpeechSample } from "./speech";
+import {
+  minimumMs,
+  minimumSections,
+  speechEvidence,
+  type SpeechSample,
+} from "./speech";
 
 const seconds = (ms: number) =>
   (Math.floor(ms / 100) / 10).toFixed(1).replace(".", ",");
@@ -13,7 +18,7 @@ export default function SpeechTrace({
   duration: number;
   live: boolean;
 }) {
-  const { runs, ms, enough } = speechEvidence(samples);
+  const { runs, ms, covered, enough } = speechEvidence(samples);
   const x = (time: number) => Math.round((time * 600) / duration);
   const notes = runs.flat().map((s) => s.note!);
   const low = Math.min(...notes),
@@ -47,7 +52,7 @@ export default function SpeechTrace({
       <div>
         <b>{enough ? "Genug Sprechzeit" : "Erkannte Sprechzeit"}</b>
         <span>
-          {seconds(ms)} s{!enough && " / " + seconds(minimumMs) + " s"}
+          {seconds(ms)} s{ms < minimumMs && " / " + seconds(minimumMs) + " s"}
         </span>
       </div>
       <svg
@@ -73,8 +78,14 @@ export default function SpeechTrace({
         )}
       </svg>
       <small>
-        Blau zeigt die Sprechhöhe, Violett den Mikrofonpegel. Bei „s“ und in
-        Pausen darf die blaue Linie aussetzen.
+        {live && !enough && covered < minimumSections && "Lies ruhig weiter. "}
+        {live
+          ? "Blau zeigt die Sprechhöhe, Violett den Pegel. Bei „s“ und in Pausen sind Lücken normal."
+          : "Klare Stimme in " +
+            covered +
+            " von " +
+            duration / 1000 +
+            " Sekundenabschnitten. Sprechpausen sind normal."}
       </small>
     </div>
   );

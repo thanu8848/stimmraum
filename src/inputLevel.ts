@@ -11,23 +11,37 @@ export function roomLevel(quiet: number[]) {
   // Ignore the loudest quarter so a click at the start cannot set the threshold.
   return percentile(quiet, 0.75);
 }
-export function calibrate(quiet: number[], voice: InputFrame[]) {
+export function calibrate(
+  quiet: number[],
+  voice: InputFrame[],
+  mode: "hum" | "speech" = "hum",
+) {
   const floor = roomLevel(quiet);
   const voiced = voice.filter((f) => f.voiced);
   const signal = percentile(
     voiced.map((f) => f.rms),
     0.75,
   );
-  const peak = percentile(
-    voice.map((f) => f.rms),
-    0.85,
-  );
+  // Reading contains natural pauses. A few quiet seconds after the last
+  // syllable must not outweigh clear, supported speech earlier in the take.
+  const peak =
+    mode === "speech"
+      ? signal
+      : percentile(
+          voice.map((f) => f.rms),
+          0.85,
+        );
   if (quiet.length < 15 || voice.length < 25)
     return { message: "Die Messung war zu kurz. Versuche es noch einmal." };
   if (voice.filter((f) => f.clipped).length >= 2)
     return {
       message:
         "Das Signal übersteuert. Prüfe den Eingangspegel deines Mikrofons.",
+    };
+  if (mode === "speech" && voiced.length < 10)
+    return {
+      message:
+        "Zu wenig klare Stimme. Lies beide Sätze in deinem normalen Tempo vor.",
     };
   if (peak < 0.00032)
     return {

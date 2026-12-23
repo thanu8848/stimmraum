@@ -1,7 +1,12 @@
 import InstrumentChoice, { useInstrument } from "./InstrumentChoice";
 import InputControl, { InputMeter } from "./InputControl";
 import Explore from "./Explore";
-import type { Band, Exploration } from "./voiceRange";
+import {
+  compareHum,
+  type Band,
+  type SpeechBand,
+  type Exploration,
+} from "./voiceRange";
 import { today } from "./rangeAnalysis";
 import { useEffect, useRef, useState } from "react";
 import { Mic, Volume2, Check, ArrowRight } from "lucide-react";
@@ -50,7 +55,7 @@ export default function Guide({
   ) => void;
 }) {
   const [explore, setExplore] = useState<"speech" | "glide">();
-  const [speech, setSpeech] = useState<Band>(),
+  const [speech, setSpeech] = useState<SpeechBand>(),
     [glide, setGlide] = useState<Band>();
   const soundName = useInstrument();
   const [step, setStep] = useState<Step>("intro");
@@ -65,6 +70,8 @@ export default function Guide({
   const [word, setWord] = useState("Ma");
   const [choice, setChoice] = useState(initial);
   const [options, setOptions] = useState<number[]>([]);
+  const humNote = sound === "Mmm" ? options[0] : undefined;
+  const comparison = compareHum(speech, humNote);
   const [message, setMessage] = useState("");
   const [progress, setProgress] = useState(0);
 
@@ -448,6 +455,7 @@ export default function Guide({
                 {options.map(nameOf).join(" oder ")}
               </div>
             )}
+            {comparison && <small>{comparison}</small>}
             {valid.length > 0 && (
               <div>
                 <strong>
@@ -506,7 +514,7 @@ export default function Guide({
                     day: today(),
                     speech,
                     glide,
-                    hum: sound === "Mmm" ? options[0] : undefined,
+                    hum: humNote,
                   },
                 )
               }

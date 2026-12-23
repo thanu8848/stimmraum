@@ -61,10 +61,16 @@ try {
   await click("Stimmanalyse starten");
   await click("Mit Vorlesen beginnen");
   await click("Vorlesen starten");
+  await page.getByText("Deine Sprechhöhe blieb fast gleich.").waitFor();
+  await width();
   await click("Weiter zum Gleiten");
   await page.evaluate(() => (window.glide = true));
   await click("Gleiten starten");
   await page.getByText(/Empfindlichkeit erhöht/).waitFor();
+  await page.getByText(/Jetzt nach oben/).waitFor();
+  await page.getByText(/Jetzt zurück nach unten/).waitFor();
+  await page.getByText("Beide Richtungen erkannt").waitFor();
+  await width();
   await click("Weiter zum Summen");
   console.log("Quiet speech and glide OK");
   await page.evaluate(() => (window.glide = false));
@@ -77,6 +83,7 @@ try {
     await click("Anhören und nachsingen");
     await click(next);
   }
+  await page.getByText(/Dein Summton liegt in dem Bereich/).waitFor();
   await click("Bestätigen und Stimmbereich prüfen");
   await click("Runde beginnen");
   const sing = async (note, next) => {
@@ -144,6 +151,8 @@ try {
     assert.deepEqual(blind, { hit: 4, total: 4 });
   }
   assert.equal(saved.exploration.speech.middle, 55);
+  assert.ok(saved.exploration.speech.support.covered >= 4);
+  assert.ok(saved.exploration.speech.support.ms >= 2500);
   assert.ok(saved.exploration.glide.high - saved.exploration.glide.low >= 4);
   assert.equal(saved.exploration.hum, 55);
   assert.ok(!JSON.stringify(saved.exploration).includes("samples"));
@@ -164,6 +173,8 @@ try {
   await click("Zur Startseite");
   await page.reload();
   await click("Stimmprofil");
+  await page.getByText("Messwerte und Tonarten", { exact: true }).click();
+  await page.getByText(/Dein Summton liegt in dem Bereich/).waitFor();
   await page.getByText(/Beim Nachsingen · Einstufung/).waitFor();
   await width();
   assert.deepEqual(JSON.parse(await profile()), saved);

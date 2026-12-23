@@ -57,6 +57,18 @@ export function readProfile(): Profile {
         (scan.hum !== undefined && !note(scan.hum))
       )
         delete data.exploration;
+      const support = data.exploration?.speech?.support;
+      if (
+        support !== undefined &&
+        (!support ||
+          !Number.isInteger(support.ms) ||
+          support.ms < 0 ||
+          support.ms > 12000 ||
+          !Number.isInteger(support.covered) ||
+          support.covered < 0 ||
+          support.covered > 12)
+      )
+        delete data.exploration.speech.support;
       if (Array.isArray(data.comparisons))
         data.comparisons = data.comparisons.filter(validComparison).slice(-14);
       else delete data.comparisons;
