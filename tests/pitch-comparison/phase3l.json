@@ -1,0 +1,326 @@
+{
+  "mir1k": {
+    "checkBefore": {
+      "tracks": 356,
+      "voices": 7,
+      "seconds": 2822.531,
+      "metrics": {
+        "live": {"voiced": 49183, "hit": 39979, "missed": 6050, "octave": 16, "unvoiced": 20662, "alarm": 648},
+        "withBacking": {"voiced": 49183, "hit": 36043, "missed": 10334, "octave": 98, "unvoiced": 20662, "alarm": 820},
+        "earlier16ms": {"voiced": 49268, "hit": 40705, "missed": 5856, "octave": 20, "unvoiced": 20793, "alarm": 369},
+        "withPreview": {"voiced": 49183, "hit": 40730, "missed": 4616, "octave": 49, "unvoiced": 20662, "alarm": 948},
+        "belowGate": {"voiced": 27, "hit": 0, "missed": 27, "octave": 0, "unvoiced": 7235, "alarm": 0},
+        "insideUnvoiced": {"voiced": 0, "hit": 0, "missed": 0, "octave": 0, "unvoiced": 14099, "alarm": 154},
+        "normal": {"voiced": 49068, "hit": 39979, "missed": 5935, "octave": 16, "unvoiced": 10263, "alarm": 648},
+        "C3": {"voiced": 29219, "hit": 23406, "missed": 3866, "octave": 14, "unvoiced": 0, "alarm": 0},
+        "onset0": {"voiced": 3236, "hit": 741, "missed": 2194, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "onset40": {"voiced": 3236, "hit": 2656, "missed": 307, "octave": 1, "unvoiced": 0, "alarm": 0},
+        "onset80": {"voiced": 3236, "hit": 2850, "missed": 217, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "onset": {"voiced": 3266, "hit": 751, "missed": 2212, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "steady": {"voiced": 19651, "hit": 19198, "missed": 372, "octave": 4, "unvoiced": 0, "alarm": 0},
+        "falling": {"voiced": 2479, "hit": 948, "missed": 904, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "belowC3": {"voiced": 3722, "hit": 2254, "missed": 998, "octave": 2, "unvoiced": 0, "alarm": 0},
+        "soft": {"voiced": 88, "hit": 0, "missed": 88, "octave": 0, "unvoiced": 3164, "alarm": 0},
+        "steadyBelowC3": {"voiced": 969, "hit": 891, "missed": 63, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "rising": {"voiced": 2655, "hit": 849, "missed": 757, "octave": 1, "unvoiced": 0, "alarm": 0},
+        "C4": {"voiced": 16159, "hit": 14247, "missed": 1180, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "aboveOrAtC5": {"voiced": 83, "hit": 72, "missed": 6, "octave": 0, "unvoiced": 0, "alarm": 0}
+      },
+      "windows": {
+        "300": {"trials": 17202, "agree": 13257, "lost": 3175, "wrong": 770, "inconclusive": 6672, "extra": 428},
+        "600": {"trials": 7631, "agree": 5700, "lost": 1850, "wrong": 81, "inconclusive": 4828, "extra": 669},
+        "1000": {"trials": 3864, "agree": 2668, "lost": 1183, "wrong": 13, "inconclusive": 3660, "extra": 302},
+        "2700": {"trials": 24, "agree": 16, "lost": 8, "wrong": 0, "inconclusive": 831, "extra": 5}
+      }
+    },
+    "checkAfter": {
+      "tracks": 356,
+      "voices": 7,
+      "seconds": 2822.531,
+      "metrics": {
+        "live": {"voiced": 49183, "hit": 41249, "missed": 5681, "octave": 8, "unvoiced": 20662, "alarm": 537},
+        "withBacking": {"voiced": 49183, "hit": 37121, "missed": 9722, "octave": 100, "unvoiced": 20662, "alarm": 745},
+        "earlier16ms": {"voiced": 49268, "hit": 38546, "missed": 5637, "octave": 12, "unvoiced": 20793, "alarm": 409},
+        "withPreview": {"voiced": 49183, "hit": 41945, "missed": 4183, "octave": 80, "unvoiced": 20662, "alarm": 1236},
+        "belowGate": {"voiced": 27, "hit": 0, "missed": 27, "octave": 0, "unvoiced": 7235, "alarm": 0},
+        "insideUnvoiced": {"voiced": 0, "hit": 0, "missed": 0, "octave": 0, "unvoiced": 14099, "alarm": 161},
+        "normal": {"voiced": 49068, "hit": 41249, "missed": 5566, "octave": 8, "unvoiced": 10263, "alarm": 537},
+        "C3": {"voiced": 29219, "hit": 24260, "missed": 3602, "octave": 7, "unvoiced": 0, "alarm": 0},
+        "onset0": {"voiced": 3236, "hit": 943, "missed": 1888, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "onset40": {"voiced": 3236, "hit": 2783, "missed": 282, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "onset80": {"voiced": 3236, "hit": 2926, "missed": 216, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "onset": {"voiced": 3266, "hit": 954, "missed": 1899, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "steady": {"voiced": 19651, "hit": 19171, "missed": 384, "octave": 3, "unvoiced": 0, "alarm": 0},
+        "falling": {"voiced": 2479, "hit": 1264, "missed": 867, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "belowC3": {"voiced": 3722, "hit": 2478, "missed": 858, "octave": 1, "unvoiced": 0, "alarm": 0},
+        "soft": {"voiced": 88, "hit": 0, "missed": 88, "octave": 0, "unvoiced": 3164, "alarm": 0},
+        "steadyBelowC3": {"voiced": 969, "hit": 909, "missed": 47, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "rising": {"voiced": 2655, "hit": 1299, "missed": 708, "octave": 1, "unvoiced": 0, "alarm": 0},
+        "C4": {"voiced": 16159, "hit": 14438, "missed": 1214, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "aboveOrAtC5": {"voiced": 83, "hit": 73, "missed": 7, "octave": 0, "unvoiced": 0, "alarm": 0}
+      },
+      "windows": {
+        "300": {"trials": 17202, "agree": 13519, "lost": 3009, "wrong": 674, "inconclusive": 6672, "extra": 344},
+        "600": {"trials": 7631, "agree": 5808, "lost": 1735, "wrong": 88, "inconclusive": 4828, "extra": 616},
+        "1000": {"trials": 3864, "agree": 2672, "lost": 1176, "wrong": 16, "inconclusive": 3660, "extra": 280},
+        "2700": {"trials": 24, "agree": 14, "lost": 10, "wrong": 0, "inconclusive": 831, "extra": 3}
+      }
+    },
+    "allAfter": {
+      "tracks": 1000,
+      "voices": 19,
+      "seconds": 8005.6,
+      "metrics": {
+        "live": {"voiced": 140161, "hit": 119571, "missed": 15049, "octave": 202, "unvoiced": 57975, "alarm": 1341},
+        "withBacking": {"voiced": 140161, "hit": 110049, "missed": 24249, "octave": 341, "unvoiced": 57975, "alarm": 1820},
+        "earlier16ms": {"voiced": 140190, "hit": 112238, "missed": 14769, "octave": 206, "unvoiced": 58530, "alarm": 1033},
+        "withPreview": {"voiced": 140161, "hit": 121227, "missed": 11430, "octave": 423, "unvoiced": 57975, "alarm": 3262},
+        "soft": {"voiced": 191, "hit": 0, "missed": 191, "octave": 0, "unvoiced": 11572, "alarm": 0},
+        "insideUnvoiced": {"voiced": 0, "hit": 0, "missed": 0, "octave": 0, "unvoiced": 40073, "alarm": 383},
+        "normal": {"voiced": 139922, "hit": 119571, "missed": 14810, "octave": 202, "unvoiced": 28142, "alarm": 1341},
+        "C3": {"voiced": 76857, "hit": 64246, "missed": 9331, "octave": 169, "unvoiced": 0, "alarm": 0},
+        "onset0": {"voiced": 8816, "hit": 2562, "missed": 5285, "octave": 11, "unvoiced": 0, "alarm": 0},
+        "onset40": {"voiced": 8816, "hit": 7674, "missed": 725, "octave": 17, "unvoiced": 0, "alarm": 0},
+        "onset80": {"voiced": 8816, "hit": 8080, "missed": 513, "octave": 17, "unvoiced": 0, "alarm": 0},
+        "onset": {"voiced": 8877, "hit": 2587, "missed": 5309, "octave": 11, "unvoiced": 0, "alarm": 0},
+        "rising": {"voiced": 5579, "hit": 2800, "missed": 1410, "octave": 11, "unvoiced": 0, "alarm": 0},
+        "falling": {"voiced": 6309, "hit": 3486, "missed": 2019, "octave": 9, "unvoiced": 0, "alarm": 0},
+        "steady": {"voiced": 60819, "hit": 58899, "missed": 1525, "octave": 70, "unvoiced": 0, "alarm": 0},
+        "belowC3": {"voiced": 11738, "hit": 8879, "missed": 2130, "octave": 2, "unvoiced": 0, "alarm": 0},
+        "belowGate": {"voiced": 48, "hit": 0, "missed": 48, "octave": 0, "unvoiced": 18261, "alarm": 0},
+        "C4": {"voiced": 51219, "hit": 46133, "missed": 3560, "octave": 31, "unvoiced": 0, "alarm": 0},
+        "aboveOrAtC5": {"voiced": 347, "hit": 313, "missed": 28, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "steadyBelowC3": {"voiced": 4427, "hit": 4141, "missed": 231, "octave": 0, "unvoiced": 0, "alarm": 0}
+      },
+      "windows": {
+        "300": {"trials": 49517, "agree": 39648, "lost": 7951, "wrong": 1918, "inconclusive": 17857, "extra": 839},
+        "600": {"trials": 22401, "agree": 17330, "lost": 4824, "wrong": 247, "inconclusive": 12729, "extra": 1640},
+        "1000": {"trials": 11532, "agree": 8207, "lost": 3271, "wrong": 54, "inconclusive": 9708, "extra": 812},
+        "2700": {"trials": 83, "agree": 54, "lost": 29, "wrong": 0, "inconclusive": 2355, "extra": 16}
+      }
+    },
+    "checkBySinger": [
+      {"voiced": 7068, "hitBefore": 6023, "hitAfter": 6168},
+      {"voiced": 6591, "hitBefore": 4750, "hitAfter": 5077},
+      {"voiced": 13658, "hitBefore": 10664, "hitAfter": 11048},
+      {"voiced": 6443, "hitBefore": 4955, "hitAfter": 5153},
+      {"voiced": 1112, "hitBefore": 991, "hitAfter": 992},
+      {"voiced": 6958, "hitBefore": 6299, "hitAfter": 6371},
+      {"voiced": 7353, "hitBefore": 6297, "hitAfter": 6440}
+    ]
+  },
+  "vocadito": {
+    "checkBefore": {
+      "tracks": 15,
+      "voices": 10,
+      "seconds": 311.597,
+      "metrics": {
+        "live": {"voiced": 5154, "hit": 4026, "missed": 739, "octave": 27, "unvoiced": 2613, "alarm": 165},
+        "earlier16ms": {"voiced": 5161, "hit": 4388, "missed": 703, "octave": 27, "unvoiced": 2608, "alarm": 122},
+        "withPreview": {"voiced": 5154, "hit": 4111, "missed": 551, "octave": 43, "unvoiced": 2613, "alarm": 277},
+        "belowGate": {"voiced": 3, "hit": 0, "missed": 3, "octave": 0, "unvoiced": 552, "alarm": 0},
+        "insideUnvoiced": {"voiced": 0, "hit": 0, "missed": 0, "octave": 0, "unvoiced": 1698, "alarm": 32},
+        "soft": {"voiced": 8, "hit": 0, "missed": 8, "octave": 0, "unvoiced": 562, "alarm": 1},
+        "normal": {"voiced": 5143, "hit": 4026, "missed": 728, "octave": 27, "unvoiced": 1499, "alarm": 164},
+        "C3": {"voiced": 2848, "hit": 2101, "missed": 503, "octave": 27, "unvoiced": 0, "alarm": 0},
+        "onset0": {"voiced": 434, "hit": 140, "missed": 256, "octave": 1, "unvoiced": 0, "alarm": 0},
+        "onset40": {"voiced": 434, "hit": 344, "missed": 55, "octave": 3, "unvoiced": 0, "alarm": 0},
+        "onset80": {"voiced": 434, "hit": 360, "missed": 48, "octave": 2, "unvoiced": 0, "alarm": 0},
+        "onset": {"voiced": 478, "hit": 163, "missed": 274, "octave": 1, "unvoiced": 0, "alarm": 0},
+        "steady": {"voiced": 2165, "hit": 2025, "missed": 112, "octave": 13, "unvoiced": 0, "alarm": 0},
+        "C4": {"voiced": 1597, "hit": 1449, "missed": 93, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "rising": {"voiced": 154, "hit": 48, "missed": 39, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "falling": {"voiced": 174, "hit": 42, "missed": 51, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "belowC3": {"voiced": 709, "hit": 476, "missed": 143, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "steadyBelowC3": {"voiced": 223, "hit": 210, "missed": 13, "octave": 0, "unvoiced": 0, "alarm": 0}
+      },
+      "windows": {
+        "300": {"trials": 1756, "agree": 1314, "lost": 385, "wrong": 57, "inconclusive": 1028, "extra": 78},
+        "600": {"trials": 745, "agree": 539, "lost": 204, "wrong": 2, "inconclusive": 725, "extra": 65},
+        "1000": {"trials": 374, "agree": 282, "lost": 92, "wrong": 0, "inconclusive": 508, "extra": 33},
+        "2700": {"trials": 3, "agree": 3, "lost": 0, "wrong": 0, "inconclusive": 106, "extra": 0}
+      }
+    },
+    "checkAfter": {
+      "tracks": 15,
+      "voices": 10,
+      "seconds": 311.597,
+      "metrics": {
+        "live": {"voiced": 5154, "hit": 4188, "missed": 684, "octave": 30, "unvoiced": 2613, "alarm": 157},
+        "earlier16ms": {"voiced": 5161, "hit": 4321, "missed": 657, "octave": 32, "unvoiced": 2608, "alarm": 123},
+        "withPreview": {"voiced": 5154, "hit": 4280, "missed": 484, "octave": 56, "unvoiced": 2613, "alarm": 336},
+        "belowGate": {"voiced": 3, "hit": 0, "missed": 3, "octave": 0, "unvoiced": 552, "alarm": 0},
+        "insideUnvoiced": {"voiced": 0, "hit": 0, "missed": 0, "octave": 0, "unvoiced": 1698, "alarm": 27},
+        "soft": {"voiced": 8, "hit": 0, "missed": 8, "octave": 0, "unvoiced": 562, "alarm": 1},
+        "normal": {"voiced": 5143, "hit": 4188, "missed": 673, "octave": 30, "unvoiced": 1499, "alarm": 156},
+        "C3": {"voiced": 2848, "hit": 2197, "missed": 467, "octave": 30, "unvoiced": 0, "alarm": 0},
+        "onset0": {"voiced": 434, "hit": 174, "missed": 212, "octave": 2, "unvoiced": 0, "alarm": 0},
+        "onset40": {"voiced": 434, "hit": 363, "missed": 50, "octave": 4, "unvoiced": 0, "alarm": 0},
+        "onset80": {"voiced": 434, "hit": 365, "missed": 48, "octave": 3, "unvoiced": 0, "alarm": 0},
+        "onset": {"voiced": 478, "hit": 198, "missed": 229, "octave": 2, "unvoiced": 0, "alarm": 0},
+        "steady": {"voiced": 2165, "hit": 2030, "missed": 114, "octave": 14, "unvoiced": 0, "alarm": 0},
+        "C4": {"voiced": 1597, "hit": 1477, "missed": 91, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "rising": {"voiced": 154, "hit": 72, "missed": 37, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "falling": {"voiced": 174, "hit": 72, "missed": 54, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "belowC3": {"voiced": 709, "hit": 514, "missed": 126, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "steadyBelowC3": {"voiced": 223, "hit": 213, "missed": 8, "octave": 0, "unvoiced": 0, "alarm": 0}
+      },
+      "windows": {
+        "300": {"trials": 1756, "agree": 1355, "lost": 354, "wrong": 47, "inconclusive": 1028, "extra": 65},
+        "600": {"trials": 745, "agree": 569, "lost": 172, "wrong": 4, "inconclusive": 725, "extra": 58},
+        "1000": {"trials": 374, "agree": 292, "lost": 82, "wrong": 0, "inconclusive": 508, "extra": 28},
+        "2700": {"trials": 3, "agree": 3, "lost": 0, "wrong": 0, "inconclusive": 106, "extra": 0}
+      }
+    },
+    "allAfter": {
+      "tracks": 40,
+      "voices": 29,
+      "seconds": 817.129,
+      "metrics": {
+        "live": {"voiced": 13486, "hit": 11117, "missed": 1645, "octave": 32, "unvoiced": 6879, "alarm": 322},
+        "earlier16ms": {"voiced": 13489, "hit": 11473, "missed": 1592, "octave": 34, "unvoiced": 6881, "alarm": 266},
+        "withPreview": {"voiced": 13486, "hit": 11360, "missed": 1157, "octave": 70, "unvoiced": 6879, "alarm": 668},
+        "belowGate": {"voiced": 31, "hit": 0, "missed": 31, "octave": 0, "unvoiced": 2844, "alarm": 0},
+        "insideUnvoiced": {"voiced": 0, "hit": 0, "missed": 0, "octave": 0, "unvoiced": 4719, "alarm": 49},
+        "normal": {"voiced": 13326, "hit": 11102, "missed": 1500, "octave": 32, "unvoiced": 2960, "alarm": 321},
+        "C3": {"voiced": 7717, "hit": 6273, "missed": 990, "octave": 31, "unvoiced": 0, "alarm": 0},
+        "onset0": {"voiced": 1019, "hit": 409, "missed": 495, "octave": 2, "unvoiced": 0, "alarm": 0},
+        "onset40": {"voiced": 1019, "hit": 858, "missed": 110, "octave": 4, "unvoiced": 0, "alarm": 0},
+        "onset80": {"voiced": 1019, "hit": 869, "missed": 104, "octave": 4, "unvoiced": 0, "alarm": 0},
+        "onset": {"voiced": 1114, "hit": 455, "missed": 532, "octave": 2, "unvoiced": 0, "alarm": 0},
+        "steady": {"voiced": 5714, "hit": 5434, "missed": 242, "octave": 15, "unvoiced": 0, "alarm": 0},
+        "soft": {"voiced": 129, "hit": 15, "missed": 114, "octave": 0, "unvoiced": 1075, "alarm": 1},
+        "falling": {"voiced": 482, "hit": 198, "missed": 159, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "belowC3": {"voiced": 1717, "hit": 1217, "missed": 332, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "steadyBelowC3": {"voiced": 593, "hit": 561, "missed": 25, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "rising": {"voiced": 551, "hit": 251, "missed": 148, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "C4": {"voiced": 4052, "hit": 3627, "missed": 323, "octave": 1, "unvoiced": 0, "alarm": 0}
+      },
+      "windows": {
+        "300": {"trials": 4631, "agree": 3671, "lost": 834, "wrong": 126, "inconclusive": 2473, "extra": 173},
+        "600": {"trials": 2042, "agree": 1614, "lost": 420, "wrong": 8, "inconclusive": 1729, "extra": 140},
+        "1000": {"trials": 980, "agree": 722, "lost": 258, "wrong": 0, "inconclusive": 1318, "extra": 87},
+        "2700": {"trials": 6, "agree": 5, "lost": 1, "wrong": 0, "inconclusive": 278, "extra": 2}
+      }
+    },
+    "checkBySinger": [
+      {"voiced": 249, "hitBefore": 216, "hitAfter": 228},
+      {"voiced": 438, "hitBefore": 284, "hitAfter": 322},
+      {"voiced": 212, "hitBefore": 180, "hitAfter": 180},
+      {"voiced": 470, "hitBefore": 392, "hitAfter": 402},
+      {"voiced": 182, "hitBefore": 115, "hitAfter": 124},
+      {"voiced": 383, "hitBefore": 339, "hitAfter": 347},
+      {"voiced": 485, "hitBefore": 328, "hitAfter": 362},
+      {"voiced": 454, "hitBefore": 185, "hitAfter": 184},
+      {"voiced": 618, "hitBefore": 454, "hitAfter": 479},
+      {"voiced": 1663, "hitBefore": 1533, "hitAfter": 1560}
+    ]
+  },
+  "dagstuhl": {
+    "checkBefore": {
+      "tracks": 4,
+      "voices": 4,
+      "seconds": 560.021,
+      "metrics": {
+        "live": {"voiced": 9787, "hit": 9047, "missed": 523, "octave": 9, "unvoiced": 4141, "alarm": 282},
+        "earlier16ms": {"voiced": 9777, "hit": 9179, "missed": 523, "octave": 10, "unvoiced": 4149, "alarm": 291},
+        "withPreview": {"voiced": 9787, "hit": 9081, "missed": 439, "octave": 9, "unvoiced": 4141, "alarm": 439},
+        "normal": {"voiced": 9774, "hit": 9047, "missed": 510, "octave": 9, "unvoiced": 1291, "alarm": 223},
+        "C4": {"voiced": 4254, "hit": 3964, "missed": 223, "octave": 5, "unvoiced": 0, "alarm": 0},
+        "steady": {"voiced": 7624, "hit": 7453, "missed": 166, "octave": 2, "unvoiced": 0, "alarm": 0},
+        "soft": {"voiced": 10, "hit": 0, "missed": 10, "octave": 0, "unvoiced": 1367, "alarm": 59},
+        "onset0": {"voiced": 271, "hit": 95, "missed": 148, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "onset40": {"voiced": 271, "hit": 240, "missed": 18, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "onset80": {"voiced": 271, "hit": 262, "missed": 6, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "onset": {"voiced": 271, "hit": 95, "missed": 148, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "insideUnvoiced": {"voiced": 0, "hit": 0, "missed": 0, "octave": 0, "unvoiced": 3613, "alarm": 251},
+        "belowGate": {"voiced": 3, "hit": 0, "missed": 3, "octave": 0, "unvoiced": 1483, "alarm": 0},
+        "falling": {"voiced": 172, "hit": 47, "missed": 70, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "C3": {"voiced": 3613, "hit": 3336, "missed": 168, "octave": 4, "unvoiced": 0, "alarm": 0},
+        "rising": {"voiced": 95, "hit": 40, "missed": 29, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "belowC3": {"voiced": 1392, "hit": 1241, "missed": 115, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "steadyBelowC3": {"voiced": 1050, "hit": 1000, "missed": 49, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "aboveOrAtC5": {"voiced": 528, "hit": 506, "missed": 17, "octave": 0, "unvoiced": 0, "alarm": 0}
+      },
+      "windows": {
+        "300": {"trials": 3740, "agree": 3373, "lost": 285, "wrong": 82, "inconclusive": 673, "extra": 44},
+        "600": {"trials": 1733, "agree": 1567, "lost": 162, "wrong": 4, "inconclusive": 583, "extra": 75},
+        "1000": {"trials": 1041, "agree": 915, "lost": 126, "wrong": 0, "inconclusive": 423, "extra": 46},
+        "2700": {"trials": 68, "agree": 62, "lost": 6, "wrong": 0, "inconclusive": 133, "extra": 3}
+      },
+      "matchingPeer": 190
+    },
+    "checkAfter": {
+      "tracks": 4,
+      "voices": 4,
+      "seconds": 560.021,
+      "metrics": {
+        "live": {"voiced": 9787, "hit": 9141, "missed": 519, "octave": 6, "unvoiced": 4141, "alarm": 235},
+        "earlier16ms": {"voiced": 9777, "hit": 9079, "missed": 524, "octave": 7, "unvoiced": 4149, "alarm": 249},
+        "withPreview": {"voiced": 9787, "hit": 9187, "missed": 428, "octave": 8, "unvoiced": 4141, "alarm": 497},
+        "normal": {"voiced": 9774, "hit": 9141, "missed": 506, "octave": 6, "unvoiced": 1291, "alarm": 177},
+        "C4": {"voiced": 4254, "hit": 4000, "missed": 220, "octave": 4, "unvoiced": 0, "alarm": 0},
+        "steady": {"voiced": 7624, "hit": 7456, "missed": 163, "octave": 2, "unvoiced": 0, "alarm": 0},
+        "soft": {"voiced": 10, "hit": 0, "missed": 10, "octave": 0, "unvoiced": 1367, "alarm": 58},
+        "onset0": {"voiced": 271, "hit": 104, "missed": 138, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "onset40": {"voiced": 271, "hit": 247, "missed": 15, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "onset80": {"voiced": 271, "hit": 263, "missed": 6, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "onset": {"voiced": 271, "hit": 104, "missed": 138, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "insideUnvoiced": {"voiced": 0, "hit": 0, "missed": 0, "octave": 0, "unvoiced": 3613, "alarm": 207},
+        "belowGate": {"voiced": 3, "hit": 0, "missed": 3, "octave": 0, "unvoiced": 1483, "alarm": 0},
+        "falling": {"voiced": 172, "hit": 74, "missed": 75, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "C3": {"voiced": 3613, "hit": 3377, "missed": 166, "octave": 2, "unvoiced": 0, "alarm": 0},
+        "rising": {"voiced": 95, "hit": 54, "missed": 28, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "belowC3": {"voiced": 1392, "hit": 1260, "missed": 111, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "steadyBelowC3": {"voiced": 1050, "hit": 1003, "missed": 46, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "aboveOrAtC5": {"voiced": 528, "hit": 504, "missed": 22, "octave": 0, "unvoiced": 0, "alarm": 0}
+      },
+      "windows": {
+        "300": {"trials": 3740, "agree": 3381, "lost": 288, "wrong": 71, "inconclusive": 673, "extra": 32},
+        "600": {"trials": 1733, "agree": 1569, "lost": 161, "wrong": 3, "inconclusive": 583, "extra": 61},
+        "1000": {"trials": 1041, "agree": 911, "lost": 129, "wrong": 1, "inconclusive": 423, "extra": 28},
+        "2700": {"trials": 68, "agree": 61, "lost": 7, "wrong": 0, "inconclusive": 133, "extra": 2}
+      },
+      "matchingPeer": 151
+    },
+    "allAfter": {
+      "tracks": 8,
+      "voices": 8,
+      "seconds": 1126.007,
+      "metrics": {
+        "live": {"voiced": 19749, "hit": 17614, "missed": 1701, "octave": 107, "unvoiced": 8280, "alarm": 714},
+        "withPreview": {"voiced": 19749, "hit": 17701, "missed": 1490, "octave": 126, "unvoiced": 8280, "alarm": 1228},
+        "soft": {"voiced": 30, "hit": 0, "missed": 30, "octave": 0, "unvoiced": 2347, "alarm": 135},
+        "C4": {"voiced": 8923, "hit": 7930, "missed": 790, "octave": 85, "unvoiced": 0, "alarm": 0},
+        "earlier16ms": {"voiced": 19730, "hit": 17568, "missed": 1685, "octave": 108, "unvoiced": 8296, "alarm": 716},
+        "normal": {"voiced": 19700, "hit": 17614, "missed": 1652, "octave": 107, "unvoiced": 2918, "alarm": 579},
+        "steady": {"voiced": 14801, "hit": 13764, "missed": 901, "octave": 88, "unvoiced": 0, "alarm": 0},
+        "insideUnvoiced": {"voiced": 0, "hit": 0, "missed": 0, "octave": 0, "unvoiced": 7132, "alarm": 591},
+        "onset0": {"voiced": 593, "hit": 227, "missed": 311, "octave": 1, "unvoiced": 0, "alarm": 0},
+        "onset40": {"voiced": 593, "hit": 496, "missed": 65, "octave": 5, "unvoiced": 0, "alarm": 0},
+        "onset80": {"voiced": 593, "hit": 532, "missed": 47, "octave": 2, "unvoiced": 0, "alarm": 0},
+        "onset": {"voiced": 594, "hit": 227, "missed": 312, "octave": 1, "unvoiced": 0, "alarm": 0},
+        "falling": {"voiced": 260, "hit": 103, "missed": 101, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "belowGate": {"voiced": 19, "hit": 0, "missed": 19, "octave": 0, "unvoiced": 3015, "alarm": 0},
+        "rising": {"voiced": 217, "hit": 120, "missed": 60, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "C3": {"voiced": 7158, "hit": 6430, "missed": 571, "octave": 11, "unvoiced": 0, "alarm": 0},
+        "belowC3": {"voiced": 2444, "hit": 2195, "missed": 202, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "steadyBelowC3": {"voiced": 1793, "hit": 1712, "missed": 79, "octave": 0, "unvoiced": 0, "alarm": 0},
+        "aboveOrAtC5": {"voiced": 1224, "hit": 1059, "missed": 138, "octave": 11, "unvoiced": 0, "alarm": 0}
+      },
+      "windows": {
+        "300": {"trials": 7494, "agree": 6414, "lost": 913, "wrong": 167, "inconclusive": 1473, "extra": 83},
+        "600": {"trials": 3495, "agree": 2996, "lost": 485, "wrong": 14, "inconclusive": 1200, "extra": 126},
+        "1000": {"trials": 2065, "agree": 1642, "lost": 421, "wrong": 2, "inconclusive": 866, "extra": 62},
+        "2700": {"trials": 128, "agree": 107, "lost": 21, "wrong": 0, "inconclusive": 277, "extra": 8}
+      },
+      "matchingPeer": 471
+    },
+    "checkBySinger": [
+      {"voiced": 2474, "hitBefore": 2339, "hitAfter": 2354},
+      {"voiced": 2252, "hitBefore": 2026, "hitAfter": 2051},
+      {"voiced": 2516, "hitBefore": 2392, "hitAfter": 2406},
+      {"voiced": 2545, "hitBefore": 2290, "hitAfter": 2330}
+    ]
+  }
+}

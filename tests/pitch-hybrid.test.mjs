@@ -119,3 +119,55 @@ test("Low-level noise cannot start a note", () => {
     assert.equal(detect(input).note, undefined);
   }
 });
+
+for (const rate of [44100, 48000, 96000]) {
+  const size = rate === 96000 ? 4096 : 2048;
+  // Instantaneous frequency at the end of the buffer is exactly hz(note).
+  function voice(note, slope = 0, ms = 50) {
+    return Float32Array.from({ length: size }, (_, i) => {
+      const t = (i - size) / rate;
+      if (t < -ms / 1000) return 0;
+      const phase =
+        2 * Math.PI * hz(note) * (slope ? Math.expm1(slope * t) / slope : t);
+      return (
+        0.15 *
+        (Math.sin(phase) +
+          0.4 * Math.sin(2 * phase) +
+          0.25 * Math.sin(3 * phase))
+      );
+    });
+  }
+  test("Singing follows rapid upward and downward glides at " + rate, () => {
+    for (const n of [42, 48, 57, 64, 76]) {
+      for (const slope of [-2.1, 2.1]) {
+        const { note } = createAnalyzer(size, rate)(voice(n, slope));
+        assert.ok(Math.abs(note - n) <= 0.35, n + " got " + note);
+      }
+    }
+  });
+  test(
+    "A low onset can register with just 16 ms of voiced audio at " + rate,
+    () => {
+      for (const n of [42, 48]) {
+        const { note } = createAnalyzer(size, rate)(voice(n, 0, 16));
+        assert.ok(Math.abs(note - n) < 0.1);
+      }
+    },
+  );
+  test(
+    "A weak competing tone after singing stays unscored and reset clears the level history at " +
+      rate,
+    () => {
+      const track = createAnalyzer(size, rate);
+      const fading = Float32Array.from({ length: size }, (_, i) => {
+        const t = (2 * Math.PI * (i - size)) / rate;
+        return 0.015 * (Math.sin(hz(60) * t) + 0.12 * Math.sin(390 * t));
+      });
+      assert.ok(Math.abs(track(voice(55)).note - 55) < 0.1);
+      assert.equal(track(fading).note, undefined);
+      assert.equal(track(fading).note, undefined);
+      track(null);
+      assert.ok(Math.abs(track(fading).note - 60) < 0.35);
+    },
+  );
+}

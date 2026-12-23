@@ -18,7 +18,7 @@ Die Auswertung nutzt überlappende Zeitfenster und zählt nur zusammenhängende 
 
 Die Anpassung nach erfolgreichem Vorlesen oder Pegelcheck gilt pro erkanntem Mikrofon während der geöffneten Seite. Für die Analyse dürfen ausreichend klare, leise Signale die Pegelschwelle leichter passieren. Der Faktor ist auf 16 begrenzt. Es gelten weiterhin eine Mindestlautstärke im Verhältnis zum gemessenen Hintergrund und die bisherigen Kriterien für die Tonhöhengenauigkeit beim Singen. Die Sprache wird getrennt ausgewertet. Das Gerät, die Wiedergabelautstärke und die Originalaufnahme bleiben unverändert. Der Pegelcheck speichert keine Audiodateien.
 
-`node --experimental-strip-types tests/quiet-input.mjs /pfad/zum/vocadito-ordner` vergleicht die ungeraden Aufnahmen bei 48 kHz mit abgeschwächten Kopien (Effektivwert 0,0015 plus simuliertes Rauschen 0,0001). Die ersten acht Sekunden jeder Aufnahme dienen der Kalibrierung, der Rest der Auswertung. Im lokalen Lauf lagen ohne Anpassung 256 und mit Anpassung 3.663 von 4.783 stimmhaften Messpunkten innerhalb von ±35 Cent. Im Original waren es 3.831. Bei 2.173 Messpunkten ohne annotierten Grundton gab es 0, 57 bzw. 95 Fehlmeldungen. Dieser Belastungstest simuliert geringe Pegel. Er misst weder Raumakustik noch Mikrofonhardware. `tests/input-browser.mjs` prüft die Bedienung und den Eingangswechsel mit simulierten Geräten.
+`node --experimental-strip-types tests/quiet-input.mjs /pfad/zum/vocadito-ordner` vergleicht die ungeraden Aufnahmen bei 48 kHz mit abgeschwächten Kopien (Effektivwert 0,0015 plus simuliertes Rauschen 0,0001). Die ersten acht Sekunden jeder Aufnahme dienen der Kalibrierung, der Rest der Auswertung. Im Lauf mit Phase 3L lagen ohne Anpassung 256 und mit Anpassung 3.832 von 4.783 stimmhaften Messpunkten innerhalb von ±35 Cent. Im Original waren es 4.005. Bei 2.173 Messpunkten ohne annotierten Grundton gab es 0, 68 bzw. 101 Fehlmeldungen. Dieser Belastungstest simuliert geringe Pegel. Er misst weder Raumakustik noch Mikrofonhardware. `tests/input-browser.mjs` prüft die Bedienung und den Eingangswechsel mit simulierten Geräten.
 
 ## Stimme kennenlernen · Phasen 3G bis 3J
 
@@ -285,9 +285,11 @@ Alle 40 ms schätzt YIN die Tonhöhe zwischen 65 und 1100 Hz. Pitchy prüft mög
 
 ### Tonerkennung mit annotiertem Gesang testen
 
+[Phase 3L · Schnellere Tonwechsel und Einsätze](docs/tonerkennung-3l.md) beschreibt die aktuelle Tonerkennung, die getrennte Prüfung mit 21 Stimmen und den Vorher-Nachher-Vergleich auf allen drei Datensätzen. Das Gesangsfenster reagiert schneller auf Veränderungen. Der Sprechmodus, die Tonziele und die Toleranz von ±35 Cent blieben unverändert.
+
 [Phase 3K · Stimmanalyse mit 1.048 Gesangsspuren](docs/stimmanalyse-3k.md) vergleicht Einsätze, Tonwechsel, unterschiedliche Tonhöhen, Begleitmusik und das Feedback der Übungen mit Referenzdaten. Die Anleitung zum lokalen Wiederholen und die drei Ergebnisdateien sind dort verlinkt.
 
-[Phase 3B.2 · Aktive Tonerkennung mit YIN und Pitchy](docs/tonerkennung-hybrid.md) mit Messungen zu Einsätzen, kurzen Noten und Störgeräuschen.
+[Phase 3B.2 · Erste Kombination mit YIN und Pitchy](docs/tonerkennung-hybrid.md) mit Messungen zu Einsätzen, kurzen Noten und Störgeräuschen.
 
 [Phase 3B.1 · Vergleich von Pitchy, YIN, pYIN und CREPE Tiny](docs/tonerkennung-vergleich.md) mit Messergebnissen und Anleitung zur Reproduktion.
 

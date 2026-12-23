@@ -8,15 +8,16 @@ const minHz = 65,
   maxHz = 1100;
 const midi = (frequency: number) => 69 + 12 * Math.log2(frequency / 440);
 
-// Right-aligned YIN. Compare the newest 16 ms with older periods, even at
-// low frequencies. Reuse scratch space across frames and sample rates.
-function createYin(rate: number) {
+// Right-aligned YIN. Shorten only the comparison, not the available lag:
+// even a bass fundamental at 65 Hz needs more than 15 ms of history.
+function createYin(rate: number, singing: boolean) {
   const stride = Math.max(1, Math.round(rate / 16000));
   const sr = rate / stride;
   const width = Math.ceil(0.016 * sr);
   const first = Math.max(2, Math.floor(sr / maxHz)),
     last = Math.ceil(sr / minHz);
   const x = new Float64Array(2 * width);
+  const begin = singing ? x.length - Math.round(sr * 0.008) : width;
   const d = new Float64Array(last + 2),
     raw = new Float64Array(last + 2);
   const span = x.length * stride;
@@ -25,13 +26,16 @@ function createYin(rate: number) {
     for (let i = 0, offset = samples.length - span; i < x.length; i++) {
       let sum = 0;
       for (let j = 0; j < stride; j++) sum += samples[offset++];
-      x[i] = sum / stride;
+      // Suppress high partials in the pitch search. The final periodicity
+      // check below still uses the original waveform. Speech has its own filter.
+      const v = sum / stride;
+      x[i] = singing && i > 0 ? 0.4 * v + 0.6 * x[i - 1] : v;
     }
     let cumulative = 0,
       best = first;
     for (let lag = 1; lag <= last + 1; lag++) {
       let delta = 0;
-      for (let i = width; i < 2 * width; i++) delta += (x[i] - x[i - lag]) ** 2;
+      for (let i = begin; i < x.length; i++) delta += (x[i] - x[i - lag]) ** 2;
       raw[lag] = delta;
       cumulative += delta;
       d[lag] = cumulative ? (lag * delta) / cumulative : 1;
@@ -76,7 +80,7 @@ export function createAnalyzer(
   checkOctave = true,
   speech = false,
 ) {
-  const yin = createYin(rate);
+  const yin = createYin(rate, !speech);
   const long = checkOctave ? PitchDetector.forFloat32Array(size) : undefined;
   if (long) long.clarityThreshold = 0.97;
   // Keep the last accepted pitch through brief interruptions (up to 160 ms).
@@ -85,6 +89,7 @@ export function createAnalyzer(
   let gap = 0;
   let clipped = false;
   let normalHold = 0;
+  let recentPower = 0;
   let softCandidate: number | undefined;
   return (
     samples: Float32Array | null,
@@ -99,6 +104,7 @@ export function createAnalyzer(
     clipped = false;
     if (!samples || samples.length !== size) {
       normalHold = 0;
+      recentPower = 0;
       return silence;
     }
     let sum = 0,
@@ -134,6 +140,7 @@ export function createAnalyzer(
       return { preview: n };
     }
     // Avoid reinterpreting a normal voice's quiet reverb tail as fresh singing.
+    recentPower *= 0.94;
     normalHold = power >= 0.012 ** 2 ? 10 : Math.max(0, normalHold - 1);
     if (
       clipped ||
@@ -146,26 +153,43 @@ export function createAnalyzer(
     const estimate = yin(samples);
     if (!estimate || !(estimate.confidence >= 0.82)) return silence;
     const { pitch, confidence } = estimate;
+    // At 40 ms per frame the peak power halves in about 450 ms. Let it
+    // decay through silence and ignore clipping, which can be a single tap.
+    recentPower = Math.max(power, recentPower);
+    let early = 0;
+    for (let i = 0; i < size / 2; i++) early += samples[i] ** 2;
+    const fading = sum < 0.3 * early || power < 0.025 * recentPower;
+    const continuing =
+      gap === 1 && previous !== undefined && Math.abs(previous - pitch) < 1;
+    let corroborated = false;
     if (long) {
       const [frequency, clarity] = long.findPitch(samples, rate);
+      const difference = Math.abs(midi(frequency) - pitch);
+      corroborated = clarity >= 0.8 && difference < 0.5;
       if (soft) {
         // Below the normal gate require independent agreement and continuity.
-        if (
-          !(
-            clarity >= 0.93 &&
-            confidence >= 0.94 &&
-            Math.abs(midi(frequency) - pitch) <= 0.5
-          )
-        )
+        if (!(clarity >= 0.93 && confidence >= 0.94 && difference <= 0.5))
           return silence;
         softCandidate = pitch;
         if (softPrevious === undefined || Math.abs(softPrevious - pitch) > 1.5)
           return { preview: pitch };
       }
-      if (clarity >= 0.88 && Math.abs(midi(frequency) - pitch) > 9)
-        return silence;
+      if (clarity >= 0.72 && difference > 9) {
+        // A moderate disagreement is useful to the cursor only. Suppress
+        // the cursor too if the longer estimate is particularly clear.
+        return clarity >= 0.88 ? silence : { preview: pitch };
+      }
     }
-    if (confidence < 0.9) return { preview: pitch };
+    // A quieter tail or backing track must not start a new note on weak
+    // evidence. Only a fresh, matching Pitchy result can support a held tone.
+    const supportedHold = continuing && corroborated;
+    let threshold = 0.9;
+    if (soft) threshold = 0.94;
+    else if (fading) threshold = supportedHold ? 0.92 : 0.98;
+    else if (supportedHold) threshold = 0.85;
+    else if ((gap > 1 || previous === undefined) && sum < early)
+      threshold = 0.92;
+    if (confidence < threshold) return { preview: pitch };
     // Only confirm a large jump if the next frame supports the same new note.
     // An isolated octave error must not suppress the return to the real note.
     if (recovering) return silence;

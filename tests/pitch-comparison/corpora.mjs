@@ -6,9 +6,26 @@ import { createAnalyzer } from "../../src/pitchTracker.ts";
 import { tolerance } from "../../src/pitch.ts";
 import { compareWindows, reference, summarize } from "./validation.mjs";
 
-const [dataset, root] = process.argv.slice(2);
-if (!root || !["mir1k", "vocadito", "dagstuhl"].includes(dataset))
-  throw Error("Usage: corpora.mjs mir1k|vocadito|dagstuhl <directory>");
+const [dataset, root, split = "all"] = process.argv.slice(2);
+if (
+  !root ||
+  !["mir1k", "vocadito", "dagstuhl"].includes(dataset) ||
+  !["all", "dev", "check"].includes(split)
+)
+  throw Error(
+    "Usage: corpora.mjs mir1k|vocadito|dagstuhl <directory> [all|dev|check]",
+  );
+
+// Phase 3L: never split a singer or the four simultaneous quartet tracks.
+function partition(singer, file) {
+  const check =
+    dataset === "vocadito"
+      ? Number(singer.slice(1)) >= 20
+      : dataset === "dagstuhl"
+        ? file.includes("_QuartetB_")
+        : singer >= "jmzen";
+  return check ? "check" : "dev";
+}
 const rate = 48000,
   size = 2048;
 const read = (...path) =>
@@ -81,6 +98,7 @@ function* sources() {
 
 const report = {
   dataset,
+  split,
   tracks: 0,
   seconds: 0,
   metrics: {},
@@ -88,6 +106,7 @@ const report = {
   windows: {},
 };
 for (const { singer, file, ref, expectedMs, peers } of sources()) {
+  if (split !== "all" && split !== partition(singer, file)) continue;
   // MIR-1K stores the backing track on the left and the singer on the right.
   const stereo = dataset === "mir1k";
   const buf = execFileSync(
@@ -156,7 +175,12 @@ for (const { singer, file, ref, expectedMs, peers } of sources()) {
   summarize(report, frames, singer);
   compareWindows(report.windows, frames);
 }
-if (report.tracks !== { vocadito: 40, dagstuhl: 8, mir1k: 1000 }[dataset])
+const expected = {
+  vocadito: { all: 40, dev: 25, check: 15 },
+  dagstuhl: { all: 8, dev: 4, check: 4 },
+  mir1k: { all: 1000, dev: 644, check: 356 },
+};
+if (report.tracks !== expected[dataset][split])
   throw Error("Incomplete dataset");
 report.seconds = +report.seconds.toFixed(3);
 report.singers = Object.values(report.singers);

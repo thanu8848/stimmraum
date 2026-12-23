@@ -115,3 +115,56 @@ test("Phase 3K results reconcile by singer, pitch band and decision", () => {
       assert.equal(w.agree + w.lost + w.wrong, w.trials);
   }
 });
+
+test("Phase 3L compares identical reference frames and singer groups with Phase 3K", () => {
+  const results = JSON.parse(
+    readFileSync(
+      new URL("./pitch-comparison/phase3l.json", import.meta.url),
+      "utf8",
+    ),
+  );
+  for (const [ds, n] of [
+    ["mir1k", 7],
+    ["vocadito", 10],
+    ["dagstuhl", 4],
+  ]) {
+    const { checkBefore, checkAfter, allAfter, checkBySinger } = results[ds];
+    const allBefore = JSON.parse(
+      readFileSync(
+        new URL("./pitch-comparison/" + ds + ".json", import.meta.url),
+        "utf8",
+      ),
+    );
+    for (const [before, after] of [
+      [checkBefore, checkAfter],
+      [allBefore, allAfter],
+    ]) {
+      assert.equal(before.tracks, after.tracks);
+      assert.equal(before.seconds, after.seconds);
+      for (const [key, metric] of Object.entries(before.metrics)) {
+        assert.equal(metric.voiced, after.metrics[key].voiced);
+        assert.equal(metric.unvoiced, after.metrics[key].unvoiced);
+      }
+      for (const [ms, w] of Object.entries(after.windows)) {
+        assert.equal(w.trials, before.windows[ms].trials);
+        assert.equal(w.inconclusive, before.windows[ms].inconclusive);
+        assert.equal(w.agree + w.lost + w.wrong, w.trials);
+      }
+    }
+    assert.equal(checkBySinger.length, n);
+    for (const [key, run] of [
+      ["hitBefore", checkBefore],
+      ["hitAfter", checkAfter],
+    ]) {
+      assert.equal(run.voices, n);
+      assert.equal(
+        checkBySinger.reduce((sum, s) => sum + s.voiced, 0),
+        run.metrics.live.voiced,
+      );
+      assert.equal(
+        checkBySinger.reduce((sum, s) => sum + s[key], 0),
+        run.metrics.live.hit,
+      );
+    }
+  }
+});
