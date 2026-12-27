@@ -343,10 +343,10 @@ export default function Guide({
           />
         ))}
       </div>
-      <article>
+      <article className={intro ? "introCard" : undefined}>
         <small className="counts">
           {intro
-            ? "Startton · 3 Übungen · 5 Durchgänge · etwa 2 Minuten"
+            ? "Startton · 5 Durchgänge · ca. 2 Minuten"
             : hum
               ? "Übung 1 von 3 · " +
                 (count === 4 ? "Zusatzversuch" : "Summen " + count + " von 3")
@@ -362,43 +362,9 @@ export default function Guide({
         {intro ? (
           <>
             <p>
-              Lies einen Satz vor und lass deine Stimme gleiten. Danach finden
-              wir mit Summen und Nachsingen deinen Startton.
+              Lies kurz vor und lass deine Stimme gleiten. Beim Summen und
+              Nachsingen finden wir den Ton, der dir leichtfällt.
             </p>
-            {onboarding && (
-              <small>
-                Wir unterscheiden, welche Töne sich leicht anfühlen und welche
-                du nach Gehör triffst. Daraus planen wir deine erste Stunde.
-              </small>
-            )}
-            <InputControl />
-            <Preview
-              key="intro"
-              note={initial}
-              label={
-                soundName === "Klavier"
-                  ? "Klavierton testen"
-                  : "Gitarrenton testen"
-              }
-              choose
-            />
-            <div className="journey">
-              {[
-                ["3 × Mmm", "Frei summen"],
-                ["1 × Mmm–Aa", "Öffnen"],
-                ["1 × Ma–ma", "Wort singen"],
-              ].map(([a, b]) => (
-                <div key={a}>
-                  <strong>{a}</strong>
-                  {b}
-                </div>
-              ))}
-            </div>
-            <small>
-              Danach folgen Stimmbereich, 10 Höraufgaben, 4 Melodien und ein
-              Testlied mit 4 Zeilen. Bei genügend leichten Tönen vergleichen wir
-              zusätzlich drei Tonarten.
-            </small>
             <button
               className="start"
               onClick={() => {
@@ -418,6 +384,45 @@ export default function Guide({
             >
               Los geht’s · direkt summen
             </button>
+            <div className="soundSetup">
+              <InputControl />
+              <Preview
+                key="intro"
+                note={initial}
+                label={
+                  soundName === "Klavier"
+                    ? "Klavierton testen"
+                    : "Gitarrenton testen"
+                }
+                choose
+              />
+            </div>
+            <details className="introPlan">
+              <summary>Was üben wir danach?</summary>
+              {onboarding && (
+                <small>
+                  Für dein Training prüfen wir getrennt, welche Töne dir
+                  leichtfallen und wie genau du sie nach Gehör triffst.
+                </small>
+              )}
+              <div className="journey">
+                {[
+                  ["3 × Mmm", "Frei summen"],
+                  ["1 × Mmm–Aa", "Öffnen"],
+                  ["1 × Ma–ma", "Wort singen"],
+                ].map(([a, b]) => (
+                  <div key={a}>
+                    <strong>{a}</strong>
+                    {b}
+                  </div>
+                ))}
+              </div>
+              <small>
+                Danach folgen Stimmbereich, 10 Höraufgaben, 4 Melodien und ein
+                Testlied mit 4 Zeilen. Bei genügend leichten Tönen vergleichen
+                wir zusätzlich drei Tonarten.
+              </small>
+            </details>
             {onboarding && (
               <button className="plain" onClick={() => finish()}>
                 Zur Startseite

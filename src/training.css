@@ -15,16 +15,17 @@
   position: relative;
   overflow: hidden;
   padding: clamp(26px, 4vw, 48px) clamp(24px, 4vw, 46px) 142px;
+  color: white;
   background:
-    radial-gradient(ellipse at 92% 93%, #ffe4d7, transparent 42%),
-    linear-gradient(140deg, #f8f6ff, #e6deff);
+    radial-gradient(ellipse at 92% 102%, #a34a87, transparent 48%),
+    linear-gradient(130deg, #1e1b4b, #483597 80%);
 }
 .duration {
   display: flex;
   align-items: center;
   gap: 8px;
   font-size: 14px;
-  color: #6045a9;
+  color: #dedaff;
   font-weight: 600;
 }
 .invitation h2 {
@@ -36,29 +37,35 @@
 }
 .invitation p {
   font-size: 17px;
-  color: #554e70;
+  color: #ebe8ff;
 }
-.invitation .art {
+.soundWave {
+  position: absolute;
   z-index: -1;
-  top: auto;
-  bottom: -6px;
-  transform: none;
+  bottom: 0;
+  left: 0;
   width: 100%;
   height: 145px;
 }
 .invitation .start {
+  color: #241d54;
+  background: #ffdfbd;
+  box-shadow: 0 4px 18px #21174f40;
   margin-top: 24px;
   width: auto;
   padding: 0 25px;
   min-height: 50px;
 }
 .agenda {
-  padding: 36px 12%;
+  padding: 36px clamp(24px, 3.6vw, 46px);
 }
 .today h3 {
   margin: 0;
   font-size: 20px;
   letter-spacing: -0.6px;
+}
+.showAgenda {
+  display: none;
 }
 .agenda ol {
   list-style: none;
@@ -83,9 +90,9 @@
   place-items: center;
   flex: none;
 }
-.agenda li:nth-child(4) span {
-  color: #bd572d;
-  background: #fff0e8;
+.agenda li:first-child span {
+  color: white;
+  background: var(--purple);
 }
 .agenda li:not(:last-child):after {
   content: "";
@@ -159,7 +166,7 @@
   .invitation h2 {
     margin: 16px 0 10px;
   }
-  .invitation .art {
+  .soundWave {
     height: 94px;
   }
   .invitation .start {
@@ -199,7 +206,7 @@
 }
 .dailyNotes {
   margin-top: 14px;
-  color: #50349a;
+  color: #ffe2c9;
   font-weight: 600;
 }
 
@@ -242,14 +249,29 @@
 }
 @media (max-width: 740px) {
   .today .agenda {
+    padding: 0 20px;
+  }
+  .agenda h3,
+  .showAgenda[aria-expanded="false"] + ol {
     display: none;
+  }
+  .agenda .showAgenda {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    padding: 18px 0;
+    border: none;
+  }
+  .showAgenda[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+  }
+  .agenda ol {
+    margin: 4px 0 24px;
   }
   .today .daily {
     grid-template-columns: minmax(0, 1fr);
   }
-  .today .invitation {
-    padding-bottom: 118px;
-  }
+
   .today .extras {
     margin-top: 16px;
   }

@@ -55,7 +55,18 @@ try {
       ),
     );
   await width();
+  await click("Deine fünf Schritte");
+  assert.equal(await page.getByRole("listitem").count(), 5);
+  await width();
+  await click("Deine fünf Schritte");
+  assert.equal(await page.getByRole("listitem").count(), 0);
   await click("Stimmanalyse starten");
+  const start = await page
+    .getByRole("button", { name: "Mit Vorlesen beginnen" })
+    .boundingBox();
+  assert.ok(start && start.y + start.height <= page.viewportSize().height);
+  await page.getByText("Was üben wir danach?").click();
+  await width();
   await click("Zur Startseite");
   assert.equal(await profile(), null);
   await click("Stimmanalyse starten");

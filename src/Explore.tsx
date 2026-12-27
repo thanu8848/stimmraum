@@ -165,7 +165,7 @@ export default function Explore({
     }
   }
   return (
-    <main className="guide">
+    <main className="guide explore">
       <div className="guideTop">
         <label>1/5 · STIMME KENNENLERNEN</label>
         <button onClick={exit}>Abbrechen</button>
@@ -183,11 +183,11 @@ export default function Explore({
           <p>
             {glide
               ? "Gleite auf „Uuu“ erst 2,5 Sekunden nach oben und dann 2,5 Sekunden zurück. Bleib in deiner bequemen Lage."
-              : "Bleib zuerst kurz still. Wenn „Jetzt vorlesen“ erscheint, sprich aus deinem normalen Abstand. Lies etwa acht Sekunden. Falls noch Sprechzeit fehlt, bekommst du einen kurzen Zusatzsatz."}
+              : "Bleib kurz still. Ab „Jetzt vorlesen“ liest du in deinem normalen Tempo und Abstand. Bei Bedarf folgt ein Zusatzsatz."}
           </p>
         )}
         {!glide && !result && (
-          <div className="basis">
+          <div className="readingText">
             {extended
               ? "Am Morgen höre ich die Vögel vor meinem Fenster."
               : "Heute ist ein schöner Tag. Ich möchte meine Stimme kennenlernen und herausfinden, wie ich mit Freude singen kann."}

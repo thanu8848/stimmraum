@@ -1,0 +1,163 @@
+:root {
+  --purple: #5938cb;
+  --muted: #615e76;
+  --border: #e4e3ef;
+  color: #1e1b42;
+}
+body {
+  background: #f6f7fc;
+}
+header {
+  background: white;
+}
+nav b,
+.start {
+  background: linear-gradient(120deg, #6944e1, #5032be);
+}
+nav button,
+.guide .instruments button,
+.song .instruments button {
+  min-height: 44px;
+}
+:focus-visible {
+  outline: 3px solid #5834ce;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px white;
+}
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+button,
+summary {
+  touch-action: manipulation;
+}
+button:disabled {
+  transform: none;
+  filter: none;
+}
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+.guide {
+  padding: clamp(12px, 2.4vh, 24px) 0;
+}
+.guide article {
+  padding: clamp(22px, 3vw, 34px) clamp(16px, 4vw, 40px);
+  gap: 15px;
+}
+.guide p {
+  color: #56526e;
+  line-height: 1.55;
+}
+.guide .introCard > button:not(.plain),
+.explore article > .start {
+  width: min(100%, 340px);
+}
+.soundSetup {
+  display: grid;
+  gap: 12px;
+  width: min(100%, 480px);
+  padding: 16px;
+  border-block: 1px solid var(--border);
+}
+.introPlan {
+  width: min(100%, 480px);
+}
+.introPlan summary {
+  padding: 12px 0;
+  cursor: pointer;
+  color: var(--purple);
+  font-weight: 600;
+}
+.introPlan small {
+  margin: auto;
+}
+.readingText {
+  text-align: left;
+  text-wrap: pretty;
+  max-width: 510px;
+  line-height: 1.55;
+  font-size: clamp(18px, 2.2vw, 22px);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: #231e53;
+  background: #f2efff;
+  padding: clamp(16px, 3vw, 24px);
+  border-radius: 16px;
+  border-left: 4px solid var(--purple);
+}
+.explore [role="status"] {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  color: var(--purple);
+}
+.explore .freeResult {
+  background: #ecf8f4;
+  color: #135948;
+}
+.explore .freeResult small {
+  color: #275b53;
+}
+.explore .guideTop label {
+  letter-spacing: 1px;
+}
+@media (max-width: 620px) {
+  .guide article {
+    gap: 12px;
+  }
+  .guide p {
+    font-size: 16px;
+  }
+  .guideTop label {
+    letter-spacing: 1px;
+  }
+  .guideTop button {
+    padding-left: 6px;
+  }
+  .guide .counts {
+    font-size: 13px;
+  }
+  .soundSetup {
+    padding: 12px 0;
+  }
+  .guide .introCard > button,
+  .explore article > button {
+    padding-inline: 10px;
+  }
+  .today .extras {
+    gap: 10px;
+  }
+}
+@media (max-width: 360px) {
+  nav strong {
+    font-size: 16px;
+  }
+  nav b {
+    width: 30px;
+    height: 32px;
+  }
+  nav {
+    gap: 4px;
+  }
+  nav button {
+    padding-inline: 6px;
+  }
+  .today .invitation {
+    padding-inline: 16px;
+  }
+  .invitation .start {
+    padding-inline: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button,
+  .inputMeter i {
+    transition: none;
+  }
+  button:hover,
+  button:active:not(:disabled) {
+    transform: none;
+  }
+}

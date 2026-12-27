@@ -38,6 +38,8 @@ import {
   type Rating,
 } from "./rangeAnalysis";
 
+import "./studio.css";
+
 function Artwork() {
   return (
     <svg className="art" viewBox="0 0 450 140" aria-hidden="true">
@@ -425,9 +427,7 @@ function App() {
           redo={() => setGuide(true)}
         />
       ) : screen === "home" ? (
-        <Today profile={profile} open={navigate}>
-          <Artwork />
-        </Today>
+        <Today profile={profile} open={navigate} />
       ) : screen === "check" ? (
         <MicCheck go={navigate} />
       ) : screen === "lesson" ? (

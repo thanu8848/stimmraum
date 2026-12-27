@@ -1,11 +1,12 @@
 import InstrumentChoice, { useInstrument } from "./InstrumentChoice";
 import InputControl, { InputMeter } from "./InputControl";
 import { comfort } from "./voiceRange";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   AudioLines,
   Check,
+  ChevronDown,
   Clock3,
   Headphones,
   Mic,
@@ -31,14 +32,46 @@ import { useSeries } from "./PracticeSeries";
 import PitchLane from "./PitchLane";
 import "./training.css";
 
+function SoundWave() {
+  return (
+    <svg
+      className="soundWave"
+      viewBox="0 0 540 150"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id="ribbon">
+          <stop stopColor="#7471ff" />
+          <stop offset=".33" stopColor="#c8aeff" />
+          <stop offset=".68" stopColor="#ff9ace" />
+          <stop offset="1" stopColor="#ffc079" />
+        </linearGradient>
+      </defs>
+      {Array.from({ length: 38 }, (_, i) => (
+        <path
+          key={i}
+          fill="none"
+          stroke="url(#ribbon)"
+          opacity={0.28 + i / 90}
+          d={`M-8 ${50 + i * 2.7} C95 ${185 - i * 4} 139 ${-54 + i * 5} 260 ${102 + i} S394 ${-12 + i * 4} 548 ${91 - i * 2.3}`}
+        />
+      ))}
+      <g fill="#ffdec0">
+        <path d="M398 13Q399 26 411 27Q399 28 398 41Q397 28 385 27Q397 26 398 13" />
+        <circle cx="430" cy="14" r="2" />
+        <circle cx="65" cy="50" r="2" />
+      </g>
+    </svg>
+  );
+}
+
 const icons = [Wind, Piano, AudioLines, Music2, Sparkles];
 export function Today({
   profile,
-  children,
   open,
 }: {
   profile: Profile;
-  children: ReactNode;
   open: (
     page:
       | "first"
@@ -50,6 +83,7 @@ export function Today({
       | "check",
   ) => void;
 }) {
+  const [expanded, setExpanded] = useState(false);
   const soundName = useInstrument();
   const last = profile.lessons?.at(-1);
   const preferred = profile.start && comfort(profile, profile.start);
@@ -141,17 +175,26 @@ export function Today({
               <ArrowRight size={19} />
             </button>
           )}
-          {children}
+          <SoundWave />
         </div>
         <div className="agenda">
-          <h3>{first ? "So lernen wir deine Stimme kennen" : "Dein Ablauf"}</h3>
-          <ol>
+          <h3>{first ? "Deine fünf Schritte" : "Dein Ablauf"}</h3>
+          <button
+            className="showAgenda"
+            aria-expanded={expanded}
+            aria-controls="todaySteps"
+            onClick={() => setExpanded(!expanded)}
+          >
+            {first ? "Deine fünf Schritte" : "Dein Ablauf"}{" "}
+            <ChevronDown aria-hidden="true" size={18} />
+          </button>
+          <ol id="todaySteps">
             {agenda.map((p, i) => {
               const Icon = icons[i];
               return (
                 <li key={p}>
                   <span>
-                    <Icon size={20} />
+                    <Icon size={20} aria-hidden="true" />
                   </span>
                   <div>
                     <strong>{p}</strong>
