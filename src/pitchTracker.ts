@@ -115,6 +115,21 @@ export function createAnalyzer(
       if (Math.abs(v) >= 0.999) peaks++;
     }
     clipped = peaks > size * 0.025;
+    // Discard a singing window straddling a digital dropout. Do not let
+    // the old peak suppress a quieter restart or invent an intermediate note.
+    if (!speech && sum > 0) {
+      let zeros = 0;
+      let active = recentPower > 0;
+      for (const v of samples) {
+        if (v !== 0) active = true;
+        zeros = active && v === 0 ? zeros + 1 : 0;
+        if (zeros >= rate * 0.012) {
+          normalHold = 0;
+          recentPower = 0;
+          return silence;
+        }
+      }
+    }
     const rawPower = sum / (size / 2);
     const power = rawPower * sensitivity.gain ** 2;
     if (speech) {

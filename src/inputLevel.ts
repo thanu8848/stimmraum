@@ -18,10 +18,20 @@ export function calibrate(
 ) {
   const floor = roomLevel(quiet);
   const voiced = voice.filter((f) => f.voiced);
-  const signal = percentile(
-    voiced.map((f) => f.rms),
-    0.75,
-  );
+  const values = voiced.map((f) => f.rms);
+  let signal = percentile(values, 0.75);
+  // A late level jump should not erase a sustained quiet beginning.
+  // Require two supported plateaus, not a single peak or an attack.
+  if (values.length >= 24) {
+    const early = values.slice(0, Math.floor(values.length / 2));
+    const baseline = percentile(early, 0.75);
+    if (
+      baseline >= Math.max(0.00032, floor * 3) &&
+      percentile(early, 0.25) >= baseline / 2 &&
+      percentile(values.slice(-8), 0.25) >= 4 * baseline
+    )
+      signal = Math.min(signal, baseline);
+  }
   // Reading contains natural pauses. A few quiet seconds after the last
   // syllable must not outweigh clear, supported speech earlier in the take.
   const peak =

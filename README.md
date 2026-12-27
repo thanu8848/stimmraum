@@ -4,7 +4,7 @@ Ein lokaler Gesangscoach für Menschen, die beim Nachsingen Orientierung brauche
 
 ## Einstieg und Instrument
 
-Beim ersten Besuch steht **Stimmanalyse starten** im Mittelpunkt. Nach dem Speichern führt die Hauptaktion ins persönliche Training. Der **Song-Modus** ist direkt erreichbar. **Weitere Optionen** enthält den Mikrofontest und die Einzeltonübung. Vor der ersten Einstufung kannst du dort direkt ins Training einsteigen.
+Beim ersten Besuch steht **Stimmanalyse starten** im Mittelpunkt. Nach dem Speichern führt die Hauptaktion ins persönliche Training. Der **Song-Modus** ist direkt erreichbar. **Weitere Optionen** enthält den Mikrofontest und die Einzeltonübung. Training und Stimmanalyse sind in derselben Karte jederzeit direkt erreichbar.
 
 Vor dem Vorlesen, beim Aufwärmen und im Song-Modus kannst du **Klavier** oder **Gitarre** wählen. Die App merkt sich die Auswahl in diesem Browser unter `stimmraum.instrument`. Beide Klänge entstehen lokal in Web Audio. Sie gelten für Hörbeispiele, Training, Lieder und Hörvergleich. Die letzten Millisekunden einer Note blenden weich aus. Die kurzen Begleittöne beim Mitsingen lassen bewusst Platz für deine Stimme. `tests/instrument-browser.mjs` prüft die Wahl, das erneute Laden und den Pegel gehaltener Töne vor der Geräteausgabe.
 
@@ -41,7 +41,7 @@ Wähle **Stimmanalyse starten → Mit Vorlesen beginnen**. Du kannst direkt mit 
 
 ## Persönliche Ersteinstufung · Phase 3F
 
-**Stimmanalyse starten** führt beim Einstieg durch Startton, Stimmbereich, Gehörtest, vier Tonfolgen und ein kurzes Testlied. Gib beim Summen und im Bereichstest an, wie sich das Singen anfühlt. Die App misst die Tonhöhe. **Direkt ins Training starten** bleibt unter **Weitere Optionen** verfügbar. Ein vorhandenes Profil lässt sich über **Stimmanalyse starten** neu einstufen.
+**Stimmanalyse starten** führt beim Einstieg durch Startton, Stimmbereich, Gehörtest, vier Tonfolgen und ein kurzes Testlied. Gib beim Summen und im Bereichstest an, wie sich das Singen anfühlt. Die App misst die Tonhöhe. **Direkt ins Training starten** steht direkt darunter. Ein vorhandenes Profil lässt sich über **Stimmanalyse starten** neu einstufen.
 
 Mit **Klavierton testen** oder **Gitarrenton testen** prüfst du vor dem ersten Mikrofonzugriff die Wiedergabe. **Beispiel anhören** zeigt die Dauer beim freien Summen. Deine eigene bequeme Tonhöhe bestimmst du selbst. **Meinen Ton am Klavier hören** spielt anschließend die gemessene Tonhöhe nach. Für „Mmm–Aa“ und „Ma–ma“ hörst du zwei Anschläge im Abstand von 1,5 Sekunden. Unter **Kein Ton?** findest du Hinweise zur Audioausgabe.
 
@@ -138,6 +138,10 @@ Mit `COACH=1 APP_URL=http://127.0.0.1:5173/ node tests/training-browser.mjs` tes
 **Weitere Optionen → Mikrofon testen** prüft in etwa zwei Minuten, ob ein Signal ankommt und die App einer freien Stimme folgen kann. Für einen Vergleich mit einem Klavierton wähle **Ton treffen**. Der Mikrofontest erfordert weder Notennamen noch die Einschätzung der eigenen Treffsicherheit.
 
 Nach jeweils zwei Sekunden Vorlauf misst die App Stille, Summen, ein langes A, drei Ma-Zeitfenster, einen steigenden und einen fallenden Ton sowie eine frei gesungene Zeile. Der grüne Pegel zeigt die Signalstärke. Blau zeigt erkannte Tonhöhen, Grau unsichere Schätzungen. Der Verlauf wird pro Aufgabe skaliert. Du kannst im Ergebnis auf **Ansehen** gehen und einzelne Schritte wiederholen.
+
+Bei ruhiger Stillemessung und demselben erkennbaren Eingang nutzt der Mikrofontest das Summen zur automatischen Pegelprüfung. Bleib beim Summen und beim langen A im normalen Sitzabstand. Die Anpassung gilt nur für die geöffnete Seite und den jeweiligen Eingang. Steigt der Pegel nach einer stabilen leisen Anfangsphase dauerhaft auf mindestens das Vierfache, berücksichtigt die Kalibrierung auch die frühe Lautstärke. Das gilt ebenfalls beim Vorlesen und beim manuellen Pegelcheck.
+
+Bei aktiviertem WAV-Export prüft die App auch kurze digitale Aussetzer mit anschließendem Pegelsprung. Deren Ursache bleibt offen. Die Tonerkennung verwirft betroffene Gesangsfenster, ohne fehlende Töne zu ergänzen.
 
 Die Hinweise in `src/micAnalysis.ts` beruhen auf Signalpegel, übersteuerten Messpunkten, Anteil klarer Tonwerte, Lücken und Tonbewegung. Die App kann eine echte Pause nicht sicher von einem Erkennungsaussetzer unterscheiden. Bei „Ma“ prüft sie nur, ob in jedem Zeitfenster ein Ton erkennbar ist. Für die absolute Genauigkeit braucht es eine unabhängige Referenz.
 

@@ -52,6 +52,8 @@ try {
         src.start();
         gain.gain.value = 1;
       } else {
+        if (i === 1) gain.gain.value = 0.004;
+        if (i === 2) gain.gain.value = 0.002;
         const osc = ctx.createOscillator();
         osc.frequency.value = i === 5 ? 300 : 196;
         if (i === 4 || i === 5)
@@ -67,6 +69,7 @@ try {
       }
       await ctx.resume();
       window.track = out.stream.getAudioTracks()[0];
+      window.track.getSettings = () => ({ deviceId: "quiet-laptop" });
       return out.stream;
     };
   }, clip);
@@ -120,6 +123,9 @@ try {
     const result = await page.getByRole("status").innerText();
     console.log(i, result);
     if (i === 0) assert.match(result, /Ruhige/);
+    if (!clip && i === 1)
+      await page.getByText(/Empfindlichkeit für dieses Mikrofon/).waitFor();
+    if (!clip && i === 2) assert.match(result, /Gut erkennbar/);
     if (i === 3) assert.match(result, /3 von 3/);
     if (i === 4) assert.match(result, /steigt/);
     if (i === 5) assert.match(result, /fällt/);

@@ -129,3 +129,16 @@ test("A brief signal reset is located independently of pitch or timing", () => {
     assert.equal(signalDip(x, rate), 0.5);
   }
 });
+test("Digital gaps before a level jump are visible even on soft vowels", () => {
+  for (const rate of [44100, 48000, 96000]) {
+    const x = Float32Array.from(
+      { length: rate },
+      (_, i) =>
+        (i < rate / 2 ? 0.003 : 0.04) *
+        Math.sin((2 * Math.PI * 140 * i) / rate),
+    );
+    assert.equal(signalDip(x, rate), undefined);
+    x.fill(0, rate / 2, rate * 0.53);
+    assert.ok(Math.abs(signalDip(x, rate) - 0.5) < 0.001);
+  }
+});

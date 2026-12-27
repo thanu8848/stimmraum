@@ -17,8 +17,8 @@
   padding: clamp(26px, 4vw, 48px) clamp(24px, 4vw, 46px) 142px;
   color: white;
   background:
-    radial-gradient(ellipse at 92% 102%, #a34a87, transparent 48%),
-    linear-gradient(130deg, #1e1b4b, #483597 80%);
+    radial-gradient(ellipse at 92% 102%, #087979, transparent 48%),
+    linear-gradient(130deg, #161b49, #263982 80%);
 }
 .duration {
   display: flex;
@@ -49,9 +49,8 @@
 }
 .invitation .start {
   color: #241d54;
-  background: #ffdfbd;
+  background: #8af5d8;
   box-shadow: 0 4px 18px #21174f40;
-  margin-top: 24px;
   width: auto;
   padding: 0 25px;
   min-height: 50px;
@@ -171,7 +170,6 @@
   }
   .invitation .start {
     width: 100%;
-    margin-top: 20px;
   }
   .invitation p {
     font-size: 16px;
@@ -206,7 +204,7 @@
 }
 .dailyNotes {
   margin-top: 14px;
-  color: #ffe2c9;
+  color: #adffe9;
   font-weight: 600;
 }
 
@@ -274,5 +272,42 @@
 
   .today .extras {
     margin-top: 16px;
+  }
+}
+
+.dailyActions {
+  display: grid;
+  width: min(100%, 286px);
+  gap: 12px;
+  margin-top: 24px;
+}
+.dailyActions button {
+  width: 100%;
+  min-height: 50px;
+  height: auto;
+  padding: 12px 16px;
+  font-size: 15px;
+}
+.dailyActions .alternate {
+  color: white;
+  background: #ffffff0c;
+  border-color: #ffffff91;
+}
+.dailyActions .alternate:hover {
+  background: #ffffff24;
+}
+.dailyActions button:focus-visible {
+  outline-color: white;
+  box-shadow: none;
+}
+@media (max-width: 740px) {
+  .dailyActions {
+    width: 100%;
+    margin-top: 20px;
+    gap: 10px;
+  }
+  .dailyActions button {
+    width: 100%;
+    padding-inline: 8px;
   }
 }

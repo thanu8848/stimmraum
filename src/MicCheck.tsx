@@ -11,9 +11,16 @@ import {
   wav,
   type Frame,
 } from "./micAnalysis";
+import { calibrate, roomLevel } from "./inputLevel";
 import "./micCheck.css";
 
-type Attempt = { frames: Frame[]; dip?: number; clip?: Blob };
+type Attempt = {
+  input: string;
+  adjusted?: boolean;
+  frames: Frame[];
+  dip?: number;
+  clip?: Blob;
+};
 function Download({ clip, index }: { clip: Blob; index: number }) {
   const [url, setUrl] = useState("");
   useEffect(() => {
@@ -163,7 +170,9 @@ export default function MicCheck({
   const step = steps[index];
   const findings = useMemo(() => {
     const floor = results.length ? inspect(0, results[0].frames).noise : 0;
-    return results.map((r, i) => inspect(i, r.frames, floor));
+    return results.map((r, i) =>
+      inspect(i, r.frames, r.input === results[0].input ? floor : 0),
+    );
   }, [results]);
   const result = findings[index];
   const complete = results.length === steps.length;
@@ -207,6 +216,7 @@ export default function MicCheck({
     }
     timer.current = window.setTimeout(fail, 30000);
     const buffer: Frame[] = [];
+    let quiet: number[] | undefined;
     let clock: (() => number) | undefined;
     try {
       const active = await studio.start(async (note, preview, samples) => {
@@ -226,8 +236,18 @@ export default function MicCheck({
         clock = undefined;
         const clip = record ? await studio.finishTake() : undefined;
         if (id !== token.current) return;
+        const setting =
+          quiet &&
+          calibrate(
+            quiet,
+            buffer.map((f) => ({ ...f, voiced: f.note !== undefined })),
+          ).setting;
+        const adjusted =
+          setting && studio.applySensitivity(setting) && setting.gain > 1.1;
         stop();
         const attempt = {
+          input: studio.microphoneKey,
+          adjusted,
           frames: buffer,
           dip: clip
             ? signalDip(clip.getChannelData(0), clip.sampleRate)
@@ -242,6 +262,20 @@ export default function MicCheck({
         setPhase("review");
       }, fail);
       if (!active || id !== token.current) return;
+      // Use the test’s own quiet room and hum. Probe only this take,
+      // and commit a setting only after a successful calibration.
+      if (
+        index === 1 &&
+        studio.microphoneKey &&
+        results[0]?.input === studio.microphoneKey &&
+        !findings[0].check
+      ) {
+        quiet = results[0].frames.map((f) => f.rms);
+        studio.sensitivity = {
+          floor: roomLevel(quiet),
+          gain: Math.max(4, studio.sensitivity.gain),
+        };
+      }
       clock = await studio.checkClock(step.ms, record);
       if (id !== token.current) return;
       if (!clock) {
@@ -423,6 +457,12 @@ export default function MicCheck({
               <>
                 <strong role="status">{result.status}</strong>
                 <p>{result.tip}</p>
+                {results[index].adjusted && (
+                  <small>
+                    Empfindlichkeit für dieses Mikrofon angepasst. Bleib beim
+                    langen A im gleichen Abstand.
+                  </small>
+                )}
                 {results[index].dip !== undefined && (
                   <small>
                     Bei etwa {results[index].dip?.toFixed(2).replace(".", ",")}{" "}

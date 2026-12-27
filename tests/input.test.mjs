@@ -139,3 +139,11 @@ test("Reading calibrates on voiced levels despite pauses and still rejects clipp
   );
   assert.equal(calibrate(quiet, input.slice(64), "speech").setting, undefined);
 });
+test("A sustained quiet opening survives a late gain jump without boosting a normal take", () => {
+  const voice = [...clear(0.0035).slice(0, 39), ...clear(0.04).slice(0, 21)];
+  for (const mode of ["hum", "speech"]) {
+    assert.ok(calibrate(quiet, voice, mode).setting.gain > 4);
+    assert.equal(calibrate(quiet, clear(0.04), mode).setting.gain, 1);
+    assert.equal(calibrate(Array(28).fill(0.002), voice, mode).setting.gain, 1);
+  }
+});

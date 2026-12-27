@@ -40,6 +40,9 @@ export function outputMode(type: "playback" | "play-and-record" | "auto") {
 
 export class Studio {
   private inputKey = "";
+  get microphoneKey() {
+    return this.inputKey;
+  }
   inputLabel = "";
   frame: InputFrame | undefined;
   quiet: number[] = [];

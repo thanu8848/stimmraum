@@ -270,6 +270,27 @@ export function signalDip(samples: Float32Array, rate: number) {
     for (let i = start; i < start + length; i++) sum += samples[i] ** 2;
     return sum / length;
   };
+  // Digital silence is also visible at very low recording levels.
+  // Require both a short gap and a sustained rise after it.
+  let zeros = 0;
+  for (let i = 0; i < samples.length; i++) {
+    if (samples[i] === 0) {
+      zeros++;
+      continue;
+    }
+    const start = i - zeros;
+    if (
+      zeros >= ms(12) &&
+      zeros <= ms(80) &&
+      start >= ms(60) &&
+      i + ms(100) <= samples.length
+    ) {
+      const prior = power(start - ms(60), ms(60));
+      if (prior >= 0.00032 ** 2 && power(i + ms(20), ms(80)) >= prior * 16)
+        return start / rate;
+    }
+    zeros = 0;
+  }
   for (let i = ms(20); i + ms(120) <= samples.length; i++) {
     if (Math.abs(samples[i]) > 0.0001 || Math.abs(samples[i - 1]) < 0.002)
       continue;

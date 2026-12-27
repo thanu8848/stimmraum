@@ -42,10 +42,10 @@ function SoundWave() {
     >
       <defs>
         <linearGradient id="ribbon">
-          <stop stopColor="#7471ff" />
-          <stop offset=".33" stopColor="#c8aeff" />
-          <stop offset=".68" stopColor="#ff9ace" />
-          <stop offset="1" stopColor="#ffc079" />
+          <stop stopColor="#777bff" />
+          <stop offset=".33" stopColor="#80caff" />
+          <stop offset=".68" stopColor="#5af4db" />
+          <stop offset="1" stopColor="#d2ffd5" />
         </linearGradient>
       </defs>
       {Array.from({ length: 38 }, (_, i) => (
@@ -57,7 +57,7 @@ function SoundWave() {
           d={`M-8 ${50 + i * 2.7} C95 ${185 - i * 4} 139 ${-54 + i * 5} 260 ${102 + i} S394 ${-12 + i * 4} 548 ${91 - i * 2.3}`}
         />
       ))}
-      <g fill="#ffdec0">
+      <g fill="#d3ffed">
         <path d="M398 13Q399 26 411 27Q399 28 398 41Q397 28 385 27Q397 26 398 13" />
         <circle cx="430" cy="14" r="2" />
         <circle cx="65" cy="50" r="2" />
@@ -107,15 +107,6 @@ export function Today({
   return (
     <main className="today">
       <div className="dayTitle">
-        <label>
-          {new Date()
-            .toLocaleDateString("de-DE", {
-              weekday: "long",
-              day: "numeric",
-              month: "long",
-            })
-            .toUpperCase()}
-        </label>
         <h1>
           {first
             ? "Deine Stimmanalyse"
@@ -155,11 +146,6 @@ export function Today({
                     (focus === "up" ? "oben" : "unten") +
                     ". Danach singst du die Melodie mit Text."}
           </p>
-          {first && (
-            <button className="start" onClick={() => open("first")}>
-              Stimmanalyse starten <ArrowRight size={19} />
-            </button>
-          )}
           {!first && preview && profile.start && (
             <small className="dailyNotes">
               {preferred
@@ -169,12 +155,29 @@ export function Today({
                   preview.notes.map(nameOf).join(" · ")}
             </small>
           )}
-          {!first && (
-            <button className="start" onClick={() => open("lesson")}>
-              {done ? "Noch einmal trainieren" : "Training starten"}{" "}
-              <ArrowRight size={19} />
+          <div className="dailyActions">
+            {first && (
+              <button className="start" onClick={() => open("first")}>
+                Stimmanalyse starten <ArrowRight size={19} aria-hidden="true" />
+              </button>
+            )}
+            <button
+              className={first ? "alternate" : "start"}
+              onClick={() => open("lesson")}
+            >
+              {first
+                ? "Direkt ins Training starten"
+                : done
+                  ? "Noch einmal trainieren"
+                  : "Training starten"}
+              <ArrowRight size={19} aria-hidden="true" />
             </button>
-          )}
+            {!first && (
+              <button className="alternate" onClick={() => open("guide")}>
+                <Headphones size={18} aria-hidden="true" /> Stimmanalyse starten
+              </button>
+            )}
+          </div>
           <SoundWave />
         </div>
         <div className="agenda">
@@ -230,9 +233,7 @@ export function Today({
         <article className="recap">
           <Check />
           <div>
-            <strong>
-              Letztes Training · {last.day.split("-").reverse().join(".")}
-            </strong>
+            <strong>Letztes Training</strong>
             <p>{last.feedback}</p>
             {songTip && (
               <button className="songFollow" onClick={() => open("coachSong")}>
@@ -246,19 +247,9 @@ export function Today({
         <button onClick={() => open("song")}>
           <Music2 /> Song-Modus
         </button>
-        {!first && (
-          <button onClick={() => open("guide")}>
-            <Headphones /> Stimmanalyse starten
-          </button>
-        )}
         <details className="moreTools">
           <summary>Weitere Optionen</summary>
           <div>
-            {first && (
-              <button onClick={() => open("lesson")}>
-                Direkt ins Training starten
-              </button>
-            )}
             <button onClick={() => open("tools")}>
               <Mic /> Ton treffen
             </button>
