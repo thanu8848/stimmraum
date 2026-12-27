@@ -1,4 +1,4 @@
-import { comfort } from "./voiceRange.ts";
+import { voicePlacement } from "./voiceRange.ts";
 import { practiceRange, type Profile } from "./rangeAnalysis.ts";
 import { tolerance } from "./pitch.ts";
 import type { Sample } from "./analysis.ts";
@@ -46,8 +46,11 @@ export function fitSong(
     source,
     blocked,
   } = practiceRange(profile.history, start);
-  const preferred = comfort(profile, start, safe);
-  const anchor = preferred?.center ?? start;
+  const { anchor, source: personalSource } = voicePlacement(
+    profile,
+    start,
+    safe,
+  );
   const minKey = 36 - Math.min(...score.map((c) => c.note)),
     maxKey = 84 - Math.max(...score.map((c) => c.note));
   let base = minKey,
@@ -77,8 +80,8 @@ export function fitSong(
     maxKey,
     safe,
     blocked,
-    source: preferred
-      ? "Deine Wohlfühllage"
+    source: personalSource
+      ? personalSource
       : safe.length
         ? source
         : profile.start

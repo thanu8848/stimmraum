@@ -2,6 +2,8 @@ import { speechEvidence } from "./speech.ts";
 import type { Sample } from "./analysis.ts";
 import type { Result } from "./assessment.ts";
 import {
+  connected,
+  summarize,
   practiceRange,
   references,
   today,
@@ -208,7 +210,9 @@ export function comfort(
 ) {
   if (known.length < 3) return;
   const runs = [];
-  for (const test of profile.comparisons ?? []) {
+  // Imported profiles can contain repeat attempts on the same day.
+  const byDay = new Map((profile.comparisons ?? []).map((t) => [t.day, t]));
+  for (const test of byDay.values()) {
     if (Math.abs(test.start - start) > 2) continue;
     if (test.passages.some((p) => p.feel === "Anstrengend")) {
       runs.length = 0;
@@ -221,8 +225,9 @@ export function comfort(
           known.includes(n),
         ),
     );
-    if (new Set(comparable.map((p) => p.center)).size < 2) continue;
-    const easy = comparable.filter((p) => p.feel === "Leicht");
+    const byCenter = new Map(comparable.map((p) => [p.center, p]));
+    if (byCenter.size < 2) continue;
+    const easy = [...byCenter.values()].filter((p) => p.feel === "Leicht");
     if (!easy.length) {
       runs.length = 0;
       continue;
@@ -258,5 +263,60 @@ export function comfort(
   const names = matches
     .filter((r) => r.distance <= 3 && r.distance <= matches[0].distance + 1)
     .map((r) => r.name);
-  return { center: pick, days, names, count };
+  const confirmed =
+    days >= 2 && runs.at(-2)?.easy.some((p) => p.center === pick) === true;
+  return { center: pick, days, names, count, confirmed };
+}
+
+// Keep repertoire labels separate from the pitches selected for practice.
+export function voicePlacement(
+  profile: Profile,
+  start: number,
+  known = practiceRange(profile.history, start).notes,
+) {
+  const preference = comfort(profile, start, known);
+  const { repeated } = summarize(profile.history, start);
+  const core = connected(start, new Set(known.filter((n) => repeated.has(n))));
+  // A repeated easy region can guide a small step before a song comparison.
+  const middle = core.length >= 3 ? (core[0] + core.at(-1)!) / 2 : start;
+  const anchor =
+    preference?.center ??
+    start + Math.sign(middle - start) * Math.floor(Math.abs(middle - start));
+  const source = preference
+    ? "Deine Wohlfühllage"
+    : core.length >= 3
+      ? "Wiederholt leicht"
+      : undefined;
+  const confidence = preference?.confirmed
+    ? "In Liedzeilen bestätigt"
+    : preference
+      ? "Vorläufige Liedlage"
+      : core.length >= 3
+        ? "An mehreren Tagen leicht"
+        : known.length
+          ? "Erste Bereichsmessung"
+          : "Nur Startton";
+  const scan = profile.exploration;
+  const hum = scan?.hum;
+  const speech = scan?.speech;
+  const nearHum =
+    hum !== undefined && Math.abs(hum - start) <= 1 && known.includes(hum);
+  const overlap =
+    nearHum &&
+    speech &&
+    speech.support &&
+    speech.support.ms >= 2500 &&
+    speech.support.covered >= 4 &&
+    speech.high > speech.low &&
+    hum >= speech.low &&
+    hum <= speech.high;
+  return {
+    preference,
+    core,
+    anchor,
+    source,
+    confidence,
+    nearHum,
+    overlap: !!overlap,
+  };
 }

@@ -71,6 +71,15 @@ try {
   await page.reload();
   await click("Stimmprofil");
   await page.getByText(/Vorläufige Tendenz · Bariton/).waitFor();
+  await page.getByText("Vorläufige Liedlage", { exact: true }).waitFor();
+  await page
+    .getByText(/Vergleiche die Tonarten an einem weiteren Tag/)
+    .waitFor();
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
   assert.deepEqual(errors, []);
   console.log("Key comparison and profile reload OK");
 } finally {

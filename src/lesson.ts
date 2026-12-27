@@ -4,7 +4,7 @@ import {
   repeatedChange,
   type Transition,
 } from "./transition.ts";
-import { comfort } from "./voiceRange.ts";
+import { voicePlacement } from "./voiceRange.ts";
 import { priority, priorities, type Priority } from "./coach.ts";
 import {
   practiceRange,
@@ -113,13 +113,16 @@ export function lessonPlan(profile: Profile, start: number) {
         (n) => n >= 36 && n <= 84 && !blocked.has(n),
       );
   // A weak but comfortable target can be practised next to the start.
-  const preferred = comfort(profile, start, known);
+  const placement = voicePlacement(profile, start, known);
+  const personal = !transition && challenge === undefined;
+  const limit = placement.preference?.confirmed ? 2 : 1;
+  const offset = Math.max(-limit, Math.min(limit, placement.anchor - start));
   const shift = transition
     ? Math.round((transition.from + transition.to) / 2) - start
     : challenge !== undefined && Math.abs(challenge - start) === 2
       ? Math.sign(challenge - start)
-      : challenge === undefined && preferred
-        ? Math.sign(preferred.center - start)
+      : personal
+        ? offset
         : 0;
   const i = Math.max(
     0,
@@ -155,7 +158,10 @@ export function lessonPlan(profile: Profile, start: number) {
             : tip === "steady"
               ? "steady"
               : prep[rotation];
-  const ids: ExerciseId[] = [warm];
+  // A familiar hum can lead directly into a vowel. Keep specific coaching
+  // priorities and the subsequent rotation intact.
+  const bridge = personal && !recent && placement.nearHum && warm === "hold";
+  const ids: ExerciseId[] = [bridge ? "open" : warm];
   if (notes.length === 1) ids.push("pulse");
   else if (transition) ids.push(focus);
   else {
@@ -173,7 +179,9 @@ export function lessonPlan(profile: Profile, start: number) {
     }
   }
   ids.push("la", "text");
-  const tasks = ids.map((id) => exercise(id, start, scale, row));
+  const warmup =
+    personal && notes.includes(start + offset) ? start + offset : start;
+  const tasks = ids.map((id) => exercise(id, warmup, scale, row));
   if (transition) {
     const pair = [transition.from, transition.to];
     const task = tasks[1];
@@ -196,10 +204,12 @@ export function lessonPlan(profile: Profile, start: number) {
     start,
     focus,
     tasks,
+    placement,
+    warmup,
     verified: known.length > 0,
     source:
-      preferred && challenge === undefined
-        ? "Deine Wohlfühllage"
+      personal && placement.source
+        ? placement.source
         : known.length
           ? source
           : "Vorläufig nach Startton",

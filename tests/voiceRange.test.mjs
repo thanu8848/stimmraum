@@ -253,3 +253,121 @@ test("A damaged optional reading summary leaves the existing voice profile avail
     }
   }
 });
+
+test("Singing guides the key while a matching hum can open the warm-up", () => {
+  const exploration = {
+    day: today(),
+    hum: 54,
+    speech: {
+      low: 52,
+      middle: 53,
+      high: 55,
+      support: { ms: 3000, covered: 5 },
+    },
+  };
+  const natural = lessonPlan({ ...base, exploration }, 54);
+  assert.ok(natural.placement.overlap);
+  assert.equal(natural.tasks[0].id, "open");
+  assert.equal(natural.warmup, 54);
+  assert.equal(natural.placement.preference, undefined);
+  const sparse = lessonPlan(
+    {
+      ...base,
+      exploration: {
+        ...exploration,
+        speech: { ...exploration.speech, support: { ms: 1600, covered: 3 } },
+      },
+    },
+    54,
+  );
+  assert.equal(sparse.placement.overlap, false);
+  const far = lessonPlan(
+    { ...base, exploration: { ...exploration, hum: 68 } },
+    54,
+  );
+  assert.deepEqual(far.notes, natural.notes);
+  assert.equal(far.tasks[0].id, "hold");
+  const noRange = lessonPlan({ history: [], exploration }, 54);
+  assert.equal(noRange.placement.nearHum, false);
+  assert.equal(noRange.verified, false);
+});
+
+test("Repeated easy neighbours personalize the first exercise and song without classifying the voice", () => {
+  const earlier = base.history
+    .filter((o) => o.note >= 54)
+    .map((o) => ({ ...o, day: "2020-01-01" }));
+  const history = [...earlier, ...base.history];
+  const p = { ...base, history };
+  const plan = lessonPlan(p, 54);
+  assert.deepEqual(plan.placement.core, [54, 55, 56, 57]);
+  assert.equal(plan.warmup, 55);
+  assert.equal(plan.placement.preference, undefined);
+  assert.equal(plan.tasks[0].cues[0].note, 55);
+  assert.equal(fitSong(p, 54, [{ note: 0, duration: 1200 }]).base, 55);
+  const blocked = lessonPlan(
+    {
+      ...p,
+      history: [...history, { day: today(), note: 55, rating: "Anstrengend" }],
+    },
+    54,
+  );
+  assert.equal(blocked.warmup, 54);
+  assert.ok(blocked.tasks.every((t) => t.cues.every((c) => c.note < 55)));
+});
+
+test("Only recent agreement on distinct days allows a two-semitone shift", () => {
+  const low = [rate(52), rate(54, "Unsicher"), rate(56, "Unsicher")];
+  const one = profile(low, base, "2020-01-01");
+  const two = profile(low, one, "2020-01-02");
+  const dup = { ...one, comparisons: [...one.comparisons, ...one.comparisons] };
+  assert.equal(comfort(dup, 54).confirmed, false);
+  assert.equal(lessonPlan(dup, 54).warmup, 53);
+  const plan = lessonPlan(two, 54);
+  assert.ok(plan.placement.preference.confirmed);
+  assert.equal(plan.start, 54);
+  assert.equal(plan.warmup, 52);
+  assert.deepEqual(plan.notes, [51, 52, 53]);
+  assert.ok(
+    plan.tasks.every((t) => t.cues.every((c) => plan.notes.includes(c.note))),
+  );
+  const changed = profile([rate(56), rate(54, "Unsicher")], two, "2020-01-03");
+  const back = profile(low, changed, "2020-01-04");
+  assert.equal(comfort(back, 54).confirmed, false);
+  assert.equal(lessonPlan(back, 54).warmup, 53);
+  const targeted = lessonPlan(
+    {
+      ...two,
+      report: {
+        start: 54,
+        tips: [],
+        transition: { from: 54, to: 55, issue: "small" },
+      },
+    },
+    54,
+  );
+  assert.equal(targeted.warmup, 54);
+  assert.deepEqual(
+    targeted.tasks[1].cues.map((c) => c.note),
+    [54, 55],
+  );
+});
+
+test("All six repertoire labels and overlapping ranges remain provisional", () => {
+  for (const [mid, expected] of [
+    [50, ["Bass"]],
+    [54, ["Bariton"]],
+    [57, ["Tenor"]],
+    [64, ["Alt"]],
+    [67, ["Mezzosopran"]],
+    [71, ["Sopran"]],
+    [52, ["Bariton", "Bass"]],
+  ]) {
+    const p = profile([rate(mid), rate(mid + 1)], {
+      history: base.history.map((o) => ({ ...o, note: o.note + mid - 54 })),
+    });
+    p.comparisons[0].start = mid;
+    const result = comfort(p, mid);
+    assert.deepEqual(result.names, expected);
+    assert.equal(result.confirmed, false);
+  }
+});

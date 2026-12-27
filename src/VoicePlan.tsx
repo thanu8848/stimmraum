@@ -1,5 +1,5 @@
 import { changeHint } from "./transition";
-import { comfort, compareHum, speechDescription } from "./voiceRange";
+import { compareHum, speechDescription } from "./voiceRange";
 import { practiceRange } from "./rangeAnalysis";
 import { useEffect, useState } from "react";
 import { Volume2 } from "lucide-react";
@@ -28,7 +28,8 @@ export default function VoicePlan({
   if (!start) return null;
   const plan = lessonPlan(profile, start);
   const known = practiceRange(profile.history, start).notes;
-  const preference = comfort(profile, start, known);
+  const placement = plan?.placement;
+  const preference = placement?.preference;
   const latest = profile.comparisons?.at(-1);
   const scan = profile.exploration;
   const reading = scan?.speech && speechDescription(scan.speech);
@@ -64,23 +65,56 @@ export default function VoicePlan({
   }
   return (
     <section className="voicePlan" aria-label="Persönliche Übungslage">
-      {preference && (
-        <>
-          <strong>Deine Wohlfühllage</strong>
-          <p>
-            Die Liedzeile fiel dir{" "}
-            {position < 0
-              ? "etwas unter deinem Startton"
-              : position > 0
-                ? "etwas über deinem Startton"
-                : "rund um deinen Startton"}{" "}
-            leicht.{" "}
-            {preference.days > 1
-              ? "Das hast du an " + preference.days + " Tagen bestätigt."
-              : "Das ist ein erster Anhaltspunkt."}
-          </p>
-          {detail && (
-            <div className="voiceHint">
+      {detail && placement && (
+        <div className="voiceHint">
+          <strong>
+            {preference
+              ? "Deine Wohlfühllage"
+              : "Deine Wohlfühllage ist noch offen"}
+          </strong>
+          <small>{placement.confidence}</small>
+          {known.length > 0 && (
+            <p>
+              {known.length === 1
+                ? "Leicht gesungen auf " + nameOf(known[0])
+                : "Leicht gesungen von " +
+                  nameOf(known[0]) +
+                  " bis " +
+                  nameOf(known.at(-1)!)}
+              .
+            </p>
+          )}
+          {placement.overlap ? (
+            <p>
+              Dein Summton liegt in deiner Sprechlage und gehört zu deinen
+              leichten Gesangstönen.
+            </p>
+          ) : placement.nearHum ? (
+            <p>Dein freier Summton gehört zu deinen leichten Gesangstönen.</p>
+          ) : scan?.hum !== undefined &&
+            known.length > 0 &&
+            !known.includes(scan.hum) ? (
+            <p>
+              Dein Summton liegt außerhalb der bisher leichten Gesangstöne. Für
+              die Übungen nehmen wir die Töne, die du bequem singen konntest.
+            </p>
+          ) : null}
+          {preference ? (
+            <>
+              <p>
+                Die Liedzeile fiel dir um {nameOf(preference.center)} leicht,{" "}
+                {position < 0
+                  ? "unter deinem Startton"
+                  : position > 0
+                    ? "über deinem Startton"
+                    : "direkt an deinem Startton"}
+                .{" "}
+                {preference.confirmed
+                  ? "Diese Lage war an " +
+                    preference.days +
+                    " Tagen leicht, auch bei den letzten beiden auswertbaren Vergleichen."
+                  : "Vergleiche die Tonarten an einem weiteren Tag, um diese Lage zu prüfen."}
+              </p>
               <strong>
                 {preference.names.length
                   ? "Vorläufige Tendenz · " + preference.names.join(" oder ")
@@ -88,22 +122,34 @@ export default function VoicePlan({
               </strong>
               <small>
                 {preference.names.length
-                  ? "Diese Orientierung beruht auf deiner bequemen Singlage. Klangfarbe und Registerwechsel haben wir nicht geprüft."
-                  : "Für eine Tendenz brauchen wir mehrere leichte Lieddurchgänge in einer passenden Lage."}
+                  ? "Deine bequeme Tonhöhe liegt nahe der Mitte " +
+                    (preference.names.length > 1
+                      ? "mehrerer Vergleichsbereiche. Sie überschneiden sich."
+                      : "dieses Vergleichsbereichs.") +
+                    " Für ein festes Stimmfach fehlen unter anderem Klangfarbe und Registerwechsel."
+                  : preference.count < 2
+                    ? "Für eine Tendenz fehlt ein weiterer leichter Lieddurchgang."
+                    : "Deine leichte Lage lässt sich den Vergleichsbereichen noch nicht eindeutig zuordnen."}
               </small>
-            </div>
+            </>
+          ) : (
+            <>
+              {placement.core.length >= 3 && (
+                <p>
+                  An mehreren Tagen leicht gesungen von{" "}
+                  {nameOf(placement.core[0])} bis{" "}
+                  {nameOf(placement.core.at(-1)!)}. Daran orientieren wir uns
+                  zunächst.
+                </p>
+              )}
+              <small>
+                {known.length < 5
+                  ? "Erkunde zuerst fünf benachbarte leichte Töne. Dann kannst du drei Tonarten vergleichen."
+                  : "Vergleiche dieselbe Zeile in drei Tonarten. Mindestens zwei Lagen müssen klar erkennbar sein und eine davon leicht."}
+              </small>
+            </>
           )}
-        </>
-      )}
-      {detail && !preference && (
-        <>
-          <strong>Deine Wohlfühllage ist noch offen</strong>
-          <small>
-            {known.length < 5
-              ? "Erkunde zuerst fünf benachbarte leichte Töne. Dann kannst du drei Tonarten vergleichen."
-              : "Vergleiche dieselbe Zeile in drei Tonarten. Mindestens zwei Lagen müssen klar erkennbar sein und eine davon leicht."}
-          </small>
-        </>
+        </div>
       )}
       {detail && (scan || latest) && (
         <details className="voiceDetails">
@@ -165,7 +211,7 @@ export default function VoicePlan({
             Deine Übungstöne · {plan.notes.map(nameOf).join(" · ")}
           </strong>
           <small>
-            {plan.source} · Start auf {nameOf(start)}
+            {plan.source} · Erste Übung auf {nameOf(plan.warmup)}
           </small>
           <p>
             {!plan.verified
@@ -177,9 +223,18 @@ export default function VoicePlan({
                   ? "Du hast " +
                     nameOf(plan.challenge) +
                     " als leicht erlebt. Beim Nachsingen war dieser Ton noch unsicher. Wir üben ihn in kleinen Schritten."
-                  : plan.notes.length === 1
-                    ? "Bleib zuerst auf diesem Ton und übe den Rhythmus."
-                    : "Beginne in dieser Lage und sing die Folge zuerst auf einer Silbe."}
+                  : plan.warmup !== start
+                    ? "Wir beginnen " +
+                      (Math.abs(plan.warmup - start) === 1
+                        ? "einen Halbton"
+                        : "zwei Halbtöne") +
+                      (plan.warmup < start ? " tiefer" : " höher") +
+                      (preference
+                        ? ", in Richtung deiner leichten Liedlage."
+                        : ", in Richtung deiner wiederholt leichten Töne.")
+                    : plan.notes.length === 1
+                      ? "Bleib zuerst auf diesem Ton und übe den Rhythmus."
+                      : "Beginne in dieser Lage und sing die Folge zuerst auf einer Silbe."}
           </p>
           <button className="hear" disabled={playing} onClick={listen}>
             <Volume2 size={17} />

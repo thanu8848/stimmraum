@@ -148,11 +148,12 @@ export function Today({
           </p>
           {!first && preview && profile.start && (
             <small className="dailyNotes">
-              {preferred
-                ? "Deine Wohlfühllage fließt in die Stunde ein."
-                : preview.source +
-                  " · " +
-                  preview.notes.map(nameOf).join(" · ")}
+              {preview.transition
+                ? "Dein Tonwechsel"
+                : preview.challenge !== undefined
+                  ? "Gezielt nachsingen"
+                  : preview.source}
+              {" · "}Erste Übung auf {nameOf(preview.warmup)}
             </small>
           )}
           <div className="dailyActions">
