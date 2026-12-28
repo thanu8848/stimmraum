@@ -117,6 +117,7 @@ try {
     await click("Stimmprofil");
     await page.getByText(/Lernverlauf · 3 Übungstage/).click();
     await page.getByText(/zuvor 25 Cent, jetzt 15 Cent/).waitFor();
+    await page.getByText(/Abweichung je Übungstag.*\(35\).*\(25\).*\(15\)/).waitFor();
     assert.deepEqual(
       await page
         .locator("tr")

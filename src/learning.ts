@@ -158,7 +158,7 @@ export function learningPath(profile: Profile, day = today()) {
       held.get(n)!.add(l.day);
     }
   }
-  const recent = [...days.values()].slice(-6);
+  const allDays = [...days.values()];
   const previous = [...days.entries()]
     .filter(([date]) => date !== day)
     .slice(-5);
@@ -180,17 +180,22 @@ export function learningPath(profile: Profile, day = today()) {
     ];
   });
   const stats = keys.map((key) => {
-    const rows = recent.flatMap((m, i) =>
+    const observations = allDays.flatMap((m, i) =>
       m[key]?.total ? [{ ...m[key]!, index: i }] : [],
     );
-    const last = rows.at(-1);
-    const age = last ? recent.length - 1 - last.index : Infinity;
+    const rows = observations.filter((r) => r.index >= allDays.length - 6);
+    const last = observations.at(-1);
+    const age = last ? allDays.length - 1 - last.index : Infinity;
     const good =
       rows.length >= 2 && rows.slice(-2).every((r) => rate(r) >= 0.8);
     const weak = rows.slice(-3).filter((r) => rate(r) < 0.7);
     return {
       key,
       age,
+      due:
+        age >= 3 &&
+        observations.length >= 2 &&
+        observations.slice(-2).every((r) => rate(r) >= 0.8),
       good,
       weak: weak.length,
       misses: weak.reduce((s, r) => s + r.total - r.hit, 0),
@@ -205,7 +210,7 @@ export function learningPath(profile: Profile, day = today()) {
         b.weak - a.weak || a.age - b.age || rate(a.last!) - rate(b.last!),
     );
   const review = stats
-    .filter((r) => r.good && r.age >= 3)
+    .filter((r) => r.due && (r.key !== "blind" || strengths.includes("song")))
     .sort((a, b) => b.age - a.age)[0];
   const retryBlind =
     needs[0]?.key === "blind" &&
@@ -244,15 +249,14 @@ export function learningPath(profile: Profile, day = today()) {
             ? "Aus deiner Einstufung"
             : "Aus der letzten Stunde";
   const check = controls.at(-1);
-  const prior = controls
-    .slice(0, -1)
-    .reverse()
-    .find(
-      (c) =>
-        c.day !== check?.day &&
-        c.note === check?.note &&
-        c.mode === check?.mode,
-    );
+  // One latest result per practice day, always with the same note and support.
+  const comparable = new Map(
+    controls
+      .filter((c) => c.note === check?.note && c.mode === check?.mode)
+      .map((c) => [c.day, c]),
+  );
+  const checkpoints = [...comparable.values()].slice(-6);
+  const prior = checkpoints.at(-2);
   const stable = [...held]
     .filter(([, dates]) => dates.size >= 2)
     .map(([n]) => n)
@@ -266,6 +270,7 @@ export function learningPath(profile: Profile, day = today()) {
     needs: needs.map((r) => r.key),
     check,
     prior,
+    checkpoints,
     history,
     days: days.size,
   };

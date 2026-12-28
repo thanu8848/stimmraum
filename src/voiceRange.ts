@@ -174,7 +174,11 @@ export function passage(center: number, feel: Feel, take: Result): Passage {
   // Missing a target by a few cents does not imply discomfort.
   const follows = (part: Result) =>
     part.filter(
-      (c) => c.actual !== undefined && Math.abs(c.actual - c.note) < 0.9,
+      (c) =>
+        c.verdict !== "Kurz" &&
+        c.verdict !== "Unklar" &&
+        c.actual !== undefined &&
+        Math.abs(c.actual - c.note) < 0.9,
     ).length >= 3;
   const aligned =
     take.length === 8 && follows(take.slice(0, 4)) && follows(take.slice(4));
@@ -210,6 +214,7 @@ export function comfort(
 ) {
   if (known.length < 3) return;
   const runs = [];
+  let incomplete = false;
   // Imported profiles can contain repeat attempts on the same day.
   const byDay = new Map((profile.comparisons ?? []).map((t) => [t.day, t]));
   for (const test of byDay.values()) {
@@ -226,7 +231,13 @@ export function comfort(
         ),
     );
     const byCenter = new Map(comparable.map((p) => [p.center, p]));
-    if (byCenter.size < 2) continue;
+    if (byCenter.size < 2) {
+      // Keep older evidence without treating an unclear attempt as confirmation.
+      if (test.passages.length >= 2 && test.passages.some((p) => !p.aligned))
+        incomplete = true;
+      continue;
+    }
+    incomplete = false;
     const easy = [...byCenter.values()].filter((p) => p.feel === "Leicht");
     if (!easy.length) {
       runs.length = 0;
@@ -261,6 +272,7 @@ export function comfort(
     !!prior &&
     !last.easy.some((a) => prior.easy.some((b) => a.center === b.center));
   const matches =
+    !incomplete &&
     !conflicting &&
     known.length >= 5 &&
     count >= 2 &&
@@ -278,8 +290,18 @@ export function comfort(
     .filter((r) => r.distance <= 3 && r.distance <= matches[0].distance + 1)
     .map((r) => r.name);
   const confirmed =
-    days >= 2 && runs.at(-2)?.easy.some((p) => p.center === pick) === true;
-  return { center: pick, days, names, count, confirmed, conflicting };
+    !incomplete &&
+    days >= 2 &&
+    runs.at(-2)?.easy.some((p) => p.center === pick) === true;
+  return {
+    center: pick,
+    days,
+    names,
+    count,
+    confirmed,
+    conflicting,
+    incomplete,
+  };
 }
 
 // Keep repertoire labels separate from the pitches selected for practice.
@@ -296,20 +318,24 @@ export function voicePlacement(
   const anchor =
     preference?.center ??
     start + Math.sign(middle - start) * Math.floor(Math.abs(middle - start));
-  const source = preference
-    ? "Deine Wohlfühllage"
-    : core.length >= 3
-      ? "Wiederholt leicht"
-      : undefined;
-  const confidence = preference?.confirmed
-    ? "In Liedzeilen bestätigt"
+  const source = preference?.incomplete
+    ? "Früherer Liedvergleich"
     : preference
-      ? "Vorläufige Liedlage"
+      ? "Deine Wohlfühllage"
       : core.length >= 3
-        ? "An mehreren Tagen leicht"
-        : known.length
-          ? "Erste Bereichsmessung"
-          : "Nur Startton";
+        ? "Wiederholt leicht"
+        : undefined;
+  const confidence = preference?.incomplete
+    ? "Erneuter Vergleich offen"
+    : preference?.confirmed
+      ? "In Liedzeilen bestätigt"
+      : preference
+        ? "Vorläufige Liedlage"
+        : core.length >= 3
+          ? "An mehreren Tagen leicht"
+          : known.length
+            ? "Erste Bereichsmessung"
+            : "Nur Startton";
   const scan = profile.exploration;
   const hum = scan?.hum;
   const speech = scan?.speech;

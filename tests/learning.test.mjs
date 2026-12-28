@@ -210,3 +210,40 @@ test("Recheck independent singing after a guided success day and delay repertoir
   p.lessons.at(-1).scores[3] = miss;
   assert.equal(recommend(p, 55), undefined);
 });
+
+test("Older successes prompt review without counting as current mastery", () => {
+  const past = [
+    { ear: good },
+    { ear: good },
+    ...Array(7).fill({ single: good }),
+  ];
+  const p = profile(...past);
+  assert.equal(learningPath(p).goal, "ear");
+  assert.ok(!learningPath(p).strengths.includes("ear"));
+  assert.equal(lessonPlan(p, 55).listening, "pairs");
+  assert.notEqual(learningPath(profile(...past, { ear: good })).goal, "ear");
+  assert.equal(
+    learningPath(profile(...past, { up: miss }, { up: miss })).goal,
+    "up",
+  );
+});
+
+test("Control history keeps the last comparable result per day", () => {
+  const sample = (day, cents, note = 55, mode = "manual") =>
+    lesson(date(day), {}, { note, mode, cents });
+  const p = {
+    ...base,
+    lessons: [
+      sample(1, 38),
+      sample(1, 33),
+      sample(2, 26),
+      sample(3, 14, 54),
+      sample(4, 18, 55, "series"),
+      sample(5, 20),
+    ],
+  };
+  assert.deepEqual(
+    learningPath(p).checkpoints.map((c) => c.cents),
+    [33, 26, 20],
+  );
+});

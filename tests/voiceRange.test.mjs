@@ -373,3 +373,24 @@ test("All six repertoire labels and overlapping ranges remain provisional", () =
     assert.equal(result.confirmed, false);
   }
 });
+
+test("Unclear comparisons preserve historical comfort without confirming a voice type", () => {
+  const keys = [rate(54), rate(52), rate(56, "Unsicher")];
+  const old = profile(keys, profile(keys, base, "2025-01-01"), "2025-01-02");
+  assert.ok(comfort(old, 54).confirmed);
+  const short = take(52);
+  short[0].verdict = "Kurz";
+  short[1].verdict = "Unklar";
+  const unclear = passage(52, "Leicht", short);
+  assert.equal(unclear.aligned, false);
+  const current = profile([rate(54), unclear, rate(56, "Leicht", 2)], old);
+  const result = comfort(current, 54);
+  assert.equal(result.center, comfort(old, 54).center);
+  assert.equal(result.confirmed, false);
+  assert.deepEqual(result.names, []);
+  assert.equal(
+    lessonPlan(current, 54).placement.source,
+    "Früherer Liedvergleich",
+  );
+  assert.ok(comfort(profile(keys, current), 54).confirmed);
+});

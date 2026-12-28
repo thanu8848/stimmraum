@@ -122,7 +122,10 @@ export default function VoicePlan({
           {preference ? (
             <>
               <p>
-                Die Liedzeile fiel dir um {nameOf(preference.center)} leicht,{" "}
+                {preference.incomplete
+                  ? "Früher fiel dir die Liedzeile um"
+                  : "Die Liedzeile fiel dir um"}{" "}
+                {nameOf(preference.center)} leicht,{" "}
                 {position < 0
                   ? "unter deinem Startton"
                   : position > 0
@@ -147,11 +150,13 @@ export default function VoicePlan({
                       ? "mehrerer Vergleichsbereiche. Sie überschneiden sich."
                       : "dieses Vergleichsbereichs.") +
                     " Für ein festes Stimmfach fehlen unter anderem Klangfarbe und Registerwechsel."
-                  : preference.conflicting
-                    ? "An den letzten beiden Vergleichstagen fielen dir unterschiedliche Tonarten leicht. Wir lassen die Einordnung vorerst offen."
-                    : preference.count < 2
-                      ? "Für eine Tendenz fehlt ein weiterer leichter Lieddurchgang."
-                      : "Deine leichte Lage lässt sich den Vergleichsbereichen noch nicht eindeutig zuordnen."}
+                  : preference.incomplete
+                    ? "Beim letzten Versuch waren weniger als zwei Tonarten eindeutig zu erkennen. Deine frühere Lage bleibt ein Anhaltspunkt."
+                    : preference.conflicting
+                      ? "An den letzten beiden Vergleichstagen fielen dir unterschiedliche Tonarten leicht. Wir lassen die Einordnung vorerst offen."
+                      : preference.count < 2
+                        ? "Für eine Tendenz fehlt ein weiterer leichter Lieddurchgang."
+                        : "Deine leichte Lage lässt sich den Vergleichsbereichen noch nicht eindeutig zuordnen."}
               </small>
             </>
           ) : (
@@ -257,6 +262,20 @@ export default function VoicePlan({
                   {path.check.cents} Cent. Je kleiner, desto näher am Ziel.
                   Verglichen wird nur derselbe Ton mit derselben Hilfe.
                 </p>
+              )}
+              {path.checkpoints.length >= 3 && (
+                <small>
+                  Abweichung je Übungstag in Cent ·{" "}
+                  {path.checkpoints
+                    .map(
+                      (c) =>
+                        c.day.split("-").reverse().join(".") +
+                        " (" +
+                        c.cents +
+                        ")",
+                    )
+                    .join(" · ")}
+                </small>
               )}
             </details>
           )}
