@@ -4,3 +4,36 @@ dist/
 .vscode/
 *.iml
 .DS_Store
+
+# TypeScript build metadata
+*.tsbuildinfo
+
+# Legacy TypeScript outputs only. Keep JavaScript sources such as public/voice-capture.js.
+/src/Compare.js
+/src/Ear.js
+/src/ExercisePlayer.js
+/src/Guide.js
+/src/MicCheck.js
+/src/PitchLane.js
+/src/Placement.js
+/src/Profile.js
+/src/RangeGuide.js
+/src/Scale.js
+/src/SongMode.js
+/src/Training.js
+/src/analysis.js
+/src/assessment.js
+/src/audio.js
+/src/coach.js
+/src/exerciseLibrary.js
+/src/lesson.js
+/src/main.js
+/src/micAnalysis.js
+/src/piano.js
+/src/pitch.js
+/src/pitchTracker.js
+/src/profileStorage.js
+/src/rangeAnalysis.js
+/src/session.js
+/src/song.js
+/src/timeline.js
