@@ -69,7 +69,7 @@ export function exercises(profile: Profile, start: number) {
 }
 
 export function evaluate(cues: SongCue[], trace: Sample[]) {
-  return songResult(cues, trace).map((c) => {
+  return songResult(cues, trace).map((c, i) => {
     const { from, to } = scoringWindow(c);
     const samples = trace
       .filter((p) => p.time >= from && p.time <= to && p.note !== undefined)
@@ -82,14 +82,41 @@ export function evaluate(cues: SongCue[], trace: Sample[]) {
         samples[Math.floor(samples.length * 0.25)] <=
         0.8;
     const usable = c.verdict !== "Unklar" && c.verdict !== "Kurz";
+    // Only judge a clearly delayed change between two different pitches.
+    // Consonants, rests and gaps give no evidence of a late onset.
+    const prev = cues[i - 1];
+    let onBeat: boolean | undefined;
+    if (
+      prev &&
+      prev.note !== c.note &&
+      prev.start + prev.duration === c.start &&
+      c.duration >= 1000 &&
+      c.verdict === "Getroffen"
+    ) {
+      const window = trace.filter(
+        (p) => p.time >= c.start + 120 && p.time < c.start + 400,
+      );
+      const near = (n: number) =>
+        window.filter(
+          (p) => p.note !== undefined && Math.abs(p.note - n) <= tolerance,
+        ).length;
+      if (window.length >= 5) {
+        if (near(c.note) >= window.length * 0.7) onBeat = true;
+        else if (near(prev.note) >= window.length * 0.7) onBeat = false;
+      }
+    }
     return {
       ...c,
       actual: usable && stable ? middle : undefined,
       steady: usable ? stable : undefined,
+      onBeat,
     };
   });
 }
-export type Result = ReturnType<typeof evaluate>;
+export type Result = (ReturnType<typeof evaluate>[number] & {
+  independent?: boolean;
+  control?: import("./learning").Control;
+})[];
 export type Counts = { hit: number; total: number };
 export type Single = Counts & { missedBoth?: boolean };
 export type Skill =

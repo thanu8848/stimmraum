@@ -1,3 +1,4 @@
+import { controlFor, type Control } from "./learning";
 import { changeHint, missedChange } from "./transition";
 import type { Feel } from "./voiceRange";
 import { useEffect, useRef, useState } from "react";
@@ -43,7 +44,11 @@ export default function ExercisePlayer({
   const [now, setNow] = useState<number>();
   const run = useRef(0),
     timer = useRef(0);
-  const { cues, song, blind } = task;
+  const [help, setHelp] = useState(false);
+  const control = useRef<Control | undefined>(undefined);
+  const before = useRef<Result | undefined>(undefined);
+  const { cues, song } = task;
+  const blind = task.blind && !help;
   const end = cues.at(-1)!.start + cues.at(-1)!.duration;
   function stop() {
     run.current++;
@@ -106,7 +111,15 @@ export default function ExercisePlayer({
         timer.current = 0;
         setBusy(false);
         setNow(undefined);
-        setResult(evaluate(cues, samples));
+        const take: Result = evaluate(cues, samples);
+        if (lesson && !back) {
+          control.current ??= controlFor(take, "manual");
+          for (const c of take) {
+            c.independent = blind;
+            c.control = control.current;
+          }
+        }
+        setResult(take);
       }, 32);
     } catch {
       fail();
@@ -127,6 +140,7 @@ export default function ExercisePlayer({
         back={(retry) => {
           setDrill(undefined);
           if (retry) void start();
+          else before.current = undefined;
         }}
       />
     );
@@ -157,7 +171,10 @@ export default function ExercisePlayer({
           {comparison ? (
             "Hör erst zu. Sing nach drei Klicks die Melodie auf „La“, atme einen Schlag lang und sing sie mit Text. Halte die letzte Silbe jeweils zwei Schläge."
           ) : lesson ? (
-            <>{lesson.prompt} Nach drei Klicks bist du dran.</>
+            <>
+              {help ? "Die Tonbalken begleiten dich wieder." : lesson.prompt}{" "}
+              Nach drei Klicks bist du dran.
+            </>
           ) : (
             <>
               Hör dir zuerst die Töne an. Nach drei Klicks singst du allein.{" "}
@@ -237,12 +254,31 @@ export default function ExercisePlayer({
           {!lesson && !comparison && change && (
             <p role="status">{changeHint(change)}</p>
           )}
+          {before.current &&
+            !unclear &&
+            !result.some((c) => c.verdict === "Unklar") && (
+              <p>
+                Nach der Zwischenübung ·{" "}
+                {result.filter((c) => c.verdict === "Getroffen").length} von{" "}
+                {result.length} getroffen. Vorher waren es{" "}
+                {before.current.filter((c) => c.verdict === "Getroffen").length}
+                .
+              </p>
+            )}
           {offer ? (
             <div className="report">
               <div className="tip">
                 <strong>Dein Coach · {offer.title}</strong>
                 <p role="status">{offer.reason}</p>
-                <button className="start" onClick={() => setDrill(offer)}>
+                <button
+                  className="start"
+                  onClick={() => {
+                    before.current = result.some((c) => c.verdict === "Unklar")
+                      ? undefined
+                      : result;
+                    setDrill(offer);
+                  }}
+                >
                   Stelle gezielt üben
                 </button>
                 <small>
@@ -266,6 +302,9 @@ export default function ExercisePlayer({
         <button onClick={() => reset()}>Versuch stoppen</button>
       ) : (
         <>
+          {lesson && blind && (
+            <button onClick={() => setHelp(true)}>Tonbalken einschalten</button>
+          )}
           {(automatic || back) && (
             <div className="seriesLaunch">
               <button

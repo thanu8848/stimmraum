@@ -241,17 +241,31 @@ export function comfort(
   const averages = runs.map((r) => mean(r.easy.map((p) => p.center)));
   const prefer = mean(averages);
   // Only recommend a center still experienced as easy on the latest comparison.
+  // Break a tie only between equally preferred, easy keys. Stability may
+  // guide that choice, but missing pitches are not a comfort judgement.
+  const repeated = summarize(profile.history, start).repeated;
   const pick = last.easy
     .slice()
     .sort(
       (a, b) =>
         Math.abs(a.center - prefer) - Math.abs(b.center - prefer) ||
+        Number(repeated.has(b.center)) - Number(repeated.has(a.center)) ||
         Math.abs(a.center - start) - Math.abs(b.center - start),
     )[0].center;
   const days = runs.filter((r) => r.easy.some((p) => p.center === pick)).length;
   const count = runs.reduce((n, r) => n + r.easy.length, 0);
+  // Two recent sessions with no easy key in common leave the label open.
+  // Keep the latest comfortable pitch usable for today's short exercises.
+  const prior = runs.at(-2);
+  const conflicting =
+    !!prior &&
+    !last.easy.some((a) => prior.easy.some((b) => a.center === b.center));
   const matches =
-    known.length >= 5 && count >= 2 && known[0] < start && known.at(-1)! > start
+    !conflicting &&
+    known.length >= 5 &&
+    count >= 2 &&
+    known[0] < start &&
+    known.at(-1)! > start
       ? references
           .filter((r) => known[0] >= r.low && known.at(-1)! <= r.high)
           .map((r) => ({
@@ -265,7 +279,7 @@ export function comfort(
     .map((r) => r.name);
   const confirmed =
     days >= 2 && runs.at(-2)?.easy.some((p) => p.center === pick) === true;
-  return { center: pick, days, names, count, confirmed };
+  return { center: pick, days, names, count, confirmed, conflicting };
 }
 
 // Keep repertoire labels separate from the pitches selected for practice.
@@ -318,5 +332,74 @@ export function voicePlacement(
     confidence,
     nearHum,
     overlap: !!overlap,
+  };
+}
+
+// Decisions about more testing are separate from the range used for singing.
+export function profileReview(profile: Profile, start: number, day = today()) {
+  const { history } = profile;
+  const { training, reached, blocked } = summarize(history, start, day);
+  const known = practiceRange(history, start, day).notes;
+  const preferred = comfort(profile, start, known);
+  const stable = new Map<number, Set<string>>();
+  for (const o of history) {
+    if (o.rating === "Anstrengend") stable.delete(o.note);
+    if (
+      o.rating !== "Leicht" ||
+      o.duration < 1200 ||
+      !(o.spread >= 0 && o.spread <= 0.5) ||
+      !known.includes(o.note)
+    )
+      continue;
+    if (!stable.has(o.note)) stable.set(o.note, new Set());
+    stable.get(o.note)!.add(o.day);
+  }
+  const steady = known.filter((n) => (stable.get(n)?.size ?? 0) >= 2);
+  const rest =
+    history.some((o) => o.day === day && o.rating === "Anstrengend") ||
+    profile.comparisons?.some(
+      (t) => t.day === day && t.passages.some((p) => p.feel === "Anstrengend"),
+    );
+  const compared = profile.comparisons?.some(
+    (t) => t.day === day && Math.abs(t.start - start) <= 2,
+  );
+  const checked = history.some(
+    (o) => o.day === day && o.stage !== "Training" && o.note !== start,
+  );
+  const lastRange = history
+    .slice()
+    .reverse()
+    .find((o) => o.stage !== "Training" && o.note !== start);
+  const successfulDays = new Set(
+    profile.lessons
+      ?.filter(
+        (l) =>
+          l.day > (lastRange?.day ?? "") &&
+          l.scores.slice(-2).every((c) => c.total === 4 && c.hit >= 3),
+      )
+      .map((l) => l.day),
+  );
+  const refresh =
+    !checked &&
+    successfulDays.size >= 4 &&
+    known.length >= 5 &&
+    !!preferred?.confirmed;
+  const next = rest
+    ? "pause"
+    : blocked.has(start)
+      ? "reset"
+      : (known.length < 5 && !checked) || refresh
+        ? "range"
+        : known.length >= 5 && !compared && !preferred?.confirmed
+          ? "compare"
+          : !profile.report && !profile.lessons?.length
+            ? "assess"
+            : "train";
+  return {
+    next,
+    refresh,
+    steady,
+    training,
+    reached: [...reached].sort((a, b) => a - b),
   };
 }

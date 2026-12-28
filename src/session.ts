@@ -1,3 +1,4 @@
+import { measureLesson } from "./learning.ts";
 import {
   lessonPlan,
   summarizeLesson,
@@ -67,6 +68,7 @@ export function accept(session: Session, result: Result): Session {
   if (takes.length < plan.tasks.length) return { ...session, takes };
   const summary = {
     ...summarizeLesson(plan.start, plan.focus, takes),
+    learning: measureLesson(takes, listening),
     rotation: plan.rotation,
     row: plan.row,
     exercises: plan.tasks.map((t) => t.id),

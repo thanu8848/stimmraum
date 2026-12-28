@@ -1,3 +1,4 @@
+import { learningPath } from "./learning.ts";
 import { fitSong, melody, lines } from "./song.ts";
 import { latestLesson, type Profile } from "./rangeAnalysis.ts";
 
@@ -357,6 +358,7 @@ const goals = {
   low: "Du lagst öfter zu tief. Hör genau hin, wie weit die Melodie steigt.",
   high: "Du lagst öfter zu hoch. Hör genau hin, wie weit die Melodie sinkt.",
   steady: "Bleib bei wiederholten Tönen auf derselben Höhe.",
+  rhythm: "Setze das nächste Wort im Puls ein und wechsle dabei den Ton.",
   duration: "Halte den letzten Vokal, bis sein Balken endet.",
   jumps: "Hör dir zuerst den Abstand zwischen dem tiefen und dem hohen Ton an.",
   up: "Folge der Melodie in kleinen Schritten nach oben.",
@@ -365,6 +367,18 @@ const goals = {
 function goalFor(profile: Profile): keyof typeof goals {
   const last = latestLesson(profile);
   if (last) {
+    if (last.transition)
+      return last.transition.to > last.transition.from ? "up" : "down";
+    const priority = learningPath(profile).needs[0];
+    if (
+      priority === "steady" ||
+      priority === "duration" ||
+      priority === "rhythm" ||
+      priority === "up" ||
+      priority === "down" ||
+      priority === "jumps"
+    )
+      return priority;
     const p = last.priority;
     if (p === "low" || p === "high" || p === "steady" || p === "duration")
       return p;
@@ -388,6 +402,16 @@ export function recommend(
   selected?: Piece,
 ) {
   const goal = goalFor(profile);
+  const lesson = latestLesson(profile);
+  const guided = !!lesson?.learning && !selected;
+  // Try the practice line first. No additional song on sparse or weak takes.
+  if (
+    guided &&
+    !lesson!.scores
+      .slice(-2)
+      .every((s) => s.total >= 3 && s.hit / s.total >= 0.75)
+  )
+    return;
   const choices = (selected ? [selected] : songbook.slice(1)).flatMap((piece) =>
     lyrics(piece).map((_, line) => {
       const score = notesFor(piece, 0, line);
@@ -403,8 +427,15 @@ export function recommend(
         low: up,
         high: down,
         steady: repeated,
+        rhythm: changes.filter(
+          (n, i) => n !== 0 && score[i].duration === score[i + 1].duration,
+        ).length,
         duration: score.at(-1)!.duration / 1000 - 1,
-        jumps: jump >= 5 ? jump : 0,
+        jumps: guided
+          ? changes.filter((n) => Math.abs(n) === 2).length
+          : jump >= 5
+            ? jump
+            : 0,
       }[goal];
       const confirmed = score.every((c) =>
         fit.safe.includes(c.note + fit.base),
@@ -415,6 +446,7 @@ export function recommend(
         ),
       );
       const valid =
+        (!guided || (fit.safe.length ? confirmed : distance <= 2)) &&
         score.every((c) => !fit.blocked.has(c.note + fit.base)) &&
         distance <= 6;
       return {

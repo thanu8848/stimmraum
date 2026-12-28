@@ -80,10 +80,51 @@ try {
       .first()
       .waitFor();
     assert.equal(await page.locator(".ruler .aim").textContent(), "F3");
-    const bars = await page.locator(".cue").evaluateAll((els) =>
-      els.map((el) => [el.textContent, el.style.top]),
+    const bars = await page
+      .locator(".cue")
+      .evaluateAll((els) => els.map((el) => [el.textContent, el.style.top]));
+    assert.deepEqual(bars, [
+      ["Mmm", "50%"],
+      ["Aa", "50%"],
+    ]);
+    await fits();
+    await page.evaluate(() => {
+      const k = "stimmraum.profile.v1";
+      const p = JSON.parse(localStorage[k]);
+      const good = { hit: 4, total: 4 };
+      p.lessons = [
+        "2020-01-02",
+        "2020-01-03",
+        new Date().toLocaleDateString("sv-SE"),
+      ].map((day, i) => ({
+        day,
+        start: 54,
+        focus: "down",
+        feedback: "Test",
+        rotation: i,
+        scores: [good, good, good, good],
+        learning: {
+          version: 1,
+          skills: { single: good, up: i === 2 ? good : { hit: 1, total: 4 } },
+          steadyNotes: [54],
+          control: { note: 54, mode: "manual", cents: 35 - i * 10 },
+        },
+      }));
+      localStorage[k] = JSON.stringify(p);
+    });
+    await page.reload();
+    await page.getByRole("heading", { name: "Aufwärts wechseln" }).waitFor();
+    await click("Stimmprofil");
+    await page.getByText(/Lernverlauf · 3 Übungstage/).click();
+    await page.getByText(/zuvor 25 Cent, jetzt 15 Cent/).waitFor();
+    assert.deepEqual(
+      await page
+        .locator("tr")
+        .filter({ hasText: "Aufwärts wechseln" })
+        .locator("td")
+        .allTextContents(),
+      ["4/4", "2/8"],
     );
-    assert.deepEqual(bars, [["Mmm", "50%"], ["Aa", "50%"]]);
     await fits();
     assert.deepEqual(errors, []);
     console.log(width, "placement and adapted warm-up OK");

@@ -1,4 +1,5 @@
-import { evaluate, type Result } from "./assessment.ts";
+import { controlFor, type Control } from "./learning.ts";
+import { evaluate, type Counts, type Result } from "./assessment.ts";
 import { suggest, type Drill } from "./coach.ts";
 import type { Sample } from "./analysis.ts";
 import { advice } from "./lesson.ts";
@@ -19,6 +20,8 @@ export type Progress = {
   misses: number;
   silent: number;
   drill?: Drill;
+  control?: Control;
+  beforeDrill?: Counts;
 };
 export function initial(): Progress {
   return { stage: 0, rounds: 0, misses: 0, silent: 0 };
@@ -84,7 +87,25 @@ export function assessRound(
     misses >= 2 && !unknown && rounds < limit - 1
       ? suggest(results, trace)
       : undefined;
-  const next = { rounds, stage, misses: drill ? 0 : misses, silent, drill };
+  const control =
+    p.control ??
+    (!p.drill && p.stage === 0
+      ? controlFor(results.slice(0, block.cues.length), "series")
+      : undefined);
+  const beforeDrill = drill
+    ? { hit: hits, total: results.length }
+    : p.drill
+      ? p.beforeDrill
+      : undefined;
+  const next = {
+    rounds,
+    stage,
+    misses: drill ? 0 : misses,
+    silent,
+    drill,
+    control,
+    beforeDrill,
+  };
   const status =
     passed && !p.drill && p.stage === 3
       ? "passed"
@@ -98,7 +119,12 @@ export function assessRound(
   const tail = results.slice(-block.cues.length);
   const accepted =
     !p.drill && tail.some((c) => c.verdict !== "Unklar")
-      ? tail.map((c, i) => ({ ...c, start: block.cues[i].start }))
+      ? tail.map((c, i) => ({
+          ...c,
+          start: block.cues[i].start,
+          independent: p.stage > 0,
+          control,
+        }))
       : undefined;
   const feedback = silent
     ? "Kein klarer Ton. Prüfe dein Mikrofon."
@@ -107,5 +133,24 @@ export function assessRound(
         ? "Gut gemacht. Zurück zur ganzen Folge."
         : hits + " von " + results.length + " Tönen getroffen."
       : advice(results);
-  return { next, status, feedback, accepted, review: results };
+  const comparison =
+    !p.drill &&
+    p.beforeDrill &&
+    !unknown &&
+    p.beforeDrill.total === results.length
+      ? "Nach der Zwischenübung " +
+        hits +
+        " statt zuvor " +
+        p.beforeDrill.hit +
+        " von " +
+        results.length +
+        " getroffen. "
+      : "";
+  return {
+    next,
+    status,
+    feedback: comparison + feedback,
+    accepted,
+    review: results,
+  };
 }

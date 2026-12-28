@@ -171,3 +171,53 @@ nav .profileLink {
 .toneScores b {
   display: block;
 }
+.learningReview {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  color: #173c48;
+  background: #e6f7f3;
+  width: 100%;
+  border-radius: 14px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.learningReview p,
+.learningReview small {
+  color: #295465;
+}
+.learningReview summary {
+  cursor: pointer;
+  padding: 12px 0;
+}
+.progressTable {
+  width: 100%;
+  margin-bottom: 12px;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.progressTable caption {
+  padding: 8px 0;
+}
+.progressTable th,
+.progressTable td {
+  padding: 7px 3px;
+  border-bottom: 1px solid #c0ddd8;
+  text-align: left;
+}
+.progressTable td,
+.progressTable th:not(:first-child) {
+  text-align: right;
+  white-space: nowrap;
+}
+.progressTable tbody th {
+  font-weight: 500;
+}
+
+.learningReview .focusCaption {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 4px;
+}

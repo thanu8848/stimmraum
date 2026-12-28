@@ -38,6 +38,14 @@ export function line(notes: number[], row: number): SongCue[] {
   return melody(60, row).map((c) => ({ ...c, note: notes[(c.note - 60) / 2] }));
 }
 export const catalogue = {
+  jumpUp: [
+    "Ein Tonsprung nach oben",
+    "Sing auf „Ma“ vom unteren zum oberen Ton und wieder zurück.",
+  ],
+  jumpDown: [
+    "Ein Tonsprung nach unten",
+    "Sing auf „Ma“ vom oberen zum unteren Ton und wieder zurück.",
+  ],
   hold: [
     "Finde den Zielton",
     "Hör den Ton an. Sing dann ein weiches „Ma“ und halte es 2,4 Sekunden.",

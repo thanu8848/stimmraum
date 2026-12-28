@@ -1,3 +1,4 @@
+import { validRecord } from "./learning.ts";
 import type { Comparison, Band } from "./voiceRange";
 import type { LessonResult } from "./lesson";
 import type { Profile } from "./rangeAnalysis";
@@ -109,6 +110,11 @@ export function readProfile(): Profile {
                   ),
               )
               .slice(-60)
+              .map((l: LessonResult) => {
+                if (l.learning !== undefined && !validRecord(l.learning))
+                  delete l.learning;
+                return l;
+              })
           : undefined,
       };
     }

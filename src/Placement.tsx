@@ -310,7 +310,7 @@ export default function Assessment({
           <>
             <ExercisePlayer
               key={index}
-              moreKeys={keys.length > 0}
+              moreKeys={keys.length > 0 && !rest}
               practice={practicing}
               task={task}
               index={index}
@@ -319,7 +319,8 @@ export default function Assessment({
                 setTakes([...takes, r]);
                 if (final || index === 7) {
                   setStage("report");
-                  if (index === 7 && !final && keys.length) setCompare(true);
+                  if (index === 7 && !final && !rest && keys.length)
+                    setCompare(true);
                 }
               }}
             />

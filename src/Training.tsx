@@ -1,6 +1,7 @@
+import { areas } from "./learning";
 import InstrumentChoice, { useInstrument } from "./InstrumentChoice";
 import InputControl, { InputMeter } from "./InputControl";
-import { comfort } from "./voiceRange";
+import { comfort, profileReview } from "./voiceRange";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
@@ -74,6 +75,7 @@ export function Today({
   profile: Profile;
   open: (
     page:
+      | "profile"
       | "first"
       | "coachSong"
       | "lesson"
@@ -86,9 +88,13 @@ export function Today({
   const [expanded, setExpanded] = useState(false);
   const soundName = useInstrument();
   const last = profile.lessons?.at(-1);
+  const review = profile.start
+    ? profileReview(profile, profile.start)
+    : undefined;
   const preferred = profile.start && comfort(profile, profile.start);
   const first = !profile.report && !last && !preferred;
-  const songTip = last && recommend(profile, last.start);
+  const songTip =
+    last && review?.next !== "pause" && recommend(profile, last.start);
   const done = last?.day === today();
   const preview = lessonPlan(profile, profile.start ?? 60);
   const focus = preview?.focus ?? focusFor(profile);
@@ -133,7 +139,11 @@ export function Today({
                 ? "Von deinem ersten Ton zur Liedzeile"
                 : short
                   ? "Gleichmäßig singen"
-                  : focusTitle[focus]}
+                  : preview?.path.goal &&
+                      !preview.transition &&
+                      preview.challenge === undefined
+                    ? areas[preview.path.goal]
+                    : focusTitle[focus]}
           </h2>
           <p>
             {first
@@ -142,9 +152,20 @@ export function Today({
                 ? "Wir finden beim Summen deine angenehme Tonhöhe. Danach singst du mit Begleitung und probierst deine erste Liedzeile."
                 : short
                   ? "Halte deine Tonhöhe auf verschiedenen Silben und probiere die Liedzeile im Rhythmus."
-                  : "Wir beginnen in deiner Lage und üben kleine Schritte nach " +
-                    (focus === "up" ? "oben" : "unten") +
-                    ". Danach singst du die Melodie mit Text."}
+                  : preview?.path.goal &&
+                      !preview.transition &&
+                      preview.challenge === undefined
+                    ? preview.path.reason +
+                      ". " +
+                      (preview.listening
+                        ? "Zuerst hören wir genau hin. "
+                        : "") +
+                      "Wir üben vor der Liedzeile „" +
+                      preview.tasks[1].title +
+                      "“."
+                    : "Wir beginnen in deiner Lage und üben kleine Schritte nach " +
+                      (focus === "up" ? "oben" : "unten") +
+                      ". Danach singst du die Melodie mit Text."}
           </p>
           {!first && preview && profile.start && (
             <small className="dailyNotes">
@@ -158,12 +179,17 @@ export function Today({
           )}
           <div className="dailyActions">
             {first && (
-              <button className="start" onClick={() => open("first")}>
+              <button
+                className="start"
+                disabled={review?.next === "pause"}
+                onClick={() => open("first")}
+              >
                 Stimmanalyse starten <ArrowRight size={19} aria-hidden="true" />
               </button>
             )}
             <button
               className={first ? "alternate" : "start"}
+              disabled={review?.next === "pause" || review?.next === "reset"}
               onClick={() => open("lesson")}
             >
               {first
@@ -230,6 +256,30 @@ export function Today({
           </ol>
         </div>
       </article>
+      {review &&
+        (!first || review.next === "pause" || review.next === "reset") &&
+        ["range", "compare", "reset", "pause"].includes(review.next) && (
+          <aside className="recap nextReview">
+            {review.next === "pause" ? (
+              "Du hast heute Anstrengung gemeldet. Mach eine Pause."
+            ) : (
+              <>
+                <div>
+                  {review.next === "range"
+                    ? review.refresh
+                      ? "Vier Übungstage mit sicheren Liedzeilen. Prüfe, welche Nachbartöne heute leicht sind."
+                      : "Für die nächste Stunde fehlen noch bestätigte Nachbartöne."
+                    : review.next === "compare"
+                      ? "Prüfe deine Wohlfühllage mit derselben Zeile in drei Tonarten."
+                      : "Prüfe zuerst deinen Startton neu."}
+                </div>
+                <button onClick={() => open("profile")}>
+                  Zum nächsten Schritt
+                </button>
+              </>
+            )}
+          </aside>
+        )}
       {last && (
         <article className="recap">
           <Check />
@@ -573,6 +623,13 @@ export function Training({
                   </button>
                 </div>
               </div>
+            )}
+            {saved && !songTip && (
+              <small>
+                Wir bleiben vorerst bei der kurzen Übezeile. Für eine
+                zusätzliche Liedpassage brauchen wir sichere Treffer auf „La“
+                und mit Text sowie eine passende Tonlage.
+              </small>
             )}
             <button className="start" onClick={exit}>
               Zur Startseite

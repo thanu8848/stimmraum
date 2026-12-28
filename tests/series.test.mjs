@@ -113,3 +113,14 @@ test("Song pairs preserve all notes, gaps, syllables and key, including a final 
     assert.deepEqual(songBlocks(piece.title, solo)[0].cues, solo);
   }
 });
+test("Series preserve the first supported control and compare original takes across a drill", () => {
+  const a = play(first, initial(), () => -1);
+  const b = play(first, a.next, () => -1);
+  const drill = play(first, b.next);
+  const again = play(first, drill.next);
+  assert.match(again.feedback, /2 statt zuvor 0/);
+  assert.equal(again.accepted[0].control.mode, "series");
+  assert.ok(again.accepted[0].control.cents > 90);
+  assert.equal(again.accepted[0].independent, false);
+  assert.equal(play(first, again.next).accepted[0].independent, true);
+});

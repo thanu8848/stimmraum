@@ -1,3 +1,4 @@
+import { learningPath, type ProgressRecord } from "./learning.ts";
 import {
   changeHint,
   missedChange,
@@ -26,6 +27,7 @@ import {
 
 export type Focus = Direction;
 export type LessonResult = {
+  learning?: ProgressRecord;
   transition?: Transition;
   day: string;
   start: number;
@@ -72,6 +74,8 @@ export function lessonPlan(profile: Profile, start: number) {
     source,
     blocked,
   } = practiceRange(profile.history, start);
+  const path = learningPath(profile);
+  const goal = path.goal;
   const recent = latestLesson(profile);
   const latest = recent ?? profile.report;
   const candidate = latest?.start === start ? latest.transition : undefined;
@@ -105,7 +109,9 @@ export function lessonPlan(profile: Profile, start: number) {
       ? challenge > start
         ? "up"
         : "down"
-      : focusFor(profile);
+      : goal === "up" || goal === "down"
+        ? goal
+        : focusFor(profile);
   // Prefer measured neighbours. Without a range, try one semitone on each side.
   const nearby = known.length
     ? known
@@ -161,9 +167,44 @@ export function lessonPlan(profile: Profile, start: number) {
   // A familiar hum can lead directly into a vowel. Keep specific coaching
   // priorities and the subsequent rotation intact.
   const bridge = personal && !recent && placement.nearHum && warm === "hold";
-  const ids: ExerciseId[] = [bridge ? "open" : warm];
+  const control = rotation === 3;
+  const prepId: ExerciseId = control
+    ? "hold"
+    : goal === "steady"
+      ? "steady"
+      : goal === "duration"
+        ? "hold"
+        : goal === "single" && !emphasis
+          ? "repeat"
+          : bridge
+            ? "open"
+            : warm;
+  const ids: ExerciseId[] = [prepId];
   if (notes.length === 1) ids.push("pulse");
   else if (transition) ids.push(focus);
+  else if (personal && goal === "rhythm") ids.push("pulse", focus);
+  else if (
+    personal &&
+    (goal === "up" ||
+      goal === "down" ||
+      goal === "jumps" ||
+      goal === "melody") &&
+    notes.length === 3
+  ) {
+    ids.push(focus);
+    if (goal === "jumps") ids.push(up ? "jumpUp" : "jumpDown");
+    else if (goal === "melody" || path.needs.includes(focus))
+      ids.push(up ? "rise" : "fall");
+  } else if (personal && goal === "duration" && path.needs.includes("duration"))
+    ids.push("pulse");
+  else if (
+    personal &&
+    path.strengths.includes(focus) &&
+    notes.length === 3 &&
+    known.length >= 3 &&
+    !path.needs.length
+  )
+    ids.push(up ? "jumpUp" : "jumpDown");
   else {
     const sequence: ExerciseId[] = up
       ? ["up", "arch", "rise", "repeatUp"]
@@ -182,6 +223,42 @@ export function lessonPlan(profile: Profile, start: number) {
   const warmup =
     personal && notes.includes(start + offset) ? start + offset : start;
   const tasks = ids.map((id) => exercise(id, warmup, scale, row));
+  if (control) {
+    tasks[0].title = "Kontrollton";
+    tasks[0].prompt =
+      "Sing ein weiches „Ma“ für 2,4 Sekunden. Für den Vergleich zählt der erste stabile Versuch.";
+  }
+  const text = tasks.at(-1)!;
+  if (personal && goal === "rhythm") {
+    tasks[1].prompt =
+      "Sing dreimal „Ma“ im gleichmäßigen Abstand der Klicks. Danach wechsle im selben Puls den Ton.";
+    text.prompt = "Wechsle die Tonhöhe mit dem nächsten Wort. " + text.prompt;
+  }
+  if (personal && goal === "duration") {
+    tasks[1].prompt = "Zähle im Puls der Klicks weiter. " + tasks[1].prompt;
+    text.prompt = "Halte das letzte Wort über zwei Schläge. " + text.prompt;
+  }
+  if (personal && goal === "song")
+    text.prompt = "Behalte den Rhythmus von „La“ bei. Setze darauf die Wörter.";
+  if (
+    personal &&
+    goal === "blind" &&
+    !path.retryBlind &&
+    path.needs.includes("blind")
+  )
+    text.prompt =
+      "Merke dir beim Zuhören den Anfang und das Ende. Nutze die Balken wieder als Hilfe.";
+  if (
+    personal &&
+    (path.retryBlind ||
+      (path.strengths.includes("song") &&
+        !path.needs.length &&
+        (!goal || goal === "blind")))
+  ) {
+    text.blind = true;
+    text.prompt +=
+      " Versuche es diesmal ohne Tonbalken. Du kannst sie wieder einschalten.";
+  }
   if (transition) {
     const pair = [transition.from, transition.to];
     const task = tasks[1];
@@ -195,15 +272,18 @@ export function lessonPlan(profile: Profile, start: number) {
       ? "phrases"
       : tip === "ear"
         ? "pairs"
-        : rotation === 1
+        : goal === "ear"
           ? "pairs"
-          : rotation === 3
-            ? "phrases"
-            : undefined;
+          : rotation === 1
+            ? "pairs"
+            : rotation === 3
+              ? "phrases"
+              : undefined;
   return {
     start,
     focus,
     tasks,
+    path,
     placement,
     warmup,
     verified: known.length > 0,

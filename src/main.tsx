@@ -97,6 +97,7 @@ function App() {
       | "lesson"
       | "check"
       | "tools"
+      | "profile"
       | "first"
       | "guide"
       | "song"
@@ -107,7 +108,8 @@ function App() {
     setPending(undefined);
     setNotice("");
     setFreshStart(undefined);
-    if (screen === "first") setGuide("first");
+    if (screen === "profile") setShowProfile(true);
+    else if (screen === "first") setGuide("first");
     else if (screen === "guide") setGuide(true);
     else if (screen === "coachSong") {
       setScreen("home");

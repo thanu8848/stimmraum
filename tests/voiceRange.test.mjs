@@ -333,6 +333,8 @@ test("Only recent agreement on distinct days allows a two-semitone shift", () =>
   const changed = profile([rate(56), rate(54, "Unsicher")], two, "2020-01-03");
   const back = profile(low, changed, "2020-01-04");
   assert.equal(comfort(back, 54).confirmed, false);
+  assert.ok(comfort(back, 54).conflicting);
+  assert.deepEqual(comfort(back, 54).names, []);
   assert.equal(lessonPlan(back, 54).warmup, 53);
   const targeted = lessonPlan(
     {

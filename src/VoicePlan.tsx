@@ -1,11 +1,12 @@
+import { areas, pathTitle } from "./learning";
 import { changeHint } from "./transition";
-import { compareHum, speechDescription } from "./voiceRange";
+import { profileReview, compareHum, speechDescription } from "./voiceRange";
 import { practiceRange } from "./rangeAnalysis";
 import { useEffect, useState } from "react";
 import { Volume2 } from "lucide-react";
 import { Studio } from "./audio";
 import { nameOf } from "./pitch";
-import { difficultSides, reliable, titles } from "./assessment";
+import { span, difficultSides, reliable, titles } from "./assessment";
 import { lessonPlan } from "./lesson";
 import { latestLesson, type Profile } from "./rangeAnalysis";
 import "./profile.css";
@@ -28,6 +29,7 @@ export default function VoicePlan({
   if (!start) return null;
   const plan = lessonPlan(profile, start);
   const known = practiceRange(profile.history, start).notes;
+  const review = detail ? profileReview(profile, start) : undefined;
   const placement = plan?.placement;
   const preference = placement?.preference;
   const latest = profile.comparisons?.at(-1);
@@ -35,6 +37,7 @@ export default function VoicePlan({
   const reading = scan?.speech && speechDescription(scan.speech);
   const comparison = compareHum(scan?.speech, scan?.hum);
   const position = preference ? preference.center - start : 0;
+  const path = plan?.path;
   const report = profile.report;
   const recent = latestLesson(profile);
   const evidence = (recent ?? report)?.byNote ?? [];
@@ -73,7 +76,24 @@ export default function VoicePlan({
               : "Deine Wohlfühllage ist noch offen"}
           </strong>
           <small>{placement.confidence}</small>
-          {known.length > 0 && (
+          {review && (
+            <>
+              <p>
+                Heute angenehm ·{" "}
+                {review.training.length ? span(review.training) : "noch offen"}
+                <br />
+                Bisher erreicht ·{" "}
+                {review.reached.length ? span(review.reached) : "noch offen"}
+              </p>
+              {review.steady.length > 0 && (
+                <small>
+                  An mehreren Tagen ruhig gehalten ·{" "}
+                  {review.steady.map(nameOf).join(" · ")}
+                </small>
+              )}
+            </>
+          )}
+          {known.length > 0 && !review?.training.length && (
             <p>
               {known.length === 1
                 ? "Leicht gesungen auf " + nameOf(known[0])
@@ -127,9 +147,11 @@ export default function VoicePlan({
                       ? "mehrerer Vergleichsbereiche. Sie überschneiden sich."
                       : "dieses Vergleichsbereichs.") +
                     " Für ein festes Stimmfach fehlen unter anderem Klangfarbe und Registerwechsel."
-                  : preference.count < 2
-                    ? "Für eine Tendenz fehlt ein weiterer leichter Lieddurchgang."
-                    : "Deine leichte Lage lässt sich den Vergleichsbereichen noch nicht eindeutig zuordnen."}
+                  : preference.conflicting
+                    ? "An den letzten beiden Vergleichstagen fielen dir unterschiedliche Tonarten leicht. Wir lassen die Einordnung vorerst offen."
+                    : preference.count < 2
+                      ? "Für eine Tendenz fehlt ein weiterer leichter Lieddurchgang."
+                      : "Deine leichte Lage lässt sich den Vergleichsbereichen noch nicht eindeutig zuordnen."}
               </small>
             </>
           ) : (
@@ -148,6 +170,95 @@ export default function VoicePlan({
                   : "Vergleiche dieselbe Zeile in drei Tonarten. Mindestens zwei Lagen müssen klar erkennbar sein und eine davon leicht."}
               </small>
             </>
+          )}
+        </div>
+      )}
+      {(detail || summary) && plan && path && (
+        <div className="learningReview">
+          <strong>
+            <span className="focusCaption">Nächster Schwerpunkt</span>
+            {plan.transition
+              ? "Dein Tonwechsel"
+              : plan.challenge !== undefined
+                ? "Zielton " + nameOf(plan.challenge)
+                : plan.notes.length === 1
+                  ? "Auf einem Ton im Puls bleiben"
+                  : pathTitle(path.goal, plan.focus)}
+          </strong>
+          <p>
+            {plan.notes.length > 1 &&
+            !plan.transition &&
+            plan.challenge === undefined &&
+            path.goal
+              ? path.reason + ". "
+              : ""}
+            {plan.listening ? "Zuerst zwei Höraufgaben. " : ""}Vor der Liedzeile
+            übst du „{plan.tasks[0].title}“ und „{plan.tasks[1].title}“.
+          </p>
+          {path.strengths.length > 0 ? (
+            <p>
+              <b>Wiederholt sicher</b> ·{" "}
+              {path.strengths.map((k) => areas[k]).join(" · ")}
+            </p>
+          ) : report?.strong?.length ? (
+            <p>
+              <b>Stärken der Einstufung</b> ·{" "}
+              {report.strong.map((k) => titles[k]).join(" · ")}
+            </p>
+          ) : null}
+          {path.needs.length > 0 && (
+            <p>
+              <b>Mehrfach schwierig</b> ·{" "}
+              {path.needs.map((k) => areas[k]).join(" · ")}
+            </p>
+          )}
+          {path.stable.length > 0 && (
+            <p>
+              In mehreren Stunden stabil getroffen ·{" "}
+              {path.stable.map(nameOf).join(" · ")}
+            </p>
+          )}
+          {path.days > 0 && (
+            <details className="voiceDetails">
+              <summary>
+                Lernverlauf · {path.days}{" "}
+                {path.days === 1 ? "Übungstag" : "Übungstage"}
+              </summary>
+              <table className="progressTable">
+                <caption>Erfolgreiche von ausgewerteten Aufgaben</caption>
+                <thead>
+                  <tr>
+                    <th>Aufgabe</th>
+                    <th>Heute</th>
+                    <th>Zuvor</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {path.history.map(({ key, current, past }) => (
+                    <tr key={key}>
+                      <th scope="row">{areas[key]}</th>
+                      <td>
+                        {current ? current.hit + "/" + current.total : "–"}
+                      </td>
+                      <td>{past ? past.hit + "/" + past.total : "–"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <small>
+                „Zuvor“ fasst bis zu fünf frühere Übungstage zusammen. Ein
+                Strich bedeutet, dass Messwerte fehlen. Aufgaben und Hilfen
+                können sich unterscheiden.
+              </small>
+              {path.check && (
+                <p>
+                  Kontrollton {nameOf(path.check.note)} · Abweichung{" "}
+                  {path.prior && "zuvor " + path.prior.cents + " Cent, jetzt "}
+                  {path.check.cents} Cent. Je kleiner, desto näher am Ziel.
+                  Verglichen wird nur derselbe Ton mit derselben Hilfe.
+                </p>
+              )}
+            </details>
           )}
         </div>
       )}
@@ -182,8 +293,9 @@ export default function VoicePlan({
               {scan.hum && <p>Beim Summen um {nameOf(scan.hum)}</p>}
               {comparison && <p>{comparison}</p>}
               <small>
-                Diese Werte beschreiben einzelne Versuche. Tendenzen leiten wir
-                aus dem Singen ab.
+                Die freie Stimme gibt Orientierung. Ein unsicherer Tonwechsel
+                kann viele Ursachen haben. Klangfarbe und Registerwechsel werden
+                nicht bestimmt.
               </small>
             </>
           )}

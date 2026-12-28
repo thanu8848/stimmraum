@@ -1,3 +1,4 @@
+import { lessonPlan } from "../src/lesson.ts";
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 const second = process.env.LESSON === "second";
@@ -142,6 +143,10 @@ try {
       await page.screenshot({ path: "/tmp/stimm-melody.png", fullPage: true });
     await width();
     await page.locator(".marks").waitFor();
+    if (i === 0 && process.env.COACH === "1" && !second)
+      await page
+        .getByText(/Nach der Zwischenübung · 1 von 1 getroffen/)
+        .waitFor();
     assert.equal(await page.evaluate(() => window.track.readyState), "ended");
     assert.deepEqual(await profile(), initial);
     await width();
@@ -157,7 +162,15 @@ try {
     record.lessons.at(-1).scores.map((s) => s.hit),
     second ? [2, 2, 3, 4, 4] : [1, 2, 4, 4],
   );
-  assert.ok(JSON.stringify(record).length < 1000);
+  const learning = record.lessons.at(-1).learning;
+  assert.equal(learning.version, 1);
+  assert.equal(learning.skills.song.hit, 4);
+  assert.ok(JSON.stringify(learning).length < 600);
+  assert.ok(
+    JSON.stringify(record, (k, v) => (k === "learning" ? undefined : v))
+      .length < 1000,
+  );
+  assert.ok(!JSON.stringify(record).includes("samples"));
   assert.equal(record.lessons.at(-1).byNote.length, 3);
   await page.getByText("Beim Nachsingen · Letzte Stunde").waitFor();
   await page
@@ -167,8 +180,13 @@ try {
   await width();
   await click("Training");
   await page.reload();
+  const next = lessonPlan(record, 55);
+  assert.equal(next.focus, second ? "up" : "down");
+  assert.equal(next.tasks.at(-1).blind, second);
   await page
-    .getByText(second ? "Sicher nach oben singen" : "Sicher nach unten singen")
+    .getByRole("heading", {
+      name: second ? "Ohne Tonbalken singen" : "Sicher nach unten singen",
+    })
     .waitFor();
   await click("Stimmprofil");
   await page.getByText(/Trainingsverlauf/).click();

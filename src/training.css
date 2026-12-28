@@ -311,3 +311,20 @@
     padding-inline: 8px;
   }
 }
+.today .nextReview {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  color: #353155;
+  line-height: 1.5;
+  align-items: center;
+}
+.nextReview button {
+  min-height: 44px;
+  padding: 10px 14px;
+}
+@media (max-width: 540px) {
+  .nextReview div {
+    flex-basis: 100%;
+  }
+}

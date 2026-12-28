@@ -1,12 +1,12 @@
 import KeyTrial from "./KeyTrial";
-import { centers, addComparison } from "./voiceRange";
+import { centers, addComparison, profileReview } from "./voiceRange";
 import { practiceRange } from "./rangeAnalysis";
 import { useState } from "react";
 import { ArrowRight } from "lucide-react";
 import VoicePlan from "./VoicePlan";
 import { Scale } from "./Scale";
 import { nameOf, hz } from "./pitch";
-import { summarize, today, type Profile } from "./rangeAnalysis";
+import { type Profile } from "./rangeAnalysis";
 import { ReportView } from "./Placement";
 import RangeGuide from "./RangeGuide";
 import "./profile.css";
@@ -35,7 +35,8 @@ export default function ProfilePage({
   const [error, setError] = useState("");
   const { history, start } = profile;
   const [saved, setSaved] = useState(false);
-  const training = start ? summarize(history, start).training : [];
+  const review = start ? profileReview(profile, start) : undefined;
+  const training = review?.training ?? [];
   const neighbor =
     start && training.length > 1
       ? training.includes(start + 1)
@@ -43,12 +44,12 @@ export default function ProfilePage({
         : start - 1
       : undefined;
   const keys = start ? centers(practiceRange(history, start).notes, start) : [];
-  const pause =
-    history.some((o) => o.rating === "Anstrengend" && o.day === today()) ||
-    profile.comparisons?.some(
-      (t) =>
-        t.day === today() && t.passages.some((p) => p.feel === "Anstrengend"),
-    );
+  const next = review?.next;
+  const pause = next === "pause";
+  const explore = () => {
+    setRound("range");
+    setSaved(false);
+  };
   if (compare && start)
     return (
       <KeyTrial
@@ -124,35 +125,73 @@ export default function ProfilePage({
           </>
         ) : (
           <>
-            <button
-              className="start"
-              onClick={() => {
-                setRound("range");
-                setSaved(false);
-              }}
-            >
-              Stimmbereich erkunden <ArrowRight size={18} />
-            </button>
             {pause ? (
               <p>Mach heute eine Pause. Deine Ergebnisse bleiben im Profil.</p>
             ) : (
-              <VoicePlan profile={profile} detail />
+              <div className="voiceHint">
+                <strong>Dein nächster Schritt</strong>
+                <small>
+                  {next === "range"
+                    ? "Prüfe vom Startton aus, welche Nachbartöne dir heute leichtfallen. Bleib beim letzten bequemen Ton."
+                    : next === "compare"
+                      ? "Dein Bereich reicht für einen Vergleich. Sing dieselbe Zeile in drei Lagen und sag mir, wo sie sich leicht anfühlt."
+                      : next === "reset"
+                        ? "Der bisherige Startton war anstrengend. Finde beim lockeren Summen eine neue Lage."
+                        : next === "assess"
+                          ? "Jetzt prüfen wir, was du hörst und wie du Töne und Melodien nachsingst."
+                          : "Für heute reichen die Messungen. Übe in deiner bequemen Lage."}
+                </small>
+                <button
+                  className="start"
+                  onClick={
+                    next === "range"
+                      ? explore
+                      : next === "compare"
+                        ? () => setCompare(true)
+                        : next === "train"
+                          ? train
+                          : redo
+                  }
+                >
+                  {next === "range"
+                    ? "Stimmbereich erkunden"
+                    : next === "compare"
+                      ? "Drei Tonarten vergleichen"
+                      : next === "train"
+                        ? "Zum Tagestraining"
+                        : profile.report
+                          ? "Einstufung wiederholen"
+                          : "Persönliche Einstufung starten"}
+                </button>
+              </div>
             )}
-            {!pause && keys.length > 0 && (
+            {!pause && <VoicePlan profile={profile} detail />}
+            {!pause && next !== "range" && (
+              <button onClick={explore}>
+                Stimmbereich erkunden <ArrowRight size={18} />
+              </button>
+            )}
+            {!pause && next !== "compare" && keys.length > 0 && (
               <button onClick={() => setCompare(true)}>
                 Drei Tonarten vergleichen
               </button>
             )}
-            {profile.report && !pause && (
-              <button onClick={train}>Zum Tagestraining</button>
-            )}
-            {(!profile.report || profile.report.partial) && (
-              <button onClick={redo}>
-                {profile.report
-                  ? "Einstufung wiederholen"
-                  : "Persönliche Einstufung starten"}
-              </button>
-            )}
+            {!pause &&
+              next !== "train" &&
+              next !== "reset" &&
+              profile.report && (
+                <button onClick={train}>Zum Tagestraining</button>
+              )}
+            {!pause &&
+              next !== "assess" &&
+              next !== "reset" &&
+              (!profile.report || profile.report.partial) && (
+                <button onClick={redo}>
+                  {profile.report
+                    ? "Einstufung wiederholen"
+                    : "Persönliche Einstufung starten"}
+                </button>
+              )}
             <Scale start={start} history={history} />
             {!!profile.lessons?.length && (
               <details className="pastReport">
