@@ -404,6 +404,7 @@ function App() {
       ) : song ? (
         <Song
           coached={song === "coach"}
+          save={saveProfile}
           profile={profile}
           target={target}
           back={() => setSong(false)}

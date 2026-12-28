@@ -20,7 +20,14 @@ import {
 import PitchLane from "./PitchLane";
 import "./series.css";
 
+export type RoundObserver = (
+  result: Result,
+  stage: number,
+  exercise?: string,
+) => void;
 type Series = {
+  onRound?: RoundObserver;
+  hidePitch: boolean;
   blocks: Block[];
   completed: Result[];
   latest?: Result;
@@ -126,6 +133,7 @@ export function useSeries(embedded = false) {
         window.clearInterval(timer.current);
         receive = undefined;
         const out = assessRound(block, s.progress, samples);
+        s.onRound?.(out.review, stage, s.progress.drill?.title);
         const passed = out.status === "passed";
         const next: Series = {
           ...s,
@@ -179,10 +187,17 @@ export function useSeries(embedded = false) {
       fail();
     }
   }
-  function start(blocks: Block[], finish?: (results: Result[]) => void) {
+  function start(
+    blocks: Block[],
+    finish?: (results: Result[]) => void,
+    onRound?: RoundObserver,
+    hidePitch = false,
+  ) {
     window.scrollTo(0, 0);
     void connect({
       blocks,
+      onRound,
+      hidePitch,
       embedded,
       completed: [],
       progress: initial(),
@@ -279,7 +294,12 @@ function SeriesView({
               {levels.map((name, i) => (
                 <i key={name} className={i <= stage ? "filled" : ""} />
               ))}
-              <strong>{levels[stage].replace("Klavier", instrument())}</strong>
+              <strong>
+                {levels[s.hidePitch && stage === 0 ? 1 : stage].replace(
+                  "Klavier",
+                  instrument(),
+                )}
+              </strong>
             </div>
           </>
         )}
@@ -306,7 +326,7 @@ function SeriesView({
                 </div>
               ))}
             </div>
-            {stage === 0 && (
+            {!s.hidePitch && stage === 0 && (
               <PitchLane
                 live={true}
                 songTime={display}
@@ -321,12 +341,15 @@ function SeriesView({
                   .toFixed(1)
                   .replace(".", ",")}{" "}
                 s
-                {stage === 0 && time >= 0 && live !== undefined && (
-                  <>
-                    {" "}
-                    · {nameOf(live)} · {direction(live - cue.note)}
-                  </>
-                )}
+                {!s.hidePitch &&
+                  stage === 0 &&
+                  time >= 0 &&
+                  live !== undefined && (
+                    <>
+                      {" "}
+                      · {nameOf(live)} · {direction(live - cue.note)}
+                    </>
+                  )}
               </small>
             )}
             {stage === 3 && (

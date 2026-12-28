@@ -15,6 +15,7 @@ import "./assessment.css";
 import { useSeries } from "./PracticeSeries";
 export default function ExercisePlayer({
   lesson,
+  onAttempt,
   automatic,
   comparison,
   moreKeys,
@@ -26,6 +27,7 @@ export default function ExercisePlayer({
 }: {
   moreKeys?: boolean;
   comparison?: boolean;
+  onAttempt?: (result: Result, stage?: number) => void;
   automatic?: () => void;
   back?: (retry: boolean) => void;
   lesson?: { la?: Result; prompt: string; number: number; total: number };
@@ -119,6 +121,7 @@ export default function ExercisePlayer({
             c.control = control.current;
           }
         }
+        onAttempt?.(take);
         setResult(take);
       }, 32);
     } catch {
@@ -312,12 +315,16 @@ export default function ExercisePlayer({
                 onClick={
                   automatic ??
                   (() =>
-                    series.start([task], (results) => {
-                      if (results.length) {
-                        setTrace([]);
-                        setResult(results[0]);
-                      }
-                    }))
+                    series.start(
+                      [task],
+                      (results) => {
+                        if (results.length) {
+                          setTrace([]);
+                          setResult(results[0]);
+                        }
+                      },
+                      (take, stage) => onAttempt?.(take, stage),
+                    ))
                 }
               >
                 Automatisch üben

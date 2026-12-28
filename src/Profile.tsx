@@ -114,7 +114,7 @@ export default function ProfilePage({
             <button
               className="start"
               onClick={() => {
-                if (!save({ start: target, history: [] }))
+                if (!save({ ...profile, start: target, history: [] }))
                   setError(
                     "Speichern nicht möglich. Prüfe deinen Browserspeicher.",
                   );
@@ -261,11 +261,11 @@ export default function ProfilePage({
           </>
         )}
         <button onClick={redo}>Startton neu summen</button>
-        {start &&
+        {(start || !!profile.songAttempts?.length) &&
           (confirm ? (
             <>
               <p>
-                Startton, Einstufung, Trainingsverlauf und alle
+                Startton, Einstufung, Liedversuche, Trainingsverlauf und alle
                 Bereichsmessungen auf diesem Gerät löschen? Der Übungston bleibt
                 erhalten.
               </p>

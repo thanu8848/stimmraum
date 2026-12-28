@@ -16,7 +16,15 @@ import {
 import { atTime } from "./timeline";
 import type { Sample } from "./analysis";
 import { songbook, notesFor, lyrics, recommend, type Piece } from "./songbook";
-import { evaluate } from "./assessment";
+import {
+  appendAttempts,
+  atSpeed,
+  compareAttempts,
+  makeAttempt,
+  type SongAttempt,
+  type SongSettings,
+} from "./songAttempts";
+import { evaluate, type Result } from "./assessment";
 import { suggest, type Drill } from "./coach";
 import ExercisePlayer from "./ExercisePlayer";
 import "./song.css";
@@ -27,11 +35,13 @@ type Phase = "ready" | "permission" | "warmup" | "preview" | "sing" | "result";
 export default function Song({
   profile,
   target,
+  save,
   coached = false,
   back,
 }: {
   profile: Profile;
   target: number;
+  save: (profile: Profile) => boolean;
   coached?: boolean;
   back: () => void;
 }) {
@@ -58,6 +68,21 @@ export default function Song({
     [original, piece, suggested, profile, target],
   );
   const [echo, setEcho] = useState(!!initial);
+  const [speed, setSpeed] = useState(100);
+  const [visual, setVisual] = useState(true);
+  const [review, setReview] = useState(false);
+  const [finished, setFinished] = useState<SongAttempt>();
+  const [feedback, setFeedback] = useState("");
+  const [notice, setNotice] = useState<"saved" | "error">();
+  const saveLabel =
+    notice === "saved"
+      ? "Im Lernpfad gespeichert."
+      : "Speichern fehlgeschlagen.";
+  const related = useRef<SongAttempt[]>([]);
+  const previous = useRef<SongAttempt>(undefined);
+  const correction = useRef<SongAttempt>(undefined);
+  // A running series outlives the render that started it.
+  const currentProfile = useRef(profile);
   const [tries, setTries] = useState(1);
   const [line, setLine] = useState<number | undefined>(initial?.line);
   const [trace, setTrace] = useState<Sample[]>([]);
@@ -80,7 +105,10 @@ export default function Song({
     [profile, anchor, target, layout],
   );
   const base = fit.base + offset;
-  const cues = useMemo(() => notesFor(piece, base, line), [piece, base, line]);
+  const cues = useMemo(
+    () => atSpeed(notesFor(piece, base, line), speed),
+    [piece, base, line, speed],
+  );
   const active = atTime(cues, now);
   const current = cues[active];
   const next = cues.find((c) => c.start > now);
@@ -93,7 +121,9 @@ export default function Song({
   const summary = done ? evaluate(cues, trace) : [];
   const offer =
     done && line !== undefined ? suggest(summary, trace) : undefined;
-  const attempt = summary.filter((r) => r.verdict !== "Unklar");
+  const attempt = summary.filter(
+    (r) => r.verdict !== "Unklar" && r.verdict !== "Kurz",
+  );
   const hits = attempt.filter((r) => r.verdict === "Getroffen").length;
   const passed = summary.length > 0 && hits === summary.length;
   const difficult = attempt.find((r) => r.verdict !== "Getroffen");
@@ -101,19 +131,133 @@ export default function Song({
   const blocked = cues.some((c) => fit.blocked.has(c.note));
   const outside = cues.some((c) => !fit.safe.includes(c.note));
 
+  function settings(
+    key: number,
+    selected?: number,
+    stage?: number,
+  ): SongSettings {
+    const automatic = stage !== undefined;
+    return {
+      songId: piece.id,
+      base: key,
+      transpose: offset,
+      speed,
+      goal:
+        echo && tip?.piece === piece && tip.line === selected
+          ? tip.skill
+          : !visual || (automatic && stage > 0)
+            ? "blind"
+            : "song",
+      scope: automatic || selected !== undefined ? "passage" : "whole",
+      mode: echo || automatic ? "guided" : "free",
+      format: automatic ? "series" : "single",
+      instrument: soundName,
+      visual: automatic ? stage === 0 && visual : visual,
+      audio: automatic
+        ? stage < 2
+          ? "example"
+          : stage === 2
+            ? "start"
+            : "clicks"
+        : echo
+          ? "example"
+          : guide
+            ? "guide"
+            : "start",
+    };
+  }
+  function persist(...extra: SongAttempt[]) {
+    const data = currentProfile.current;
+    const updated = {
+      ...data,
+      songAttempts: appendAttempts(data.songAttempts, extra),
+    };
+    if (save(updated)) {
+      currentProfile.current = updated;
+      setNotice("saved");
+    } else setNotice("error");
+  }
+  function complete(take: Result, key: number, selected?: number) {
+    const before = previous.current,
+      drill = correction.current;
+    related.current = before && drill ? [before, drill] : [];
+    const options = settings(key, selected);
+    if (before && drill) options.goal = before.goal;
+    const item = makeAttempt(
+      options,
+      take,
+      before && drill ? { beforeId: before.id, drillId: drill.id } : undefined,
+    );
+    setFinished(item);
+    if (item && echo) persist(...related.current, item);
+    if (item && before && drill) {
+      const delta = compareAttempts(before, item);
+      setFeedback(
+        delta === undefined
+          ? "Die beiden Versuche sind nicht sicher vergleichbar."
+          : delta > 0
+            ? "Nach der Zwischenübung hast du " +
+              item.hits +
+              " statt " +
+              before.hits +
+              " von " +
+              item.planned +
+              " Tönen getroffen."
+            : "Noch keine klare Verbesserung. Lass die Stelle für heute ruhen oder sing sie später langsamer.",
+      );
+    }
+    previous.current = item;
+    correction.current = undefined;
+  }
+  function startSeries() {
+    reset();
+    let before: SongAttempt | undefined, drill: SongAttempt | undefined;
+    series.start(
+      songBlocks(piece.title, cues),
+      undefined,
+      (take, stage, exercise) => {
+        const link =
+          before && (exercise || drill)
+            ? {
+                beforeId: before.id,
+                exercise,
+                drillId: exercise ? undefined : drill?.id,
+              }
+            : undefined;
+        const options = settings(base, take[0].row, stage);
+        if (exercise) options.speed = 100;
+        if (link && before) options.goal = before.goal;
+        const item = makeAttempt(options, take, link);
+        if (exercise) {
+          drill = item;
+          if (item && before) persist(before, item);
+        } else {
+          if (item) persist(...(before && drill ? [before, drill] : []), item);
+          before = item;
+          drill = undefined;
+        }
+      },
+      !visual,
+    );
+  }
   function stop() {
     token.current++;
     window.clearInterval(timer.current);
     studio.stop();
     timer.current = undefined;
   }
-  function reset(message = "") {
+  function reset(message = "", retry = false) {
     stop();
+    setReview(false);
+    setNotice(undefined);
+    setFeedback("");
+    setFinished(undefined);
     setTake(undefined);
     setCaptureError(false);
     setError(message);
     setTrace([]);
     setNow(0);
+    if (!retry) previous.current = correction.current = undefined;
     setPhase("ready");
   }
   useEffect(() => {
@@ -146,7 +290,7 @@ export default function Song({
     reset();
   }
   async function run(listenOnly: boolean, selected = line) {
-    reset();
+    reset("", !listenOnly && selected === line);
     const id = token.current;
     window.scrollTo(0, 0);
     const samples: Sample[] = [];
@@ -160,7 +304,7 @@ export default function Song({
     async function begin(key: number) {
       if (starting || id !== token.current) return;
       starting = true;
-      const score = notesFor(piece, key, selected);
+      const score = atSpeed(notesFor(piece, key, selected), speed);
       if (
         !listenOnly &&
         score.some((c) => fit.blocked.has(c.note) || c.note < 36 || c.note > 84)
@@ -196,6 +340,7 @@ export default function Song({
             setTake(audio);
             setCaptureError(!audio);
           }
+          if (!listenOnly) complete(evaluate(score, samples), key, selected);
           stop();
           setNow(0);
           setPhase(listenOnly ? "ready" : "result");
@@ -269,14 +414,7 @@ export default function Song({
   if (series.screen) return series.screen;
   const launch = (
     <div className="seriesLaunch">
-      <button
-        className="start"
-        disabled={blocked}
-        onClick={() => {
-          reset();
-          series.start(songBlocks(piece.title, cues));
-        }}
-      >
+      <button className="start" disabled={blocked} onClick={startSeries}>
         Automatisch üben
       </button>
       <small>
@@ -284,7 +422,7 @@ export default function Song({
           ? "Das Lied in Abschnitten von bis zu zwei Zeilen"
           : "Die gewählte Zeile"}{" "}
         · bis zu 6 Runden pro Abschnitt mit immer weniger Hilfe. 3 Sekunden
-        Pause, ohne Aufnahme.
+        Pause, ohne Aufnahme. Geführte Serie mit Speicherung im Lernpfad.
       </small>
     </div>
   );
@@ -294,6 +432,24 @@ export default function Song({
         <article>
           <ExercisePlayer
             task={drill}
+            onAttempt={(take, stage) => {
+              if (!finished) return;
+              const item = makeAttempt(
+                {
+                  ...settings(base, line, stage),
+                  speed: 100,
+                  visual: stage === undefined || stage === 0,
+                  audio:
+                    stage === undefined
+                      ? "example"
+                      : settings(base, line, stage).audio,
+                },
+                take,
+                { beforeId: finished.id, exercise: drill.title },
+              );
+              correction.current = item;
+              if (item && echo) persist(finished, item);
+            }}
             practice={false}
             index={0}
             lesson={{ prompt: drill.prompt, number: 1, total: 1 }}
@@ -376,34 +532,40 @@ export default function Song({
         {!busy && !done && (
           <>
             <small>
-              {piece.credit} · {lines.length} Zeilen · Übetempo
+              {piece.credit} · {lines.length} Zeilen
             </small>
-            {piece.title === "O Tannenbaum" && (
+            {piece.title === "O Tannenbaum" && speed === 100 && (
               <small>
                 „O“ 0,6 s · „Tan-“ 0,9 s · „nen-“ 0,3 s · „baum“ 1,8 s
               </small>
             )}
-            {tip && (
-              <div className="songTip">
-                <strong>
-                  {solo ? "Deine Übezeile" : "Dein Coach empfiehlt"} ·{" "}
-                  {tip.piece !== piece ? tip.piece.title + " · " : ""}Zeile{" "}
-                  {tip.line + 1}
-                </strong>
-                <span>{tip.goal}</span>
-                {!solo && (
-                  <button onClick={() => choose(tip.piece, true)}>
-                    Empfehlung öffnen
-                  </button>
-                )}
-              </div>
-            )}
+            {tip &&
+              echo &&
+              (!solo || (tip.piece === piece && tip.line === line)) && (
+                <div className="songTip">
+                  <strong>
+                    {solo ? "Deine Übezeile" : "Dein Coach empfiehlt"} ·{" "}
+                    {tip.piece !== piece ? tip.piece.title + " · " : ""}Zeile{" "}
+                    {tip.line + 1}
+                  </strong>
+                  <span>
+                    {tip.goal}{" "}
+                    {tip.confirmed &&
+                      "Die empfohlene Lage liegt in deinem angenehmen Bereich."}
+                  </span>
+                  {!solo && (
+                    <button onClick={() => choose(tip.piece, true)}>
+                      Empfehlung öffnen
+                    </button>
+                  )}
+                </div>
+              )}
           </>
         )}
         {!busy && !done && (
           <>
             <InstrumentChoice />
-            <div className="practiceModes">
+            <div className="practiceModes" role="group" aria-label="Singweise">
               <button
                 aria-pressed={!echo}
                 onClick={() => {
@@ -411,7 +573,7 @@ export default function Song({
                   pickLine();
                 }}
               >
-                Mit {soundName}
+                Frei singen
               </button>
               <button
                 aria-pressed={echo}
@@ -422,6 +584,34 @@ export default function Song({
               >
                 Zeile nachsingen
               </button>
+            </div>
+            <small>
+              {echo
+                ? "Geführtes Liedtraining · Messbare Versuche werden lokal im Lernpfad gespeichert."
+                : "Frei singen · Du entscheidest danach über die Auswertung."}
+            </small>
+            <div className="songOptions">
+              <label>
+                Tempo{" "}
+                <select
+                  value={speed}
+                  onChange={(e) => setSpeed(Number(e.target.value))}
+                >
+                  {[60, 75, 90, 100, 110, 125].map((n) => (
+                    <option key={n} value={n}>
+                      {n} %
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={visual}
+                  onChange={(e) => setVisual(e.target.checked)}
+                />{" "}
+                Tonbalken anzeigen
+              </label>
             </div>
           </>
         )}
@@ -439,7 +629,36 @@ export default function Song({
                     : "Hören und nachsingen"}
           </small>
         )}
-        {done ? (
+        {done && !echo && !review ? (
+          <>
+            <h2>{line === undefined ? "Lied beendet" : "Zeile beendet"}</h2>
+            <div className="buttons">
+              <button className="start" onClick={() => run(false)}>
+                Noch einmal
+              </button>
+              <button onClick={() => pickLine(line)}>Zur Auswahl</button>
+              <button onClick={() => setReview(true)}>
+                Auswertung ansehen
+              </button>
+              <button
+                onClick={() => {
+                  setEcho(true);
+                  pickLine(line ?? 0);
+                }}
+              >
+                Zeile nachsingen
+              </button>
+            </div>
+            {captureError && <small>Die Aufnahme war nicht verfügbar.</small>}
+            {take && (
+              <Compare
+                cues={cues}
+                take={take}
+                discard={() => setTake(undefined)}
+              />
+            )}
+          </>
+        ) : done ? (
           <>
             <h2>
               {attempt.length
@@ -478,12 +697,24 @@ export default function Song({
                       ? "Alle Töne getroffen. Probier es ohne Hörhilfe."
                       : "Einige Stellen blieben offen. Wiederhole die Zeile in Ruhe."}
             </p>
-            {offer && (
+            {feedback && <strong role="status">{feedback}</strong>}
+            {notice && <small role="status">{saveLabel}</small>}
+            {!finished && <small>Zu wenig klare Töne für den Lernpfad.</small>}
+            {!echo && finished && notice !== "saved" && (
+              <button onClick={() => persist(...related.current, finished)}>
+                {related.current.length
+                  ? "Beide Versuche und Zwischenübung übernehmen"
+                  : "In den Lernpfad übernehmen"}
+              </button>
+            )}
+
+            {offer && finished && !finished.drillId && (
               <div className="songTip">
                 <strong>{offer.title}</strong>
                 <span>{offer.reason}</span>
                 <button
                   onClick={() => {
+                    correction.current = undefined;
                     setDrill(offer);
                     window.scrollTo(0, 0);
                   }}
@@ -688,7 +919,11 @@ export default function Song({
                   <small className="rec">● Aufnahme läuft</small>
                 )}
                 <strong className="call" role="status">
-                  {headline}
+                  {visual
+                    ? headline
+                    : current
+                      ? (preview ? "Hör zu · " : "Sing · ") + current.label
+                      : headline}
                 </strong>
                 {counting && (
                   <div className="countBar" aria-hidden="true">
@@ -701,31 +936,38 @@ export default function Song({
                     />
                   </div>
                 )}
-                <PitchLane
-                  cues={cues}
-                  samples={trace}
-                  live={singing}
-                  songTime={now}
-                />
-                <div className="advice">
-                  {singing && current
-                    ? note !== undefined
-                      ? nameOf(note) + " · " + direction(note - current.note)
-                      : !echo && guide && now - current.start < 380
-                        ? soundName + " · " + nameOf(current.note)
-                        : trace.at(-1)?.preview !== undefined
-                          ? "Ton noch unsicher"
-                          : "Kein klarer Ton"
-                    : preview
-                      ? "Hör dir die Melodie an"
-                      : now < 0
-                        ? "Dein Einsatz nach drei Klicks"
-                        : "Kurz Luft holen"}
-                </div>
-                {next && (
-                  <small>
-                    Danach „{next.label}“ · {nameOf(next.note)} {change}
-                  </small>
+                {visual && (
+                  <>
+                    {" "}
+                    <PitchLane
+                      cues={cues}
+                      samples={trace}
+                      live={singing}
+                      songTime={now}
+                    />
+                    <div className="advice">
+                      {singing && current
+                        ? note !== undefined
+                          ? nameOf(note) +
+                            " · " +
+                            direction(note - current.note)
+                          : !echo && guide && now - current.start < 380
+                            ? soundName + " · " + nameOf(current.note)
+                            : trace.at(-1)?.preview !== undefined
+                              ? "Ton noch unsicher"
+                              : "Kein klarer Ton"
+                        : preview
+                          ? "Hör dir die Melodie an"
+                          : now < 0
+                            ? "Dein Einsatz nach drei Klicks"
+                            : "Kurz Luft holen"}
+                    </div>
+                    {next && (
+                      <small>
+                        Danach „{next.label}“ · {nameOf(next.note)} {change}
+                      </small>
+                    )}
+                  </>
                 )}
                 <button onClick={() => reset()}>
                   <Square size={15} />
@@ -734,12 +976,14 @@ export default function Song({
               </>
             ) : (
               <>
-                {launch}
-                <strong>Einzelversuch</strong>
+                {echo && launch}
+                {echo && <strong>Einzelversuch</strong>}
                 {echo ? (
                   <p>
                     Hör dir die Zeile an. Nach drei Klicks singst du sie allein
-                    nach. Die Balken zeigen dir die Höhe und Dauer jedes Tons.
+                    nach.{" "}
+                    {visual &&
+                      "Die Balken zeigen dir die Höhe und Dauer jedes Tons."}
                   </p>
                 ) : (
                   <>
@@ -800,6 +1044,8 @@ export default function Song({
                     {echo ? "Zeile starten" : "Mitsingen"}
                   </button>
                 </div>
+                {!echo && launch}
+                {notice && <small role="status">{saveLabel}</small>}
               </>
             )}
           </>

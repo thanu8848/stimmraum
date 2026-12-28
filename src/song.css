@@ -387,3 +387,26 @@
 .song .compare select {
   min-width: 0;
 }
+.songOptions, .songOptions label {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+.songOptions {
+  gap: 12px 24px;
+}
+.songOptions select {
+  font: inherit;
+  color: inherit;
+  background: white;
+  padding: 8px;
+  border: 1px solid #d6c9ff;
+  border-radius: 10px;
+}
+.songOptions input {
+  accent-color: var(--purple);
+  width: 18px;
+  height: 18px;
+}

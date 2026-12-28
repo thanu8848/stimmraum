@@ -130,7 +130,7 @@ export function songResult(cues: SongCue[], samples: Sample[]) {
               : low >= 0.6 * heard
                 ? "Zu tief"
                 : "Schwankend";
-    return { ...c, verdict };
+    return { ...c, verdict, heard: Math.round(heard) };
   });
 }
 

@@ -1,4 +1,5 @@
-import { validRecord } from "./learning.ts";
+import { appendAttempts, validAttempt } from "./songAttempts.ts";
+import { areas, validRecord } from "./learning.ts";
 import type { Comparison, Band } from "./voiceRange";
 import type { LessonResult } from "./lesson";
 import type { Profile } from "./rangeAnalysis";
@@ -42,6 +43,17 @@ export const profileKey = "stimmraum.profile.v1";
 export function readProfile(): Profile {
   try {
     const data = JSON.parse(localStorage.getItem(profileKey) ?? "null");
+    const songAttempts = Array.isArray(data?.songAttempts)
+      ? appendAttempts(
+          [],
+          data.songAttempts.filter(
+            (a: import("./songAttempts").SongAttempt) =>
+              validAttempt(a) && Object.hasOwn(areas, a.goal),
+          ),
+        )
+      : [];
+    if (data?.start === undefined && songAttempts.length)
+      return { history: [], songAttempts };
     if (
       data &&
       Array.isArray(data.history) &&
@@ -49,6 +61,8 @@ export function readProfile(): Profile {
       data.start >= 36 &&
       data.start <= 84
     ) {
+      if (songAttempts.length) data.songAttempts = songAttempts;
+      else delete data.songAttempts;
       const scan = data.exploration;
       if (
         !scan ||
@@ -124,7 +138,8 @@ export function readProfile(): Profile {
 
 export function writeProfile(value: Profile) {
   try {
-    if (value.start) localStorage.setItem(profileKey, JSON.stringify(value));
+    if (value.start || value.songAttempts?.length)
+      localStorage.setItem(profileKey, JSON.stringify(value));
     else localStorage.removeItem(profileKey);
     return true;
   } catch {

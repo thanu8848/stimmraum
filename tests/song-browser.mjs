@@ -55,7 +55,18 @@ try {
   await page.getByText(/Sing · Licht/).waitFor();
   await page.getByText(/Sing · Ich/).waitFor();
   await page.getByText(/Sing · und/).waitFor();
+  await page.getByText("Lied beendet").waitFor();
+  const saved = () =>
+    page.evaluate(
+      () => JSON.parse(localStorage["stimmraum.profile.v1"]).songAttempts ?? [],
+    );
+  assert.equal((await saved()).length, 0);
+  assert.equal(await page.locator(".wordResults").count(), 0);
+  await click("Auswertung ansehen");
   await page.locator(".wordResults").waitFor();
+  await click("In den Lernpfad übernehmen");
+  assert.equal((await saved()).length, 1);
+  assert.equal((await saved())[0].scope, "whole");
   assert.equal(await page.locator(".wordResults>div").count(), 16);
   assert.ok((await page.locator(".correct").count()) > 0);
   assert.equal(await page.evaluate(() => window.track.readyState), "ended");
@@ -69,7 +80,9 @@ try {
   await page.getByLabel(/Mit einem gesungenen/).uncheck();
   await page.evaluate(() => (window.silent = true));
   await click("Mitsingen");
+  await click("Auswertung ansehen");
   await page.getByText("Keine klaren Töne erkannt").waitFor();
+  assert.equal((await saved()).length, 1);
   await click("Training");
   assert.equal(await page.evaluate(() => localStorage.target), "55");
   assert.deepEqual(errors, []);

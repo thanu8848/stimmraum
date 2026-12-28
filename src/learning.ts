@@ -1,3 +1,4 @@
+import { compareAttempts, type SongAttempt } from "./songAttempts.ts";
 import type { Counts, Result, Skill } from "./assessment.ts";
 import type { Profile } from "./rangeAnalysis.ts";
 import { latestLesson, today } from "./rangeAnalysis.ts";
@@ -130,7 +131,73 @@ export function measureLesson(
 
 const keys = Object.keys(areas) as Area[];
 const rate = (c: Counts) => c.hit / c.total;
+// Only judge transfers on distinct days. Repeated rounds on one day cannot establish a need.
+function songEvidence(attempts: SongAttempt[]) {
+  const days = new Map<string, Metrics>();
+  const byId = new Map<string, SongAttempt>(attempts.map((a) => [a.id, a]));
+  const strategies = new Map<Area, Set<string>>();
+  const upper = new Set<string>();
+  for (const a of attempts) {
+    if (a.exercise) continue;
+    const m = days.get(a.day) ?? {};
+    days.set(a.day, m);
+    const add = (area: Area, hit: boolean) => {
+      const count = (m[area] ??= { hit: 0, total: 0 });
+      count.total++;
+      if (hit) count.hit++;
+    };
+    // Compare reliably pitched upper notes with the lower notes of the same take.
+    const low = Math.min(...a.notes.map((n) => n.note));
+    const high = Math.max(...a.notes.map((n) => n.note));
+    const top = a.notes.filter(
+      (n) => n.note >= high - 1 && n.cents !== undefined,
+    );
+    if (
+      high - low >= 3 &&
+      top.length >= 2 &&
+      top.filter((n) => n.verdict === "Zu tief" && n.cents! < -35).length /
+        top.length >=
+        0.7 &&
+      a.notes.some((n) => n.note <= low + 1 && n.verdict === "Getroffen")
+    )
+      upper.add(a.day);
+    a.notes.forEach((n, i) => {
+      if (n.verdict === "Unklar" || n.verdict === "Kurz") return;
+      const hit = n.verdict === "Getroffen";
+      add(a.visual ? "song" : "blind", hit);
+      if (n.onBeat !== undefined) add("rhythm", n.onBeat);
+      if (n.duration >= 1800 && n.steady !== undefined) add("steady", n.steady);
+      const prev = a.notes[i - 1];
+      if (
+        n.cents === undefined ||
+        prev?.cents === undefined ||
+        n.note === prev.note ||
+        n.start !== prev.start + prev.duration
+      )
+        return;
+      const accurate = Math.abs(n.cents - prev.cents) <= 50;
+      add(n.note > prev.note ? "up" : "down", accurate);
+      if (Math.abs(n.note - prev.note) >= 2) add("jumps", accurate);
+    });
+    const before = a.beforeId && byId.get(a.beforeId);
+    const drill = a.drillId && byId.get(a.drillId);
+    if (
+      before &&
+      drill &&
+      drill.exercise &&
+      drill.beforeId === before.id &&
+      drill.hits === drill.planned &&
+      (compareAttempts(before, a) ?? 0) > 0
+    ) {
+      const dates = strategies.get(a.goal) ?? new Set<string>();
+      dates.add(a.day);
+      strategies.set(a.goal, dates);
+    }
+  }
+  return { days, strategies, upper };
+}
 export function learningPath(profile: Profile, day = today()) {
+  const songs = songEvidence(profile.songAttempts ?? []);
   const days = new Map<string, Metrics>();
   const controls: (Control & { day: string })[] = [];
   const held = new Map<number, Set<string>>();
@@ -158,6 +225,26 @@ export function learningPath(profile: Profile, day = today()) {
       held.get(n)!.add(l.day);
     }
   }
+  // Keep the song signal separate from isolated tasks so successful drills cannot mask it.
+  const dates = [...new Set([...days.keys(), ...songs.days.keys()])].sort();
+  const recentDates = dates.slice(-6);
+  const songNeeds: Area[] = (
+    ["rhythm", "steady", "up", "down", "jumps", "blind", "song"] as Area[]
+  ).filter((key) => {
+    const rows = recentDates
+      .flatMap((date) => {
+        const c = songs.days.get(date)?.[key];
+        return c ? [c] : [];
+      })
+      .slice(-3);
+    return (
+      rows.filter((c) => rate(c) < 0.7).length >= 2 && rate(rows.at(-1)!) < 0.7
+    );
+  });
+  const upperLow =
+    recentDates.filter((date) => songs.upper.has(date)).length >= 2 &&
+    songs.upper.has([...songs.days.keys()].sort().at(-1) ?? "");
+  if (upperLow && !songNeeds.includes("up")) songNeeds.unshift("up");
   const allDays = [...days.values()];
   const previous = [...days.entries()]
     .filter(([date]) => date !== day)
@@ -202,17 +289,21 @@ export function learningPath(profile: Profile, day = today()) {
       last,
     };
   });
-  const strengths = stats.filter((r) => r.good).map((r) => r.key);
+  const strengths = stats
+    .filter((r) => r.good && !songNeeds.includes(r.key))
+    .map((r) => r.key);
   const needs = stats
     .filter((r) => !r.good && r.weak >= 2 && r.misses >= 2)
     .sort(
       (a, b) =>
         b.weak - a.weak || a.age - b.age || rate(a.last!) - rate(b.last!),
     );
+  const priorities = [...new Set([...songNeeds, ...needs.map((r) => r.key)])];
   const review = stats
     .filter((r) => r.due && (r.key !== "blind" || strengths.includes("song")))
     .sort((a, b) => b.age - a.age)[0];
   const retryBlind =
+    !songNeeds.length &&
     needs[0]?.key === "blind" &&
     needs[0].age >= 1 &&
     strengths.includes("song");
@@ -232,22 +323,28 @@ export function learningPath(profile: Profile, day = today()) {
     ? last.transition.to > last.transition.from
       ? "up"
       : "down"
-    : !last && entry
-      ? entry
-      : (needs[0]?.key ??
-        direct ??
-        review?.key ??
-        (independence ? "blind" : undefined));
+    : songNeeds.length
+      ? songNeeds[0]
+      : !last && entry
+        ? entry
+        : (needs[0]?.key ??
+          direct ??
+          review?.key ??
+          (independence ? "blind" : undefined));
   const reason =
-    goal && needs.some((r) => r.key === goal)
-      ? "An mehreren Tagen unsicher"
-      : goal === "blind" && independence
-        ? "Mit Text wiederholt sicher"
-        : goal && goal === review?.key
-          ? "Zeit für eine Wiederholung"
-          : !last && entry
-            ? "Aus deiner Einstufung"
-            : "Aus der letzten Stunde";
+    upperLow && goal === "up"
+      ? "Höhere Töne lagen im Lied an mehreren Tagen zu tief"
+      : goal && songNeeds.includes(goal)
+        ? "An mehreren Tagen im Lied unsicher"
+        : goal && needs.some((r) => r.key === goal)
+          ? "An mehreren Tagen unsicher"
+          : goal === "blind" && independence
+            ? "Mit Text wiederholt sicher"
+            : goal && goal === review?.key
+              ? "Zeit für eine Wiederholung"
+              : !last && entry
+                ? "Aus deiner Einstufung"
+                : "Aus der letzten Stunde";
   const check = controls.at(-1);
   // One latest result per practice day, always with the same note and support.
   const comparable = new Map(
@@ -267,7 +364,10 @@ export function learningPath(profile: Profile, day = today()) {
     goal,
     reason,
     strengths,
-    needs: needs.map((r) => r.key),
+    songNeeds,
+    needs: priorities,
+    helpfulDrill:
+      goal !== undefined && (songs.strategies.get(goal)?.size ?? 0) >= 2,
     check,
     prior,
     checkpoints,

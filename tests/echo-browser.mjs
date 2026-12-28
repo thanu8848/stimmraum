@@ -44,13 +44,49 @@ try {
   assert.equal(await page.evaluate(() => window.track.readyState), "ended");
   await page.screenshot({ path: "/tmp/echo-check.png", fullPage: true });
   await page.evaluate(() => (window.pass = true));
-  await click("Zeile wiederholen");
+  await click("Stelle gezielt üben");
+  await click("Vorspielen und nachsingen");
+  await click("Original erneut singen");
   await page.getByText(/Versuch 2 · 1. Zuhören/).waitFor();
   await page.getByText("4 von 4 messbaren Wörtern getroffen").waitFor();
+  await page.getByText(/Nach der Zwischenübung hast du 4 statt 3/).waitFor();
+  const saved = () =>
+    page.evaluate(
+      () => JSON.parse(localStorage["stimmraum.profile.v1"]).songAttempts,
+    );
+  const [before, drill, retry] = await saved();
+  assert.ok(drill.exercise);
+  assert.equal(drill.beforeId, before.id);
+  assert.equal(retry.drillId, drill.id);
+  assert.equal(retry.beforeId, before.id);
   await click("Nächste Zeile");
   await page.getByText(/Hör zu · Licht/).waitFor();
   await click("Stoppen");
   assert.equal(await page.evaluate(() => window.track.readyState), "ended");
+  assert.equal((await saved()).length, 3);
+  await page.reload();
+  await click("Song-Modus");
+  await click("Zeile 1");
+  await page.getByLabel("Tempo").selectOption("125");
+  await page.getByLabel("Tonbalken anzeigen").uncheck();
+  await click("Mitsingen");
+  await page.getByText(/Sing · Hell/).waitFor();
+  assert.equal(await page.locator(".lane").count(), 0);
+  await click("Auswertung ansehen");
+  assert.equal((await saved()).length, 3);
+  await click("In den Lernpfad übernehmen");
+  const free = (await saved()).at(-1);
+  assert.equal(free.speed, 125);
+  assert.equal(free.visual, false);
+  assert.equal(free.mode, "free");
+  assert.equal(free.notes[0].duration, 960);
+  await click("Automatisch üben");
+  await page.getByText(/Weiter in/).waitFor();
+  await click("Serie beenden");
+  const rounds = await saved();
+  assert.equal(rounds.length, 5);
+  assert.equal(rounds.at(-1).format, "series");
+  assert.equal(rounds.at(-1).visual, false);
   assert.deepEqual(errors, []);
   console.log("Echo OK");
 } finally {

@@ -180,8 +180,16 @@ export function lessonPlan(profile: Profile, start: number) {
             ? "open"
             : warm;
   const ids: ExerciseId[] = [prepId];
+  if (personal && path.helpfulDrill && !control && goal === "song")
+    ids[0] = "open";
   if (notes.length === 1) ids.push("pulse");
   else if (transition) ids.push(focus);
+  else if (
+    personal &&
+    path.helpfulDrill &&
+    (goal === "song" || goal === "blind")
+  )
+    ids.push(focus);
   else if (personal && goal === "rhythm") ids.push("pulse", focus);
   else if (
     personal &&
@@ -229,6 +237,7 @@ export function lessonPlan(profile: Profile, start: number) {
       "Sing ein weiches „Ma“ für 2,4 Sekunden. Für den Vergleich zählt der erste stabile Versuch.";
   }
   const text = tasks.at(-1)!;
+
   if (personal && goal === "rhythm") {
     tasks[1].prompt =
       "Sing dreimal „Ma“ im gleichmäßigen Abstand der Klicks. Danach wechsle im selben Puls den Ton.";
@@ -238,6 +247,10 @@ export function lessonPlan(profile: Profile, start: number) {
     tasks[1].prompt = "Zähle im Puls der Klicks weiter. " + tasks[1].prompt;
     text.prompt = "Halte das letzte Wort über zwei Schläge. " + text.prompt;
   }
+  if (personal && path.helpfulDrill)
+    tasks[1].prompt =
+      "Nach kurzen Zwischenübungen hast du im Lied mehrfach mehr Töne getroffen. " +
+      tasks[1].prompt;
   if (personal && goal === "song")
     text.prompt = "Behalte den Rhythmus von „La“ bei. Setze darauf die Wörter.";
   if (

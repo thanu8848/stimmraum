@@ -31,7 +31,13 @@ try {
   await page.screenshot({ path: "/tmp/stimm-intro6.png", fullPage: true });
   await page.reload();
   await click("Song-Modus");
-  await click("Mit Gitarre");
+  assert.equal(
+    await page
+      .getByRole("button", { name: "Gitarre", exact: true })
+      .getAttribute("aria-pressed"),
+    "true",
+  );
+  await click("Frei singen");
   await page.getByLabel("Kostenlose Lieder").selectOption("O Tannenbaum");
   await width();
   assert.ok(
@@ -52,7 +58,13 @@ try {
   await width();
   await click("Stoppen");
   await click("Klavier");
-  await click("Mit Klavier");
+  assert.equal(
+    await page
+      .getByRole("button", { name: "Klavier", exact: true })
+      .getAttribute("aria-pressed"),
+    "true",
+  );
+  await click("Frei singen");
   const bundle = await build({
     stdin: {
       contents:

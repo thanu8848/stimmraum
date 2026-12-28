@@ -21,7 +21,7 @@ export type Progress = {
   silent: number;
   drill?: Drill;
   control?: Control;
-  beforeDrill?: Counts;
+  beforeDrill?: Counts & { stage: number };
 };
 export function initial(): Progress {
   return { stage: 0, rounds: 0, misses: 0, silent: 0 };
@@ -72,7 +72,9 @@ export function assessRound(
   const cues = sequenceFor(block, p);
   const results = evaluate(cues, trace);
   const hits = results.filter((c) => c.verdict === "Getroffen").length;
-  const unknown = results.filter((c) => c.verdict === "Unklar").length;
+  const unknown = results.filter(
+    (c) => c.verdict === "Unklar" || c.verdict === "Kurz",
+  ).length;
   const silent = unknown === results.length ? p.silent + 1 : 0;
   const passed = unknown === 0 && hits >= Math.ceil(results.length * 0.9);
   const rounds = p.rounds + 1;
@@ -93,8 +95,8 @@ export function assessRound(
       ? controlFor(results.slice(0, block.cues.length), "series")
       : undefined);
   const beforeDrill = drill
-    ? { hit: hits, total: results.length }
-    : p.drill
+    ? { hit: hits, total: results.length, stage: p.stage }
+    : p.drill && !unknown
       ? p.beforeDrill
       : undefined;
   const next = {
@@ -137,6 +139,7 @@ export function assessRound(
     !p.drill &&
     p.beforeDrill &&
     !unknown &&
+    p.stage === p.beforeDrill.stage &&
     p.beforeDrill.total === results.length
       ? "Nach der Zwischenübung " +
         hits +

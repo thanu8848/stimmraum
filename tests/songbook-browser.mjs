@@ -67,6 +67,11 @@ try {
     .waitFor();
   await width();
   assert.equal(await page.evaluate(() => window.track.readyState), "ended");
+  const stored = () =>
+    page.evaluate(
+      () => JSON.parse(localStorage["stimmraum.profile.v1"]).songAttempts,
+    );
+  assert.equal((await stored()).length, 1);
   await click("Stelle gezielt üben");
   await page.getByRole("heading", { name: "Den Zielton finden" }).waitFor();
   await click("Zurück zum Versuch");
@@ -75,6 +80,7 @@ try {
   await page
     .getByRole("heading", { name: "5 von 5 messbaren Silben getroffen" })
     .waitFor();
+  assert.equal((await stored()).length, 2);
   await click("Ganzes Lied üben");
   const select = page.getByLabel("Kostenlose Lieder");
   await select.selectOption("Twinkle, Twinkle, Little Star");

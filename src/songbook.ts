@@ -9,6 +9,7 @@ function row(text: string, notes: number[], lengths: number[] = []): Row {
 // One note per syllable. A hyphen joins adjacent syllables in the lyrics.
 // The default breath between lines can be replaced by the written rests.
 function arrange(
+  id: string,
   title: string,
   credit: string,
   rows: Row[],
@@ -29,7 +30,7 @@ function arrange(
     start += unit * (timing?.rests[r] ?? 1);
     return cues;
   });
-  return { title, credit, score };
+  return { id, title, credit, score };
 }
 const star = row(
   "Twin- kle twin- kle lit- tle star",
@@ -84,32 +85,44 @@ const meeting = row("wo wir uns fin- den", [4, 0, 2, 4, 5], [1, 1, 1, 2, 1]);
 const linden = row("wohl un- tern Lin- den", [4, 2, 0, 2, 4], [1, 1, 1, 2, 1]);
 export const songbook = [
   {
+    id: "hell-wird-der-tag",
     title: lines[0].join(" "),
     credit: "Stimmraum · Übungslied",
     score: melody(0),
   },
-  arrange("Ode an die Freude", "L. van Beethoven · F. Schiller · Anfang", [
-    row("Freu- de schö- ner Göt- ter- fun- ken", [4, 4, 5, 7, 7, 5, 4, 2]),
-    row(
-      "Toch- ter aus E- ly- si- um",
-      [0, 0, 2, 4, 4, 2, 2],
-      [1, 1, 1, 1, 1, 1, 2],
-    ),
-    row("Wir be- tre- ten feu- er- trun- ken", [4, 4, 5, 7, 7, 5, 4, 2]),
-    row(
-      "Himm- li- sche dein Hei- lig- tum",
-      [0, 0, 2, 4, 2, 0, 0],
-      [1, 1, 1, 1, 1, 1, 2],
-    ),
-  ]),
-  arrange("Alle meine Entchen", "Volksweise · erste Strophe", [
-    row("Al- le mei- ne Ent- chen", [0, 2, 4, 5, 7, 7], [1, 1, 1, 1, 2, 2]),
-    lake,
-    lake,
-    row("Köpf- chen in das Was- ser", [5, 5, 5, 5, 4, 4], [1, 1, 1, 1, 2, 2]),
-    row("Schwänz- chen in die Höh", [2, 2, 2, 2, 0], [1, 1, 1, 1, 4]),
-  ]),
   arrange(
+    "ode-an-die-freude",
+    "Ode an die Freude",
+    "L. van Beethoven · F. Schiller · Anfang",
+    [
+      row("Freu- de schö- ner Göt- ter- fun- ken", [4, 4, 5, 7, 7, 5, 4, 2]),
+      row(
+        "Toch- ter aus E- ly- si- um",
+        [0, 0, 2, 4, 4, 2, 2],
+        [1, 1, 1, 1, 1, 1, 2],
+      ),
+      row("Wir be- tre- ten feu- er- trun- ken", [4, 4, 5, 7, 7, 5, 4, 2]),
+      row(
+        "Himm- li- sche dein Hei- lig- tum",
+        [0, 0, 2, 4, 2, 0, 0],
+        [1, 1, 1, 1, 1, 1, 2],
+      ),
+    ],
+  ),
+  arrange(
+    "alle-meine-entchen",
+    "Alle meine Entchen",
+    "Volksweise · erste Strophe",
+    [
+      row("Al- le mei- ne Ent- chen", [0, 2, 4, 5, 7, 7], [1, 1, 1, 1, 2, 2]),
+      lake,
+      lake,
+      row("Köpf- chen in das Was- ser", [5, 5, 5, 5, 4, 4], [1, 1, 1, 1, 2, 2]),
+      row("Schwänz- chen in die Höh", [2, 2, 2, 2, 0], [1, 1, 1, 1, 4]),
+    ],
+  ),
+  arrange(
+    "twinkle",
     "Twinkle, Twinkle, Little Star",
     "Französische Volksweise · Jane Taylor · erste Strophe",
     [
@@ -129,17 +142,14 @@ export const songbook = [
       wonder,
     ],
   ),
-  arrange("Frère Jacques", "Französischer Kanon · einstimmig", [
-    jacques,
-    jacques,
-    sleep,
-    sleep,
-    bells,
-    bells,
-    ding,
-    ding,
-  ]),
   arrange(
+    "frere-jacques",
+    "Frère Jacques",
+    "Französischer Kanon · einstimmig",
+    [jacques, jacques, sleep, sleep, bells, bells, ding, ding],
+  ),
+  arrange(
+    "o-tannenbaum",
     "O Tannenbaum",
     "Volksweise · A. Zarnack und E. Anschütz · erste Strophe",
     [
@@ -163,6 +173,7 @@ export const songbook = [
     { unit: 600, rests: [0, 1, 0, 1, 0, 1, 0, 1] },
   ),
   arrange(
+    "auld-lang-syne",
     "Auld Lang Syne",
     "Schottische Volksweise · Robert Burns · erste Strophe",
     [
@@ -184,21 +195,31 @@ export const songbook = [
       ),
     ],
   ),
-  arrange("Hänschen klein", "Volksweise · Franz Wiedemann · Anfang", [
-    row(
-      "Häns- chen klein ging al- lein",
-      [7, 4, 4, 5, 2, 2],
-      [1, 1, 2, 1, 1, 2],
-    ),
-    row(
-      "in die wei- te Welt hi- nein",
-      [0, 2, 4, 5, 7, 7, 7],
-      [1, 1, 1, 1, 1, 1, 2],
-    ),
-    row("Stock und Hut steht ihm gut", [7, 4, 4, 5, 2, 2], [1, 1, 2, 1, 1, 2]),
-    row("ist gar wohl- ge- mut", [0, 4, 7, 7, 0], [2, 2, 1, 1, 2]),
-  ]),
   arrange(
+    "haenschen-klein",
+    "Hänschen klein",
+    "Volksweise · Franz Wiedemann · Anfang",
+    [
+      row(
+        "Häns- chen klein ging al- lein",
+        [7, 4, 4, 5, 2, 2],
+        [1, 1, 2, 1, 1, 2],
+      ),
+      row(
+        "in die wei- te Welt hi- nein",
+        [0, 2, 4, 5, 7, 7, 7],
+        [1, 1, 1, 1, 1, 1, 2],
+      ),
+      row(
+        "Stock und Hut steht ihm gut",
+        [7, 4, 4, 5, 2, 2],
+        [1, 1, 2, 1, 1, 2],
+      ),
+      row("ist gar wohl- ge- mut", [0, 4, 7, 7, 0], [2, 2, 1, 1, 2]),
+    ],
+  ),
+  arrange(
+    "mary-lamb",
     "Mary Had a Little Lamb",
     "Traditionelle Melodie · Sarah J. Hale · erste Strophe",
     [
@@ -216,25 +237,31 @@ export const songbook = [
       row("fleece was white as snow", [2, 2, 4, 2, 0], [1, 1, 1, 1, 3]),
     ],
   ),
-  arrange("Jingle Bells", "James Lord Pierpont · Refrain, Schluss", [
-    row(
-      "Jin- gle bells jin- gle bells",
-      [4, 4, 4, 4, 4, 4],
-      [1, 1, 2, 1, 1, 2],
-    ),
-    row("jin- gle all the way", [4, 7, 0, 2, 4], [1, 1, 1, 1, 3]),
-    row(
-      "Oh what fun it is to ride",
-      [5, 5, 5, 5, 5, 4, 4],
-      [1, 1, 1, 1, 1, 1, 2],
-    ),
-    row(
-      "in a one horse o- pen sleigh",
-      [4, 4, 7, 7, 5, 2, 0],
-      [1, 1, 1, 1, 1, 1, 2],
-    ),
-  ]),
   arrange(
+    "jingle-bells",
+    "Jingle Bells",
+    "James Lord Pierpont · Refrain, Schluss",
+    [
+      row(
+        "Jin- gle bells jin- gle bells",
+        [4, 4, 4, 4, 4, 4],
+        [1, 1, 2, 1, 1, 2],
+      ),
+      row("jin- gle all the way", [4, 7, 0, 2, 4], [1, 1, 1, 1, 3]),
+      row(
+        "Oh what fun it is to ride",
+        [5, 5, 5, 5, 5, 4, 4],
+        [1, 1, 1, 1, 1, 1, 2],
+      ),
+      row(
+        "in a one horse o- pen sleigh",
+        [4, 4, 7, 7, 5, 2, 0],
+        [1, 1, 1, 1, 1, 1, 2],
+      ),
+    ],
+  ),
+  arrange(
+    "backe-kuchen",
     "Backe, backe Kuchen",
     "Volksweise · Anfang",
     [
@@ -250,6 +277,7 @@ export const songbook = [
     { unit: 500, rests: [0, 1, 0, 0] },
   ),
   arrange(
+    "der-mond",
     "Der Mond ist aufgegangen",
     "M. Claudius · J. A. P. Schulz · 1. Strophe",
     [
@@ -275,6 +303,7 @@ export const songbook = [
     { unit: 500, rests: [0, 0, 2, 0, 0, 0] },
   ),
   arrange(
+    "fuchs",
     "Fuchs, du hast die Gans gestohlen",
     "E. Anschütz · Volksweise · 1. Strophe",
     [
@@ -289,6 +318,7 @@ export const songbook = [
     { unit: 500, rests: [0, 2, 2, 0, 2, 0, 2] },
   ),
   arrange(
+    "kein-schoener-land",
     "Kein schöner Land",
     "A. W. von Zuccalmaglio · 1. Strophe, vereinfacht",
     [
@@ -304,6 +334,7 @@ export const songbook = [
     { unit: 500, rests: [1, 1, 0, 0, 1, 0, 0, 1] },
   ),
   arrange(
+    "froh-zu-sein",
     "Froh zu sein bedarf es wenig",
     "A. Mühling · Kanon, einstimmig",
     [
@@ -315,6 +346,7 @@ export const songbook = [
     { unit: 500, rests: [0, 0, 0, 0] },
   ),
   arrange(
+    "alle-voegel",
     "Alle Vögel sind schon da",
     "Hoffmann von Fallersleben · Volksweise · 1. Strophe, vereinfacht",
     [
@@ -355,6 +387,9 @@ export function lyrics(piece: Piece) {
 }
 
 const goals = {
+  song: "Diese kurze Zeile verbindet wenige Tonschritte mit Text. Sing sie erst auf „La“, dann mit den Wörtern.",
+  blind:
+    "Merke dir diese kurze Zeile. Wenn sie mit Tonbalken klappt, versuche es ohne sie.",
   low: "Du lagst öfter zu tief. Hör genau hin, wie weit die Melodie steigt.",
   high: "Du lagst öfter zu hoch. Hör genau hin, wie weit die Melodie sinkt.",
   steady: "Bleib bei wiederholten Tönen auf derselben Höhe.",
@@ -365,20 +400,26 @@ const goals = {
   down: "Folge der Melodie in kleinen Schritten nach unten.",
 };
 function goalFor(profile: Profile): keyof typeof goals {
+  const path = learningPath(profile);
+  const priority = path.needs[0];
+  if (
+    (path.songNeeds.includes("song") && priority === "song") ||
+    priority === "blind"
+  )
+    return priority;
+  if (
+    priority === "steady" ||
+    priority === "duration" ||
+    priority === "rhythm" ||
+    priority === "up" ||
+    priority === "down" ||
+    priority === "jumps"
+  )
+    return priority;
   const last = latestLesson(profile);
   if (last) {
     if (last.transition)
       return last.transition.to > last.transition.from ? "up" : "down";
-    const priority = learningPath(profile).needs[0];
-    if (
-      priority === "steady" ||
-      priority === "duration" ||
-      priority === "rhythm" ||
-      priority === "up" ||
-      priority === "down" ||
-      priority === "jumps"
-    )
-      return priority;
     const p = last.priority;
     if (p === "low" || p === "high" || p === "steady" || p === "duration")
       return p;
@@ -424,6 +465,8 @@ export function recommend(
       const relevance = {
         up,
         down,
+        song: Math.max(0, 9 - score.length) / (1 + jump),
+        blind: Math.max(0, 9 - score.length) / (1 + jump),
         low: up,
         high: down,
         steady: repeated,
@@ -457,6 +500,12 @@ export function recommend(
         distance,
         relevance,
         goal: goals[goal],
+        skill:
+          goal === "low"
+            ? ("up" as const)
+            : goal === "high"
+              ? ("down" as const)
+              : goal,
       };
     }),
   );
